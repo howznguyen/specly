@@ -6,8 +6,8 @@ Specly keeps your OpenAPI 3.0, OpenAPI 3.1, or Swagger 2.0 specification attache
 
 When you press **`⌘↩`** to send a request backed by an OpenAPI operation, Specly validates the HTTP status code and JSON response body against the matching response schema and shows a live status strip above the response body:
 
-- **Green (`Matches spec`)** — status code, required fields, types, formats, and enums match the schema.
-- **Red / Amber (`N spec mismatches` / warnings)** — lists every violation and highlights the exact offending lines directly inside the JSON viewer.
+- **Green (`Matches spec`):** status code, required fields, types, formats, and enums match the schema.
+- **Red / Amber (`N spec mismatches` / warnings):** lists every violation and highlights the exact offending lines directly inside the JSON viewer.
 
 ![Live OpenAPI validation showing 3 mismatches inline and Copy for AI toast](images/spec-validation-drift.png)
 
@@ -52,9 +52,9 @@ When your backend updates `openapi.json`, Specly refetches efficiently using con
 
 Specly classifies changes clearly before writing anything:
 
-- **NEW** — creates a new request prefilled with a sample body from the schema.
-- **EDIT** — updates parameters and schemas using a **three-way rebase** that preserves your custom headers, variables, and manual edits.
-- **GONE** — moves removed endpoints into an `Archived` folder instead of deleting your files or scripts.
+- **NEW:** creates a new request prefilled with a sample body from the schema.
+- **EDIT:** updates parameters and schemas using a **three-way rebase** that preserves your custom headers, variables, and manual edits.
+- **GONE:** moves removed endpoints into an `Archived` folder instead of deleting your files or scripts.
 
 ---
 

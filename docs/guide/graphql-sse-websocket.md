@@ -46,7 +46,7 @@ When an endpoint responds with `Content-Type: text/event-stream` (over `GET` or 
 
 ### Raw Events View
 
-Inspect every frame live as it arrives — event type, `id`, extracted token pill, raw JSON payload, delta timing (`+80 ms`), and wall-clock timestamp — with live filtering, **Following** auto-scroll, **Copy**, **Clear**, and clean **Disconnect / Reconnect** (supporting `Last-Event-ID`).
+Inspect every frame live as it arrives (event type, `id`, extracted token pill, raw JSON payload, delta timing such as `+80 ms`, and wall-clock timestamp) with live filtering, **Following** auto-scroll, **Copy**, **Clear**, and clean **Disconnect / Reconnect** (supporting `Last-Event-ID`).
 
 ![Specly live SSE Raw Events stream showing AI tokens over SwiftNIO](images/sse-raw-events.png)
 

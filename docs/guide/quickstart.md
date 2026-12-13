@@ -32,14 +32,14 @@ open build/Build/Products/Debug/Specly.app
 
 ## 2. First Launch & Built-in Offline Playground
 
-On first launch, Specly opens an interactive onboarding walkthrough backed by an embedded local sample API (`127.0.0.1`) — no internet connection or backend setup required.
+On first launch, Specly opens an interactive onboarding walkthrough backed by an embedded local sample API (`127.0.0.1`), with no internet connection or backend setup required.
 
 ![Specly interactive onboarding hero](images/onboarding.png)
 
 You can replay the tour or jump straight into the full interactive playground anytime from the menu bar:
 
-- **Help › Show Welcome Tour** — replays the guided OpenAPI validation walkthrough.
-- **Help › Open Sample Playground (REST, GraphQL, SSE, WS)** — opens a live local workspace preloaded with REST OpenAPI checks, a `/graphql` endpoint with live `__schema` introspection, `/ai/stream` SSE token streaming, `/ws` WebSocket echo, and `/auth/token`.
+- **Help › Show Welcome Tour:** replays the guided OpenAPI validation walkthrough.
+- **Help › Open Sample Playground (REST, GraphQL, SSE, WS):** opens a live local workspace preloaded with REST OpenAPI checks, a `/graphql` endpoint with live `__schema` introspection, `/ai/stream` SSE token streaming, `/ws` WebSocket echo, and `/auth/token`.
 
 ---
 
@@ -47,7 +47,7 @@ You can replay the tour or jump straight into the full interactive playground an
 
 Specly supports two complementary workflows:
 
-### Open an API (`⌘O` — Spec-First Discovery)
+### Open an API (`⌘O`, Spec-First Discovery)
 
 Point Specly at a running local server (such as `http://localhost:3000`) or pick a local OpenAPI file (`.json`, `.yaml`, `.yml`). Specly probes common spec paths (`/openapi.json`, `/swagger.json`, `/v3/api-docs`, `/docs/openapi.json`, etc.) and populates every endpoint immediately.
 
@@ -60,7 +60,7 @@ For day-to-day team work, save your requests as a plain folder of YAML files ins
 - **`⇧⌘N`** (`File › New Collection…`) creates a new `format: 1` collection folder on disk.
 - **`⌘N`** (`File › New Request…`) adds a new request to your active collection.
 - **`⇧⌘O`** (`File › Open Folder…`) opens any existing Specly collection directory.
-- **Finder integration:** Specly registers OpenAPI/Specly `.yaml`/`.yml`, Postman `.json`, `.paw` archives, and folders — you can right-click any of them in Finder and choose **Open With › Specly**.
+- **Finder integration:** Specly registers OpenAPI/Specly `.yaml`/`.yml`, Postman `.json`, `.paw` archives, and folders. Right-click any of them in Finder and choose **Open With › Specly**.
 
 ---
 

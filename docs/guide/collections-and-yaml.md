@@ -1,6 +1,6 @@
 # Collections, YAML & Variables
 
-Specly stores every collection as a clean directory of plain YAML files designed to live directly in Git alongside your source code — no proprietary database, no binary blobs, and no cloud sync required.
+Specly stores every collection as a clean directory of plain YAML files designed to live directly in Git alongside your source code, with no proprietary database, no binary blobs, and no cloud sync required.
 
 ## 1. Directory Layout (`format: 1`)
 
@@ -64,7 +64,7 @@ variables:
 Specly watches your open collection folder using macOS **FSEvents**:
 
 - When you edit a YAML file in your code editor, switch Git branches, or `git pull` teammates' updates, Specly reloads changed files automatically.
-- If a file changes on disk while you also have unsaved edits open in Specly, a **Reload Conflict** sheet lets you inspect the diff and choose whether to keep your changes or load disk state — nothing is silently overwritten.
+- If a file changes on disk while you also have unsaved edits open in Specly, a **Reload Conflict** sheet lets you inspect the diff and choose whether to keep your changes or load disk state. Nothing is silently overwritten.
 
 ---
 
@@ -88,7 +88,7 @@ Variables resolve in order from most specific to most general:
 
 ## 4. Secrets in macOS Keychain (Safe for Git)
 
-Sensitive values (API keys, Bearer tokens, OAuth client secrets, passwords) are stored in your **macOS Keychain** keyed by the collection's stable `id` — **never written into YAML files**.
+Sensitive values (API keys, Bearer tokens, OAuth client secrets, passwords) are stored in your **macOS Keychain** keyed by the collection's stable `id`, and are **never written into YAML files**.
 
 - When importing from Postman or Paw, Specly detects secret fields and keeps their raw values out of the generated YAML.
 - In **Copy for AI**, **Script Results**, and the **Timeline** wire preview, secret values are automatically redacted before display or copy.

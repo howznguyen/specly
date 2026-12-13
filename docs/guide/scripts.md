@@ -18,7 +18,7 @@ When you send a request (`⌘↩`), enabled scripts run in deterministic hierarc
 
 Every script executes inside an isolated QuickJS-NG runtime:
 
-- **No filesystem, network, or OS bindings** — only standard ECMAScript intrinsics + Chai + `pm` / `specly` + `console`.
+- **No filesystem, network, or OS bindings:** only standard ECMAScript intrinsics + Chai + `pm` / `specly` + `console`.
 - **Hard CPU time limit:** `1000 ms` per script (infinite loops terminate cleanly without hanging the UI).
 - **Hard heap memory cap:** `64 MB` per runtime.
 - **Scoped execution:** top-level `const` / `let` declarations never leak across runs.
@@ -28,7 +28,7 @@ Every script executes inside an isolated QuickJS-NG runtime:
 
 ## 2. Available API Reference (`pm.*` & `specly.*`)
 
-`specly` is an alias for `pm` — use whichever style you prefer.
+`specly` is an alias for `pm`; use whichever style you prefer.
 
 ### Variables
 
@@ -51,7 +51,7 @@ Mutable in **Pre-request** scripts; read-only in **Post-response** scripts.
 | `pm.request.headers.get(name)` / `.has(name)` / `.toObject()` / `.all()` / `.each(fn)` | Inspect request headers (case-insensitive lookup) |
 | `pm.request.headers.upsert(name, value)` / `.add(name, value)` / `.remove(name)` | Mutate request headers in pre-request scripts (also accepts `{ key, value }` or `"Key: Value"`) |
 
-### Response (`pm.response` — Post-response only)
+### Response (`pm.response`, Post-response only)
 
 | API | Description |
 | --- | --- |

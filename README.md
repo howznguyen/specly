@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/banner-hero.png" alt="Specly — Native Mac API client that knows your spec" width="100%" />
+  <img src="docs/assets/banner-hero.png" alt="Specly: Native Mac API client that knows your spec" width="100%" />
 </p>
 
 ---
@@ -26,16 +26,16 @@
 
 Most API clients treat your OpenAPI spec as a one-time import file. Specly keeps your spec live next to every request:
 
-- **Live OpenAPI 3.0 / 3.1 & Swagger 2.0 validation** — every response is checked against your schema on send, highlighting type mismatches, missing required fields, and enum violations inline in the JSON body.
-- **Spec discovery & drift tracking** — point Specly at `localhost:3000` or a local OpenAPI file; refetch with conditional GET (`ETag` / `Last-Modified` / SHA-256), inspect diffs, and three-way rebase saved requests onto updated operations.
-- **Plain YAML collections in Git** — collections are readable `format: 1` YAML files (`schemas/collection.v1.json`) with live FSEvents reload and conflict resolution. No proprietary cloud database, no login, zero telemetry.
-- **Copy for AI** — export a redacted Markdown bug report (request, status, timings, exact schema mismatches, and response body) in one click to paste into an AI coding assistant or issue tracker.
-- **SSE & WebSocket streaming** — real-time Server-Sent Events viewer over SwiftNIO with incremental frame streaming and an AI/LLM delta **Combined Text** view (OpenAI, Anthropic, Gemini, `[DONE]`), plus a bidirectional `ws://` / `wss://` WebSocket workbench with custom headers, ping/pong, and JSON frame preview.
-- **First-class GraphQL** — dedicated Query + Variables split editor (`type: graphql` in YAML), multi-operation selector, live `__schema` introspection with a searchable Schema Explorer, and native Postman GraphQL import.
-- **Sandboxed Pre/Post-request scripts** — embedded QuickJS-NG + Chai runtime (`SpeclyScript`) with `pm.*` and `specly.*` APIs, hard CPU timeout & memory limits, live request mutation, Chai test result summaries, secret-redacted variable updates, and 1-click enablement for imported Postman scripts.
-- **Built for real auth & uploads** — identities with per-identity cookie jars, login flows, 401 refresh + retry, OAuth 2.0 Client Credentials and Authorization Code + PKCE (with OIDC discovery), macOS Keychain secret storage, and streamed multipart/file uploads over SwiftNIO (HTTP/1.1, TLS, HTTP/2 ALPN, Happy Eyeballs).
-- **Import from Postman, Paw / RapidAPI, and cURL** — previews a full import report before writing files, keeps secrets out of YAML, and supports round-trip Copy as cURL.
-- **Native macOS speed** — AppKit + SwiftUI with Liquid Glass (macOS 26+) and material/solid fallbacks (macOS 14–15), fast 5 MB+ JSON viewer with code folding and RFC 9535 JSONPath filtering, and a Production Write Guard (`hold-to-confirm`).
+- **Live OpenAPI 3.0 / 3.1 & Swagger 2.0 validation:** every response is checked against your schema on send, highlighting type mismatches, missing required fields, and enum violations inline in the JSON body.
+- **Spec discovery & drift tracking:** point Specly at `localhost:3000` or a local OpenAPI file; refetch with conditional GET (`ETag` / `Last-Modified` / SHA-256), inspect diffs, and three-way rebase saved requests onto updated operations.
+- **Plain YAML collections in Git:** collections are readable `format: 1` YAML files (`schemas/collection.v1.json`) with live FSEvents reload and conflict resolution. No proprietary cloud database, no login, zero telemetry.
+- **Copy for AI:** export a redacted Markdown bug report (request, status, timings, exact schema mismatches, and response body) in one click to paste into an AI coding assistant or issue tracker.
+- **SSE & WebSocket streaming:** real-time Server-Sent Events viewer over SwiftNIO with incremental frame streaming and an AI/LLM delta **Combined Text** view (OpenAI, Anthropic, Gemini, `[DONE]`), plus a bidirectional `ws://` / `wss://` WebSocket workbench with custom headers, ping/pong, and JSON frame preview.
+- **First-class GraphQL:** dedicated Query + Variables split editor (`type: graphql` in YAML), multi-operation selector, live `__schema` introspection with a searchable Schema Explorer, and native Postman GraphQL import.
+- **Sandboxed Pre/Post-request scripts:** embedded QuickJS-NG + Chai runtime (`SpeclyScript`) with `pm.*` and `specly.*` APIs, hard CPU timeout & memory limits, live request mutation, Chai test result summaries, secret-redacted variable updates, and 1-click enablement for imported Postman scripts.
+- **Built for real auth & uploads:** identities with per-identity cookie jars, login flows, 401 refresh + retry, OAuth 2.0 Client Credentials and Authorization Code + PKCE (with OIDC discovery), macOS Keychain secret storage, and streamed multipart/file uploads over SwiftNIO (HTTP/1.1, TLS, HTTP/2 ALPN, Happy Eyeballs).
+- **Import from Postman, Paw / RapidAPI, and cURL:** previews a full import report before writing files, keeps secrets out of YAML, and supports round-trip Copy as cURL.
+- **Native macOS speed:** AppKit + SwiftUI with Liquid Glass (macOS 26+) and material/solid fallbacks (macOS 14-15), fast 5 MB+ JSON viewer with code folding and RFC 9535 JSONPath filtering, and a Production Write Guard (`hold-to-confirm`).
 
 <details>
 <summary>Light & Dark Screenshots (Main Workspace & Built-in Offline Onboarding)</summary>
@@ -127,12 +127,12 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries, design rules, and 
 
 Read the illustrated step-by-step guides in [**`docs/guide/`**](docs/guide/README.md):
 
-- [**Quickstart & Keyboard Shortcuts**](docs/guide/quickstart.md) — install, offline playground, Live vs Collection Mode, Finder integration
-- [**OpenAPI Validation, Drift & Timeline**](docs/guide/openapi-and-drift.md) — inline mismatches, Compare (`⇧⌘D`), Copy for AI, 3-way rebase, HTTP/2 waterfall (`⇧⌘T`)
-- [**Collections, YAML & Variables**](docs/guide/collections-and-yaml.md) — `format: 1` YAML in Git, FSEvents reload, response captures, macOS Keychain secrets
-- [**GraphQL, SSE & WebSocket**](docs/guide/graphql-sse-websocket.md) — GraphQL Schema Explorer, AI SSE Combined Text streaming, WebSocket workbench
-- [**Pre & Post Scripts**](docs/guide/scripts.md) — sandboxed QuickJS-NG + Chai runtime, `pm.*` & `specly.*` API reference
-- [**Auth, Uploads & Imports**](docs/guide/auth-uploads-import.md) — Identities, OAuth 2.0 PKCE, streamed & S3/R2/GCS presigned uploads, Postman/Paw/cURL import
+- [**Quickstart & Keyboard Shortcuts**](docs/guide/quickstart.md): install, offline playground, Live vs Collection Mode, Finder integration
+- [**OpenAPI Validation, Drift & Timeline**](docs/guide/openapi-and-drift.md): inline mismatches, Compare (`⇧⌘D`), Copy for AI, 3-way rebase, HTTP/2 waterfall (`⇧⌘T`)
+- [**Collections, YAML & Variables**](docs/guide/collections-and-yaml.md): `format: 1` YAML in Git, FSEvents reload, response captures, macOS Keychain secrets
+- [**GraphQL, SSE & WebSocket**](docs/guide/graphql-sse-websocket.md): GraphQL Schema Explorer, AI SSE Combined Text streaming, WebSocket workbench
+- [**Pre & Post Scripts**](docs/guide/scripts.md): sandboxed QuickJS-NG + Chai runtime, `pm.*` & `specly.*` API reference
+- [**Auth, Uploads & Imports**](docs/guide/auth-uploads-import.md): Identities, OAuth 2.0 PKCE, streamed & S3/R2/GCS presigned uploads, Postman/Paw/cURL import
 
 ---
 
@@ -158,9 +158,9 @@ See the [full shortcut reference](docs/guide/quickstart.md#4-keyboard-shortcuts)
 Specly `v0.1` already ships live OpenAPI validation, SSE & WebSocket streaming, GraphQL + introspection, and sandboxed Pre/Post scripts. Upcoming milestones:
 
 - **Signed & notarized macOS releases** (`.dmg` + Homebrew Cask)
-- **MCP server (`SpeclyMCP`)** — let coding agents run saved collection requests and check OpenAPI compliance directly
-- **Collection runner & CLI CI reporter** — headless batch execution with JUnit / Markdown spec-drift reports
-- **gRPC & Protobuf** — reflection-first unary and streaming calls over `grpc-swift`
+- **MCP server (`SpeclyMCP`):** let coding agents run saved collection requests and check OpenAPI compliance directly
+- **Collection runner & CLI CI reporter:** headless batch execution with JUnit / Markdown spec-drift reports
+- **gRPC & Protobuf:** reflection-first unary and streaming calls over `grpc-swift`
 
 ---
 
@@ -177,5 +177,5 @@ If you discover a security vulnerability (such as secret leakage, Keychain handl
 Specly is **dual-licensed** under the **[GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE)** and a **[Commercial License](COMMERCIAL-LICENSE.md)**.
 
 - **Using Specly as a developer tool** (personally or at work) places **no license restrictions** on your APIs, repositories, or applications. Building from source under AGPL-3.0 is always free.
-- **Commercial / Pro / Enterprise use** — official signed & notarized macOS releases, team features, or embedding/redistributing Specly without AGPL-3.0 obligations are available under a [Commercial License](COMMERCIAL-LICENSE.md).
+- **Commercial / Pro / Enterprise use:** official signed & notarized macOS releases, team features, or embedding/redistributing Specly without AGPL-3.0 obligations are available under a [Commercial License](COMMERCIAL-LICENSE.md).
 - All third-party dependencies (`swift-nio`, `Yams`, `swift-json-schema`, `swift-crypto`, `QuickJS-NG`, `Chai`) use permissive MIT / Apache-2.0 licenses.

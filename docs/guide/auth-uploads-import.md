@@ -24,7 +24,7 @@ When an environment is marked as production, destructive or write methods (`POST
 
 ## 2. File Uploads & Presigned URLs (S3 / R2 / GCS)
 
-Specly streams file and multipart uploads directly from disk over SwiftNIO with flat memory usage — even for 200 MB+ payloads over HTTP/1.1 or HTTP/2.
+Specly streams file and multipart uploads directly from disk over SwiftNIO with flat memory usage, even for 200 MB+ payloads over HTTP/1.1 or HTTP/2.
 
 - **Body › Multipart:** mix text fields and file parts with automatic `Content-Type` detection and live upload progress.
 - **Body › File:** send raw binary file contents directly as the request body (ideal for `PUT` object uploads).
