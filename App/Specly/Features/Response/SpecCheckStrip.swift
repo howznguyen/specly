@@ -150,7 +150,7 @@ struct SpecCheckStrip: View {
                 VStack(alignment: .leading, spacing: 5) {
                     ForEach(sample.issues) { issue in
                         HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                            Circle().fill(issue.kind == .warning ? Palette.warn.color : Palette.bad.color).frame(width: 5, height: 5)
+                            Circle().fill(issue.kind == .warning ? Palette.warn.color : Palette.bad.color).frame(width: 6, height: 6)
                                 .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 3 }
                             Text(issue.field).font(Typo.codeSmall.weight(.semibold))
                             Text(issue.message).font(Typo.callout).lineLimit(1).truncationMode(.tail)

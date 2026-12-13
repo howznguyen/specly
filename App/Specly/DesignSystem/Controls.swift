@@ -209,7 +209,7 @@ struct StatusPill: View {
             if let systemImage {
                 Image(systemName: systemImage).font(.system(size: 10, weight: .bold))
             } else if showsDot {
-                Circle().fill(tone.foreground).frame(width: 7, height: 7)
+                Circle().fill(tone.foreground).frame(width: 6, height: 6)
             }
             Text(text)
                 .font(monospacedDigits ? Typo.digits(12, weight: .semibold) : Typo.callout.weight(.medium))
@@ -271,31 +271,35 @@ struct TagBadge: View {
     }
 }
 
-/// The spec-check result dot in the sidebar and recents. On an emphasized selection it gets
-/// a ring in the on-selection colour, so a red dot stays visible on a red system accent.
+/// The spec-check status indicator in the sidebar and recents. Uses distinct SF Symbols
+/// per state (Apple macOS HIG: Differentiate Without Color) so match, warning, and mismatch
+/// are distinguishable by both shape and color.
 struct SpecDot: View {
     let status: SpecStatus
     var emphasized = false
 
+    private var symbolName: String? {
+        switch status {
+        case .ok: "checkmark.circle.fill"
+        case .warn: "exclamationmark.triangle.fill"
+        case .bad: "xmark.circle.fill"
+        case .none: nil
+        }
+    }
+
     var body: some View {
         Group {
-            switch status {
-            case .none:
-                Circle().strokeBorder(emphasized ? OnSelection.text.opacity(0.8) : Palette.line.color, lineWidth: 1)
-                    .frame(width: 7, height: 7)
-            default:
-                if emphasized {
-                    Circle().fill(status.tone.foreground)
-                        .frame(width: 7, height: 7)
-                        .padding(1.5)
-                        .background(Circle().fill(OnSelection.text))
-                } else {
-                    Circle().fill(status.tone.foreground)
-                        .frame(width: 7, height: 7)
-                }
+            if let symbolName {
+                Image(systemName: symbolName)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(emphasized ? OnSelection.text : status.tone.foreground)
+            } else {
+                Circle()
+                    .strokeBorder(emphasized ? OnSelection.text.opacity(0.8) : Palette.line.color, lineWidth: 1)
+                    .frame(width: 6, height: 6)
             }
         }
-        .frame(width: 10, height: 10)
+        .frame(width: 12, height: 12)
         .accessibilityLabel(status.accessibilityLabel)
     }
 }
