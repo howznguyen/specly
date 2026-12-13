@@ -9,17 +9,21 @@ struct RequestPane: View {
         VStack(alignment: .leading, spacing: 0) {
             urlBar
                 .padding(Space.m)
-            HStack {
-                SpeclySegmented(selection: $model.requestTab, items: [
-                    .init(value: .params, title: String(localized: "Params"), count: 2),
-                    .init(value: .headers, title: String(localized: "Headers"), count: 2),
-                    .init(value: .auth, title: String(localized: "Auth")),
-                    .init(value: .body, title: String(localized: "Body")),
-                    .init(value: .tests, title: String(localized: "Tests")),
-                ])
-                Spacer()
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    SpeclySegmented(selection: $model.requestTab, items: [
+                        .init(value: .params, title: String(localized: "Params"), count: 2),
+                        .init(value: .headers, title: String(localized: "Headers"), count: 2),
+                        .init(value: .auth, title: String(localized: "Auth")),
+                        .init(value: .body, title: String(localized: "Body")),
+                        .init(value: .tests, title: String(localized: "Tests")),
+                    ])
+                    .fixedSize()
+                }
+                .padding(.horizontal, Space.m)
+                .padding(.bottom, Space.m)
             }
-            .padding(.horizontal, Space.m)
+            Divider().overlay(Palette.line.color)
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.l) {
                     switch model.requestTab {

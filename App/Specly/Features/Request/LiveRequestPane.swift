@@ -40,21 +40,26 @@ struct LiveRequestPane: View {
             urlBar(draft).padding(.horizontal, Space.m).padding(.top, Space.s)
             // Missing required values are shown on their own field only (Params tab); Send
             // explains itself in its tooltip. No second banner here.
-            HStack(spacing: Space.s) {
-                SpeclySegmented(selection: $model.requestTab, items: tabs(draft), menu: { _ in AuthEditor.typeMenu(model: model) })
-                // The spec asks for auth and none is set up: a small chip by the Auth tab, not a bar.
-                if let note = model.authNote {
-                    AuthNote(text: note, setUp: model.authSuggestions.isEmpty ? nil : { model.setUpAuthFromSpec() })
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Space.s) {
+                    SpeclySegmented(selection: $model.requestTab, items: tabs(draft), menu: { _ in AuthEditor.typeMenu(model: model) })
+                        .fixedSize()
+                    // The spec asks for auth and none is set up: a small chip by the Auth tab, not a bar.
+                    if let note = model.authNote {
+                        AuthNote(text: note, setUp: model.authSuggestions.isEmpty ? nil : { model.setUpAuthFromSpec() })
+                            .fixedSize()
+                    }
                 }
-                Spacer(minLength: 0)
+                .padding(.horizontal, Space.m)
+                .padding(.vertical, Space.m)
             }
-            .padding(Space.m)
             // Files dropped on the tabs go to the body (multipart rows or the file body).
             .dropDestination(for: URL.self) { urls, _ in
                 guard draft.hasBody, BodyFiles.add(urls.filter(\.isFileURL), to: model) else { return false }
                 model.requestTab = .body
                 return true
             }
+            Divider().overlay(Palette.line.color)
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.l) {
                     switch model.requestTab {
@@ -75,7 +80,7 @@ struct LiveRequestPane: View {
                         KVTable(title: String(localized: "Query"), rows: model.rowsBinding(.query), options: model.tableOptions(.query))
                     }
                 }
-                .padding([.horizontal, .bottom], Space.m)
+                .padding(Space.m)
                 // Never wider than the pane: the tab content takes the pane's width and its rows
                 // shrink and truncate, instead of the scroll view growing past the column.
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
