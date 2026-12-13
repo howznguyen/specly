@@ -260,23 +260,30 @@ struct HTTPWireCases {
             let started = Date()
             let stagger = step.staggerMs ?? 0
             let logs = (0..<(step.concurrent ?? 1)).map { _ in ProgressLog() }
-            let tasks = (0..<(step.concurrent ?? 1)).map { i in
+            var tasks: [Task<ResponseRecord, Error>] = []
+            for i in 0..<(step.concurrent ?? 1) {
+                if i > 0, stagger > 0 {
+                    try await Task.sleep(for: .milliseconds(stagger), tolerance: .zero)
+                }
                 var request = step.request
                 request.url = request.url.replacingOccurrences(of: "{{index}}", with: String(i))
                 let copy = request
                 var sendOptions = options
                 if let t = step.copyTimeoutsMs, i < t.count { sendOptions.timeout = .milliseconds(t[i]) }
                 let log = logs[i]
-                return Task { [sendOptions] in
-                    if stagger > 0 { try await Task.sleep(for: .milliseconds(i * stagger)) }
+                tasks.append(Task { [sendOptions] in
                     return try await transport.send(copy, options: sendOptions) { event in
                         if case .uploadProgress(let p) = event { log.add(p) }
                     }
-                }
+                })
             }
             let cancelSet = Set(step.cancelIndices ?? Array(tasks.indices))
             if let cancelAfter = step.cancelAfterMs {
-                try await Task.sleep(for: .milliseconds(cancelAfter))
+                let elapsedSoFar = Int(Date().timeIntervalSince(started) * 1000)
+                let remaining = max(0, cancelAfter - elapsedSoFar)
+                if remaining > 0 {
+                    try await Task.sleep(for: .milliseconds(remaining), tolerance: .zero)
+                }
                 for (i, t) in tasks.enumerated() where cancelSet.contains(i) { t.cancel() }
             }
             var results: [(Int, Result<ResponseRecord, Error>)] = []
