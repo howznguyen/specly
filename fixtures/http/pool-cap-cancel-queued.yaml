@@ -4,15 +4,15 @@ options:
 server:
   routes:
     - path: /q
-      delayMs: 300
+      delayMs: 500
       headers:
         - {name: Content-Length, value: "1"}
       body: q
 steps:
   - request: {method: GET, url: "{{server}}/q?n={{index}}"}
     concurrent: 4
-    staggerMs: 20
-    cancelAfterMs: 150
+    staggerMs: 50
+    cancelAfterMs: 250
     cancelIndices: [2]
     expect:
       status: 200

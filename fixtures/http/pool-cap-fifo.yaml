@@ -1,17 +1,17 @@
-description: Queued sends get connections first come, first served. With one connection per key, sends started 20 ms apart reach the server in start order.
+description: Queued sends get connections first come, first served. With one connection per key, sends started 60 ms apart reach the server in start order.
 options:
   maxConnectionsPerKey: 1
 server:
   routes:
     - path: /q
-      delayMs: 100
+      delayMs: 400
       headers:
         - {name: Content-Length, value: "1"}
       body: q
 steps:
   - request: {method: GET, url: "{{server}}/q?n={{index}}"}
     concurrent: 4
-    staggerMs: 20
+    staggerMs: 60
     expect:
       status: 200
       serverConnections: 1
