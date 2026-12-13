@@ -337,3 +337,78 @@ struct SectionLabel: View {
             .foregroundStyle(Palette.faint.color)
     }
 }
+
+/// Compact native menu picker styled to match `CommitFieldBox` (`24pt` high, hairline border,
+/// code surface). Unlike `Picker("", ...).labelsHidden().fixedSize()`, this keeps its full label
+/// width next to expanding text fields on both macOS 14-15 and macOS 26 Liquid Glass.
+struct FieldMenuPicker<Value: Hashable>: View {
+    @Binding var selection: Value
+    let options: [(value: Value, label: String)]
+    var height: CGFloat = 24
+    var font: Font = Typo.callout
+    var foreground: Color? = nil
+    var accessibilityLabel: String
+
+    private var currentLabel: String {
+        options.first(where: { $0.value == selection })?.label ?? ""
+    }
+
+    var body: some View {
+        Menu {
+            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+                Button {
+                    selection = option.value
+                } label: {
+                    if option.value == selection {
+                        Label(option.label, systemImage: "checkmark")
+                    } else {
+                        Text(verbatim: option.label)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: Space.xs) {
+                Text(verbatim: currentLabel)
+                    .font(font)
+                    .foregroundStyle(foreground ?? Palette.ink.color)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Palette.muted.color)
+            }
+            .padding(.horizontal, Space.s)
+            .frame(height: height)
+            .background(Palette.codeBackground.color, in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Radius.s, style: .continuous)
+                .strokeBorder(Palette.line.color, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(currentLabel)
+    }
+}
+
+/// HTTP verb picker styled to align with `CommitFieldBox` / `TemplateFieldBox`, colored by verb.
+struct HTTPMethodPicker: View {
+    @Binding var method: String
+    var methods: [String] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
+    var accessibilityLabel: String = String(localized: "HTTP method")
+
+    private var methodColor: Color {
+        HTTPMethod(rawValue: method.uppercased())?.color ?? Palette.ink.color
+    }
+
+    var body: some View {
+        FieldMenuPicker(
+            selection: $method,
+            options: methods.map { ($0, $0) },
+            font: Typo.method,
+            foreground: methodColor,
+            accessibilityLabel: accessibilityLabel
+        )
+    }
+}

@@ -290,15 +290,16 @@ private struct MultipartRow: View {
                     .frame(minWidth: 48, maxWidth: 120)
 
                     if !form {
-                        Picker("", selection: binding(\.isFile)) {
-                            Text("Text").tag(false)
-                            Text("File").tag(true)
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                        .fixedSize()
-                        .controlSize(.small)
-                        .accessibilityLabel(String(localized: "\(part.name) kind"))
+                        FieldMenuPicker(
+                            selection: binding(\.isFile),
+                            options: [
+                                (false, String(localized: "Text")),
+                                (true, String(localized: "File")),
+                            ],
+                            height: 20,
+                            font: Typo.caption,
+                            accessibilityLabel: String(localized: "\(part.name) kind")
+                        )
                     }
 
                     if part.isFile && !form {

@@ -77,14 +77,20 @@ struct SaveVariableSheet: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 FormRow(String(localized: "Keep in")) {
-                    Picker("Keep in", selection: $scope) {
-                        Text("This session").tag(CaptureRule.Scope.run)
-                        Text("Environment").tag(CaptureRule.Scope.environment)
-                        if model.activeIdentity != nil { Text("Account \(model.activeIdentity ?? "")").tag(CaptureRule.Scope.identity) }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .fixedSize()
+                    FieldMenuPicker(
+                        selection: $scope,
+                        options: {
+                            var opts: [(CaptureRule.Scope, String)] = [
+                                (.run, String(localized: "This session")),
+                                (.environment, String(localized: "Environment")),
+                            ]
+                            if let id = model.activeIdentity {
+                                opts.append((.identity, String(localized: "Account \(id)")))
+                            }
+                            return opts
+                        }(),
+                        accessibilityLabel: String(localized: "Keep in")
+                    )
                 }
                 FormRow(String(localized: "Secret")) {
                     Toggle("Mask it; on the environment or account it goes to the Keychain", isOn: $secret).toggleStyle(.checkbox)

@@ -544,12 +544,11 @@ private struct LoginFlowForm: View {
                 FormCard {
                     FormRow(String(localized: "URL")) {
                         HStack(spacing: Space.s) {
-                            Picker("", selection: Binding(get: { flow.request.method }, set: { var f = flow; f.request.method = $0; set(f) })) {
-                                ForEach(["POST", "GET", "PUT"], id: \.self) { Text(verbatim: $0).tag($0) }
-                            }
-                            .labelsHidden()
-                            .fixedSize()
-                            .accessibilityLabel("Method")
+                            HTTPMethodPicker(
+                                method: Binding(get: { flow.request.method }, set: { var f = flow; f.request.method = $0; set(f) }),
+                                methods: ["POST", "GET", "PUT"],
+                                accessibilityLabel: String(localized: "Method")
+                            )
                             TemplateFieldBox(text: Binding(get: { flow.request.url }, set: { var f = flow; f.request.url = $0; set(f) }),
                                              placeholder: "{{baseUrl}}/auth/login", lookup: lookup)
                         }
@@ -603,15 +602,16 @@ private struct LoginFlowForm: View {
                 SectionLabel(text: String(localized: "Send the token as"))
                 FormCard {
                     FormRow(String(localized: "In")) {
-                        Picker("", selection: Binding(get: { flow.apply.location }, set: { var f = flow; f.apply.location = $0; set(f) })) {
-                            Text("Header").tag(TokenPlacement.Location.header)
-                            Text("Query").tag(TokenPlacement.Location.query)
-                            Text("Cookie").tag(TokenPlacement.Location.cookie)
-                            Text("Session cookie only").tag(TokenPlacement.Location.none)
-                        }
-                        .labelsHidden()
-                        .fixedSize()
-                        .accessibilityLabel("Send the token in")
+                        FieldMenuPicker(
+                            selection: Binding(get: { flow.apply.location }, set: { var f = flow; f.apply.location = $0; set(f) }),
+                            options: [
+                                (.header, String(localized: "Header")),
+                                (.query, String(localized: "Query")),
+                                (.cookie, String(localized: "Cookie")),
+                                (.none, String(localized: "Session cookie only")),
+                            ],
+                            accessibilityLabel: String(localized: "Send the token in")
+                        )
                     }
                     if flow.apply.location != .none {
                         FormRow(String(localized: "Name")) {

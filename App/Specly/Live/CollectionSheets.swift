@@ -67,12 +67,7 @@ struct NewCollectionSheet: View {
                         }
                         FormRow(String(localized: "URL")) {
                             HStack(spacing: Space.s) {
-                                Picker("", selection: $starterMethod) {
-                                    ForEach(Self.methods, id: \.self) { Text(verbatim: $0).tag($0) }
-                                }
-                                .labelsHidden()
-                                .fixedSize()
-                                .accessibilityLabel(String(localized: "HTTP method"))
+                                HTTPMethodPicker(method: $starterMethod, methods: Self.methods)
                                 CommitFieldBox(text: $starterURL, placeholder: "https://api.example.com/health",
                                                accessibilityLabel: String(localized: "Starter request URL"))
                             }
@@ -170,12 +165,7 @@ struct NewRequestSheet: View {
                 }
                 FormRow(String(localized: "URL")) {
                     HStack(spacing: Space.s) {
-                        Picker("", selection: $method) {
-                            ForEach(Self.methods, id: \.self) { Text(verbatim: $0).tag($0) }
-                        }
-                        .labelsHidden()
-                        .fixedSize()
-                        .accessibilityLabel(String(localized: "HTTP method"))
+                        HTTPMethodPicker(method: $method, methods: Self.methods)
                         CommitFieldBox(text: $url, placeholder: "{{baseUrl}}/users",
                                        accessibilityLabel: String(localized: "Request URL"))
                     }
@@ -271,12 +261,7 @@ struct EditRequestSheet: View {
                 }
                 FormRow(String(localized: "URL")) {
                     HStack(spacing: Space.s) {
-                        Picker("", selection: $method) {
-                            ForEach(Self.methods, id: \.self) { Text(verbatim: $0).tag($0) }
-                        }
-                        .labelsHidden()
-                        .fixedSize()
-                        .accessibilityLabel(String(localized: "HTTP method"))
+                        HTTPMethodPicker(method: $method, methods: Self.methods)
                         CommitFieldBox(text: $url, placeholder: "{{baseUrl}}/users",
                                        accessibilityLabel: String(localized: "Request URL"))
                     }
