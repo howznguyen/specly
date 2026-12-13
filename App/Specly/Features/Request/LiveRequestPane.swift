@@ -238,7 +238,7 @@ struct LiveRequestPane: View {
                     }
                     .frame(minWidth: 58)
                 }
-                .buttonStyle(.specly(.primary, size: .small))
+                .buttonStyle(.specly(model.isWebSocketActive ? .secondary : .primary, size: .small))
                 .opacity(blocked ? 0.45 : 1)
                 .help(blocked ? String(localized: "Fill in \(missing.joined(separator: ", ")) to send") : String(localized: "Send the request (⌘↩)"))
                 .accessibilityHint(blocked ? String(localized: "Unavailable until \(missing.joined(separator: ", ")) is filled in") : "")

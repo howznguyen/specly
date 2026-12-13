@@ -28,7 +28,7 @@ struct ResponsePane: View {
             if model.isWebSocketActive {
                 WebSocketPaneView(
                     session: model.webSocketSession,
-                    onExitWebSocket: model.isCurrentRequestWebSocketURL ? nil : { model.setWebSocketMode(false) }
+                    onExitWebSocket: nil
                 )
             } else {
                 switch model.response {

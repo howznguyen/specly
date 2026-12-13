@@ -19,8 +19,8 @@ enum Typo {
     /// Captions, hints, sidebar group headers.
     static let caption = Font.system(size: 11)
     static let captionStrong = Font.system(size: 11, weight: .semibold)
-    /// Tiny badges such as NEW and PRO.
-    static let badge = Font.system(size: 9.5, weight: .semibold)
+    /// Micro-badges such as NEW and PRO (10pt minimum per macOS HIG Footnote/Caption scale).
+    static let badge = Font.system(size: 10, weight: .semibold)
 
     /// JSON, URLs, paths and code.
     static let code = Font.system(size: 13, design: .monospaced)

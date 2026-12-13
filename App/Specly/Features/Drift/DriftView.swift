@@ -227,7 +227,7 @@ struct DriftView: View {
                 }
             } else {
                 HSplitView {
-                    table.frame(minWidth: 460)
+                    table.frame(minWidth: 520)
                     detail.frame(minWidth: 280, idealWidth: 320, maxWidth: 380)
                 }
             }
@@ -265,15 +265,15 @@ struct DriftView: View {
             TableColumn("Field") { row in
                 DriftCell(row: row, column: .field, picked: picked)
             }
-            .width(min: 110, ideal: 150)
+            .width(min: 110, ideal: 135)
             TableColumn("Spec says") { row in
                 DriftCell(row: row, column: .spec, picked: picked)
             }
-            .width(min: 150, ideal: 220)
+            .width(min: 140, ideal: 195)
             TableColumn("Actual") { row in
                 DriftCell(row: row, column: .actual, picked: picked)
             }
-            .width(min: 180, ideal: 240)
+            .width(min: 220, ideal: 280)
         }
         .tableStyle(.inset(alternatesRowBackgrounds: true))
         .scrollContentBackground(.hidden)
@@ -437,8 +437,11 @@ private struct DriftCell: View {
                 Text(verbatim: row.actual).font(Typo.codeSmall)
                     .foregroundStyle(emphasized ? OnSelection.text : row.result == .match ? Palette.ink.color : row.result.tone.foreground)
                     .lineLimit(1)
+                    .truncationMode(.tail)
                 if row.result != .match {
                     TagBadge(text: row.label.uppercased(), tone: row.result.tone, emphasized: emphasized)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .layoutPriority(1)
                 }
             }
         }

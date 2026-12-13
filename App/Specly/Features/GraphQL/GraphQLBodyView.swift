@@ -8,6 +8,7 @@ struct GraphQLBodyView: View {
     @Bindable var model: AppModel
     let draft: RequestDraft
 
+    @SwiftUI.Environment(Theme.self) private var theme
     @State private var schemaCache = GraphQLSchemaCache.shared
     @State private var showSchemaExplorer = false
     @State private var variablesFormatTicket = 0
@@ -115,10 +116,11 @@ struct GraphQLBodyView: View {
                         showSchemaExplorer ? String(localized: "Hide Schema") : String(localized: "Schema"),
                         systemImage: showSchemaExplorer ? "sidebar.right" : "doc.text.magnifyingglass"
                     )
+                    .foregroundStyle(showSchemaExplorer ? theme.accent.base.color : Palette.ink.color)
                 }
-                .buttonStyle(.specly(showSchemaExplorer ? .primary : .secondary, size: .small))
+                .buttonStyle(.specly(.secondary, size: .small))
                 .fixedSize(horizontal: true, vertical: false)
-                .help("Browse queries, mutations, subscriptions, and types from the introspected schema")
+                .help(showSchemaExplorer ? String(localized: "Hide GraphQL Schema Explorer") : String(localized: "Browse queries, mutations, subscriptions, and types from the introspected schema"))
             }
         }
     }
