@@ -1140,7 +1140,7 @@ struct OnboardingView: View {
         HStack(spacing: Space.s) {
             switch model.activeState {
             case .idle:
-                StatusPill(tone: .neutral, text: String(localized: "Ready"), showsDot: true)
+                StatusPill(tone: .neutral, text: String(localized: "Ready"), systemImage: "bolt.circle")
                 Text(verbatim: "GET \(model.selectedEndpoint.path)")
                     .font(Typo.codeSmall)
                     .foregroundStyle(Palette.muted.color)
@@ -1148,7 +1148,7 @@ struct OnboardingView: View {
                 Spacer(minLength: 0)
 
             case .loading:
-                StatusPill(tone: .neutral, text: String(localized: "Sending…"), showsDot: true)
+                StatusPill(tone: .neutral, text: String(localized: "Sending…"), systemImage: "arrow.triangle.2.circlepath")
                 Text(verbatim: "GET \(model.selectedEndpoint.path)")
                     .font(Typo.codeSmall)
                     .foregroundStyle(Palette.muted.color)
@@ -1240,10 +1240,9 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     ForEach(result.findings) { finding in
                         HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                            Circle()
-                                .fill(finding.isWarning ? Palette.warn.color : Palette.bad.color)
-                                .frame(width: 5, height: 5)
-                                .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 3 }
+                            Image(systemName: finding.isWarning ? "exclamationmark.triangle.fill" : "xmark.circle.fill")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(finding.isWarning ? Palette.warn.color : Palette.bad.color)
                             Text(verbatim: finding.field)
                                 .font(Typo.codeSmall.weight(.semibold))
                                 .foregroundStyle(Palette.ink.color)

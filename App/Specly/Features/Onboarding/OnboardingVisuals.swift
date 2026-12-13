@@ -394,11 +394,11 @@ struct OnboardingHeroVisual: View {
                 TagBadge(text: "OPENAPI 3.1", tone: .accent)
                 Spacer(minLength: 0)
                 HStack(spacing: 4) {
-                    Circle()
-                        .fill(theme.accent.base.color)
-                        .frame(width: 5, height: 5)
+                    Image(systemName: "checkmark.seal.fill")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(theme.accent.base.color)
                     Text(verbatim: "Validating")
-                        .font(.system(size: 9.5, weight: .semibold))
+                        .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(theme.accent.base.color)
                 }
                 .padding(.horizontal, 7)
@@ -469,11 +469,11 @@ struct OnboardingHeroVisual: View {
                     .foregroundStyle(Color.white.opacity(0.78))
                 Spacer(minLength: 0)
                 HStack(spacing: 4) {
-                    Circle()
-                        .fill(okMint)
-                        .frame(width: 5, height: 5)
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(okMint)
                     Text(verbatim: "200 OK")
-                        .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
                         .foregroundStyle(okMint)
                 }
             }
