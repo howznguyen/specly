@@ -17,6 +17,15 @@ jobs:
       image: swift:6.1-bookworm
     steps:
       - uses: actions/checkout@v4
+
+      - name: Cache SwiftPM build (Linux)
+        uses: actions/cache@v4
+        with:
+          path: .build
+          key: linux-swift61-spm-${{ hashFiles('Package.swift', 'Package.resolved') }}
+          restore-keys: |
+            linux-swift61-spm-
+
       - name: Run Swift package tests
         run: |
           swift test --skip "LargeUploadTests|HTTPStressRuns|HTTPWireCases"
@@ -29,6 +38,22 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+
+      - name: Cache SwiftPM build (macOS)
+        uses: actions/cache@v4
+        with:
+          path: .build
+          key: macos-spm-${{ hashFiles('Package.swift', 'Package.resolved') }}
+          restore-keys: |
+            macos-spm-
+
+      - name: Cache Xcode Debug DerivedData
+        uses: actions/cache@v4
+        with:
+          path: App/build
+          key: macos-xcode-debug-${{ hashFiles('Package.swift', 'Package.resolved', 'App/project.yml') }}
+          restore-keys: |
+            macos-xcode-debug-
 
       - name: Run Swift package tests
         run: |

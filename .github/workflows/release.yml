@@ -22,6 +22,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Cache SwiftPM build (macOS)
+        uses: actions/cache@v4
+        with:
+          path: .build
+          key: macos-spm-${{ hashFiles('Package.swift', 'Package.resolved') }}
+          restore-keys: |
+            macos-spm-
+
+      - name: Cache Xcode Release DerivedData
+        uses: actions/cache@v4
+        with:
+          path: App/build-release
+          key: macos-xcode-release-${{ hashFiles('Package.swift', 'Package.resolved', 'App/project.yml') }}
+          restore-keys: |
+            macos-xcode-release-
+
       - name: Run Swift core test suite
         run: |
           swift test --skip "LargeUploadTests|HTTPStressRuns|HTTPWireCases"
@@ -51,7 +67,7 @@ jobs:
             -project App/Specly.xcodeproj \
             -scheme Specly \
             -configuration Release \
-            -derivedDataPath .build/ReleaseDerived \
+            -derivedDataPath App/build-release \
             build
 
       - name: Sign & Notarize (when Apple Developer secrets are configured)
@@ -63,7 +79,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
-          APP=".build/ReleaseDerived/Build/Products/Release/Specly.app"
+          APP="App/build-release/Build/Products/Release/Specly.app"
           if [[ -n "$APPLE_CERT_P12" && -n "$APPLE_SIGN_IDENTITY" ]]; then
             KEYCHAIN="$RUNNER_TEMP/specly-sign.keychain-db"
             KEYCHAIN_PASS="$(uuidgen)"
@@ -100,7 +116,7 @@ jobs:
           chmod +x scripts/build-dmg.sh
           PATH="/tmp/dmgbuild-venv/bin:$PATH" \
             scripts/build-dmg.sh \
-            ".build/ReleaseDerived/Build/Products/Release/Specly.app" \
+            "App/build-release/Build/Products/Release/Specly.app" \
             "dist/Specly-${RELEASE_VERSION}-arm64.dmg"
           hdiutil attach -nobrowse -readonly -mountpoint /tmp/specly-verify "dist/Specly-${RELEASE_VERSION}-arm64.dmg"
           codesign --verify --deep --strict "/tmp/specly-verify/Specly.app"
