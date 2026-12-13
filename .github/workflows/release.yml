@@ -23,7 +23,11 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Run Swift core test suite
-        run: swift test
+        run: |
+          swift test --skip "LargeUploadTests|HTTPStressRuns|HTTPWireCases"
+          swift test --filter HTTPWireCases
+          swift test --filter HTTPStressRuns
+          swift test --filter LargeUploadTests
 
       - name: Install build tools (XcodeGen & dmgbuild)
         run: |
