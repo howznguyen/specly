@@ -123,6 +123,19 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries, design rules, and 
 
 ---
 
+## User Guide
+
+Read the illustrated step-by-step guides in [**`docs/guide/`**](docs/guide/README.md):
+
+- [**Quickstart & Keyboard Shortcuts**](docs/guide/quickstart.md) — install, offline playground, Live vs Collection Mode, Finder integration
+- [**OpenAPI Validation, Drift & Timeline**](docs/guide/openapi-and-drift.md) — inline mismatches, Compare (`⇧⌘D`), Copy for AI, 3-way rebase, HTTP/2 waterfall (`⇧⌘T`)
+- [**Collections, YAML & Variables**](docs/guide/collections-and-yaml.md) — `format: 1` YAML in Git, FSEvents reload, response captures, macOS Keychain secrets
+- [**GraphQL, SSE & WebSocket**](docs/guide/graphql-sse-websocket.md) — GraphQL Schema Explorer, AI SSE Combined Text streaming, WebSocket workbench
+- [**Pre & Post Scripts**](docs/guide/scripts.md) — sandboxed QuickJS-NG + Chai runtime, `pm.*` & `specly.*` API reference
+- [**Auth, Uploads & Imports**](docs/guide/auth-uploads-import.md) — Identities, OAuth 2.0 PKCE, streamed & S3/R2/GCS presigned uploads, Postman/Paw/cURL import
+
+---
+
 ## Keyboard Shortcuts
 
 | Shortcut | Action |
@@ -130,9 +143,13 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries, design rules, and 
 | `⌘O` | Open server (`localhost` or local OpenAPI file) |
 | `⌘K` | Quick switch to any endpoint by method or path |
 | `⌘↩` | Send request & validate response against spec |
+| `⇧⌘D` | Compare spec drift for response |
+| `⇧⌘T` | Show HTTP timing waterfall & wire request |
 | `⇧⌘O` | Open collection folder |
 | `⇧⌘I` | Import from Postman, Paw, or cURL |
-| `⌘N` | New empty collection |
+| `⌘N` / `⇧⌘N` | New request / New empty collection |
+
+See the [full shortcut reference](docs/guide/quickstart.md#4-keyboard-shortcuts) for JSON folding, JSONPath filtering, environments, and variables.
 
 ---
 
