@@ -1,0 +1,45 @@
+description: |
+  Grant refresh_token with a refresh token issued beforehand (a secret variable, as on CI). The rotated refresh
+  token from the response is used next time. A 401 renews through the rotated token and resends once.
+environment:
+  name: ci
+  variables:
+    - {name: baseUrl, value: "http://api.test"}
+    - {name: ciRefreshToken, secret: true}
+secrets:
+  ciRefreshToken: seed-rt
+now: 1000
+flow:
+  type: oauth2
+  grantType: refresh_token
+  tokenUrl: "{{baseUrl}}/oauth/token"
+  clientId: specly-ci
+  clientAuthentication: body
+  refreshToken: "{{ciRefreshToken}}"
+routes:
+  "POST /oauth/token":
+    - {status: 200, json: {access_token: rt-at-1, refresh_token: rot-1, expires_in: 300}}
+    - {status: 200, json: {access_token: rt-at-2, refresh_token: rot-2, expires_in: 300}}
+  "GET /api/items":
+    - {status: 200}
+    - {status: 401}
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, authExchanges: [token]}
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, resent: true, authExchanges: [refresh]}
+expectRequests:
+  - method: POST
+    url: http://api.test/oauth/token
+    headers: [{name: Accept, value: application/json}]
+    body: {type: form, fields: [{name: grant_type, value: refresh_token}, {name: refresh_token, value: seed-rt}, {name: client_id, value: specly-ci}]}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer rt-at-1}]}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer rt-at-1}]}
+  - method: POST
+    url: http://api.test/oauth/token
+    headers: [{name: Accept, value: application/json}]
+    body: {type: form, fields: [{name: grant_type, value: refresh_token}, {name: refresh_token, value: rot-1}, {name: client_id, value: specly-ci}]}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer rt-at-2}]}
+expectState:
+  "-": {accessToken: rt-at-2, refreshToken: rot-2, expiresAt: 1300}

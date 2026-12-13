@@ -1,0 +1,7 @@
+method: GET
+url: "{{baseUrl}}/k"
+auth:
+  type: apiKey
+  name: X-API-Key
+  value: "{{key}}"
+  in: header

@@ -1,0 +1,42 @@
+description: A 3 MB generated file in a multipart body over HTTP/1.1 is streamed from disk in chunks with an exact Content-Length (no chunked encoding). The record keeps only the first sentBodyCaptureLimit bytes; the server gets every byte. Progress is throttled (an event per 1% or 50 ms), increasing, and ends at the total. The connection is reused afterwards.
+generateFiles:
+  - {name: export.bin, size: 3000000}
+options:
+  multipartBoundary: UPLOADB
+  sentBodyCaptureLimit: 1024
+  timeoutMs: 20000
+server:
+  routes:
+    - path: /upload
+      headers:
+        - {name: Content-Length, value: "0"}
+steps:
+  - request:
+      method: POST
+      url: "{{server}}/upload"
+      body:
+        type: multipart
+        parts:
+          - {name: title, value: quarterly export, enabled: true}
+          - {name: data, file: "{{generated}}/export.bin", enabled: true}
+    expect:
+      sentHead:
+        - "POST /upload HTTP/1.1"
+        - "Host: {{authority}}"
+        - "User-Agent: specly-fixtures"
+        - "Accept: */*"
+        - "Accept-Encoding: gzip, deflate"
+        - "Content-Type: multipart/form-data; boundary=UPLOADB"
+        - "Content-Length: 3000213"
+      sentBodySize: 3000213
+      sentBodyRecorded: 1024
+      serverBodySize: 3000213
+      serverBodySha256: 542dab823ea93f65c1b1569a28503e75c641c7b6f6dff6463deb14005585efc2
+      uploadProgress: {total: 3000213, first: 0, last: 3000213, minEvents: 10, maxEvents: 300}
+      status: 200
+  - request:
+      method: GET
+      url: "{{server}}/upload"
+    expect:
+      reused: true
+      status: 200

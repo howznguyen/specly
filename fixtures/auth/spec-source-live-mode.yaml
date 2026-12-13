@@ -1,0 +1,42 @@
+description: |
+  Live mode: no collection on disk. The session key's source is a spec source id, the resolver is built from a
+  synthetic collection and environment (as every case here is), and the identity's secret and the token cache are
+  keyed by that source. Shows the shape the app uses when it talks to a spec URL directly.
+source: "openapi:http://localhost:18090/openapi.json"
+environment:
+  name: live
+  variables:
+    - {name: baseUrl, value: "http://localhost:18090"}
+identities:
+  - name: admin
+    variables:
+      - {name: username, value: admin}
+      - {name: password, secret: true}
+secrets:
+  "@identity.admin.password": admin-pass
+now: 1000
+flow:
+  type: login
+  request:
+    url: "{{baseUrl}}/auth/login"
+    body:
+      type: json
+      content: '{"username":"{{username}}","password":"{{password}}"}'
+flowKey: 2bf5cde2d9cf2361
+routes:
+  "POST /auth/login":
+    - {status: 200, json: {accessToken: live-at, refreshToken: live-rt, expiresIn: 30, tokenType: Bearer}}
+  "GET /api/me":
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://localhost:18090/api/me"}
+    expect: {status: 200, authExchanges: [login]}
+expectRequests:
+  - method: POST
+    url: http://localhost:18090/auth/login
+    headers: []
+    body: {type: json, content: '{"username":"admin","password":"admin-pass"}'}
+  - {method: GET, url: "http://localhost:18090/api/me", headers: [{name: Authorization, value: Bearer live-at}]}
+expectCache:
+  - key: {collection: "openapi:http://localhost:18090/openapi.json", environment: live, name: "@identity.admin.auth.2bf5cde2d9cf2361"}
+    state: {accessToken: live-at, refreshToken: live-rt, expiresAt: 1030}

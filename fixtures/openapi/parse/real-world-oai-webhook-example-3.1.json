@@ -1,0 +1,17 @@
+{
+ "name": "Real-world spec parses cleanly: oai-webhook-example-3.1.yaml",
+ "spec": "specs/real-world/oai-webhook-example-3.1.yaml",
+ "expect": {
+  "format": "openapi-3.1",
+  "declaredVersion": "3.1.0",
+  "title": "Webhook Example",
+  "version": "1.0.0",
+  "issues": [],
+  "operations": [],
+  "schemas": [
+   {
+    "name": "Pet"
+   }
+  ]
+ }
+}

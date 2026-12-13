@@ -1,0 +1,21 @@
+description: Local dev auth server
+variables:
+  - name: baseUrl
+    value: http://localhost:18090
+  - name: clientSecret
+    secret: true
+defaultIdentity: admin
+identities:
+  - name: admin
+    description: Full access
+    variables:
+      - name: username
+        value: admin@specly.dev
+      - name: password
+        secret: true
+  - name: member
+    variables:
+      - name: username
+        value: member@specly.dev
+      - name: password
+        secret: true

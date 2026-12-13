@@ -1,0 +1,170 @@
+# The "Acme API" from the UI mock (docs/mock/index.html), written for Specly's fixtures.
+openapi: 3.1.0
+info:
+  title: Acme API
+  version: "1.5.0"
+servers:
+  - url: http://localhost:3000
+    description: local
+  - url: https://{env}.acme.dev
+    variables:
+      env:
+        default: staging
+        enum: [staging, prod]
+tags:
+  - name: Users
+  - name: Orders
+security:
+  - bearer: []
+paths:
+  /users:
+    get:
+      operationId: listUsers
+      tags: [Users]
+      parameters:
+        - name: cursor
+          in: query
+          schema: {type: string}
+        - name: include
+          in: query
+          schema:
+            type: array
+            items: {type: string, enum: [profile, teams]}
+      responses:
+        "200":
+          description: A page of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/User"}
+    post:
+      operationId: createUser
+      tags: [Users]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/UserCreate"}
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/User"}
+        4XX:
+          $ref: "#/components/responses/Problem"
+  /users/{id}:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      operationId: getUser
+      tags: [Users]
+      parameters:
+        - name: include
+          in: query
+          schema:
+            type: string
+            enum: [profile, teams]
+      responses:
+        "200":
+          description: The user
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/User"}
+        "404":
+          $ref: "#/components/responses/Problem"
+  /users/{id}/avatar:
+    post:
+      operationId: uploadAvatar
+      tags: [Users]
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        "204":
+          description: Uploaded
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      tags: [Orders]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: The order
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Order"}
+        default:
+          $ref: "#/components/responses/Problem"
+components:
+  parameters:
+    UserId:
+      name: id
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+  responses:
+    Problem:
+      description: Error
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    User:
+      type: object
+      required: [id, email, name, avatar]
+      properties:
+        id: {type: integer, readOnly: true}
+        email: {type: string, format: email}
+        name: {type: string}
+        avatar: {type: string, format: uri}
+        role: {type: string, enum: [admin, member], default: member}
+        createdAt: {type: string, format: date-time, readOnly: true}
+    UserCreate:
+      type: object
+      required: [email, name]
+      properties:
+        email: {type: string, format: email}
+        name: {type: string, minLength: 1}
+        password: {type: string, format: password, writeOnly: true, minLength: 12}
+        role: {type: string, enum: [admin, member]}
+    Order:
+      type: object
+      required: [id, total, items]
+      properties:
+        id: {type: string, format: uuid}
+        total: {type: number, exclusiveMinimum: 0}
+        status: {type: string, enum: [pending, paid, shipped]}
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [sku, quantity]
+            properties:
+              sku: {type: string}
+              quantity: {type: integer, minimum: 1}
+    Problem:
+      type: object
+      required: [title, status]
+      properties:
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}

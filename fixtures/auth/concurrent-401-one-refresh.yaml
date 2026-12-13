@@ -1,0 +1,76 @@
+description: |
+  Three concurrent sends all get 401 for a revoked token. One refresh call runs; the others join it or see that the
+  token was already replaced. Each is resent once with the new token.
+environment:
+  name: dev
+  variables:
+    - {name: baseUrl, value: "http://api.test"}
+identities:
+  - name: admin
+    variables:
+      - {name: username, value: admin@specly.dev}
+      - {name: password, secret: true}
+secrets:
+  "@identity.admin.password": admin-pass
+now: 1000
+flow:
+  type: login
+  request:
+    url: "{{baseUrl}}/auth/login"
+    body:
+      type: json
+      content: '{"username":"{{username}}","password":"{{password}}"}'
+  refresh:
+    url: "{{baseUrl}}/auth/refresh"
+    body:
+      type: json
+      content: '{"refreshToken":"{{refreshToken}}"}'
+routes:
+  "POST /auth/login":
+    - {status: 200, json: {accessToken: at-1, refreshToken: rt-1}}
+  "POST /auth/refresh":
+    - {status: 200, delayMs: 50, json: {accessToken: at-2, refreshToken: rt-2}}
+  "GET /api/items":
+    - {status: 200}
+    - {status: 401, delayMs: 20}
+    - {status: 401, delayMs: 20}
+    - {status: 401, delayMs: 20}
+    - {status: 200}
+    - {status: 200}
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200}
+  - concurrent: 3
+    request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, resent: true}
+expectRequests:
+  - method: POST
+    url: http://api.test/auth/login
+    headers: []
+    body: {type: json, content: '{"username":"admin@specly.dev","password":"admin-pass"}'}
+  - method: GET
+    url: http://api.test/api/items
+    headers: [{name: Authorization, value: Bearer at-1}]
+  - method: GET
+    url: http://api.test/api/items
+    headers: [{name: Authorization, value: Bearer at-1}]
+  - method: GET
+    url: http://api.test/api/items
+    headers: [{name: Authorization, value: Bearer at-1}]
+  - method: GET
+    url: http://api.test/api/items
+    headers: [{name: Authorization, value: Bearer at-1}]
+  - method: POST
+    url: http://api.test/auth/refresh
+    headers: []
+    body: {type: json, content: '{"refreshToken":"rt-1"}'}
+  - method: GET
+    url: http://api.test/api/items
+    headers: [{name: Authorization, value: Bearer at-2}]
+  - method: GET
+    url: http://api.test/api/items
+    headers: [{name: Authorization, value: Bearer at-2}]
+  - method: GET
+    url: http://api.test/api/items
+    headers: [{name: Authorization, value: Bearer at-2}]

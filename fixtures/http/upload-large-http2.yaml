@@ -1,0 +1,43 @@
+description: A 3 MB generated file body over HTTP/2 (TLS, ALPN h2) goes out as DATA frames paced by flow control, with content-length set. The server gets every byte.
+generateFiles:
+  - {name: dump.bin, size: 3000000}
+options:
+  allowInsecureTLS: true
+  timeoutMs: 20000
+server:
+  tls: true
+  http2: true
+  routes:
+    - path: /dump
+      status: 201
+steps:
+  - request:
+      method: PUT
+      url: "{{server}}/dump"
+      body: {type: file, path: "{{generated}}/dump.bin"}
+    expect:
+      httpVersion: HTTP/2
+      sentHeaders:
+        - {name: ":method", value: PUT}
+        - {name: ":scheme", value: https}
+        - {name: ":authority", value: "{{authority}}"}
+        - {name: ":path", value: /dump}
+        - {name: user-agent, value: specly-fixtures}
+        - {name: accept, value: "*/*"}
+        - {name: accept-encoding, value: "gzip, deflate"}
+        - {name: content-type, value: application/octet-stream}
+        - {name: content-length, value: "3000000"}
+      sentBodySize: 3000000
+      serverBodySize: 3000000
+      serverBodySha256: 4d3870d4655ed773027a713ea136507d22e076248e0e9cc920a996039653b76f
+      uploadProgress: {total: 3000000, first: 0, last: 3000000, minEvents: 10, maxEvents: 300}
+      status: 201
+  - request:
+      method: POST
+      url: "{{server}}/dump"
+      body: {type: raw, content: "small", contentType: text/plain}
+    expect:
+      reused: true
+      sentBody: small
+      uploadProgress: {total: 5, first: 0, last: 5}
+      status: 201

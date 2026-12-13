@@ -1,0 +1,10 @@
+description: Basic auth on the request; userId is not defined for this request, so it fails with every problem listed.
+collection: read/full/collection
+request: users/admin/delete-user
+environment: dev
+dynamic:
+  now: 0
+  uuids: []
+error:
+  - {kind: unresolved, name: userId, location: url}
+  - {kind: unresolved, name: adminPassword, location: auth}

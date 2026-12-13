@@ -1,0 +1,4 @@
+method: GET
+url: https://x.test/
+headers:
+  - {name: A, value: b, enabled: yes}

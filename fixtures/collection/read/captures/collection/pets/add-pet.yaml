@@ -1,0 +1,18 @@
+method: POST
+url: "{{baseUrl}}/pets"
+captures:
+  - name: petId
+    body: $.id
+  - name: next
+    header: Location
+    scope: environment
+  - name: lastStatus
+    status: true
+    when: always
+  - name: session
+    cookie: sid
+    scope: identity
+    secret: true
+  - name: tags
+    body: $.tags[*]
+    enabled: false

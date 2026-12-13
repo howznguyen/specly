@@ -1,0 +1,125 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release-macos:
+    name: Build & Publish macOS DMG
+    runs-on: macos-15
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Swift core test suite
+        run: swift test
+
+      - name: Install build tools (XcodeGen & dmgbuild)
+        run: |
+          brew install xcodegen
+          python3 -m pip install --user dmgbuild
+
+      - name: Set app version from release tag
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
+          sed -i '' "s/MARKETING_VERSION: .*/MARKETING_VERSION: \"$VERSION\"/" App/project.yml
+
+      - name: Generate Xcode project
+        working-directory: App
+        run: xcodegen generate
+
+      - name: Build Specly.app (Release)
+        run: |
+          xcodebuild \
+            -project App/Specly.xcodeproj \
+            -scheme Specly \
+            -configuration Release \
+            -derivedDataPath .build/ReleaseDerived \
+            build
+
+      - name: Sign & Notarize (when Apple Developer secrets are configured)
+        env:
+          APPLE_CERT_P12: ${{ secrets.APPLE_CERT_P12 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_SIGN_IDENTITY: ${{ secrets.APPLE_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          APP=".build/ReleaseDerived/Build/Products/Release/Specly.app"
+          if [[ -n "$APPLE_CERT_P12" && -n "$APPLE_SIGN_IDENTITY" ]]; then
+            KEYCHAIN="$RUNNER_TEMP/specly-sign.keychain-db"
+            KEYCHAIN_PASS="$(uuidgen)"
+            security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN"
+            security set-keychain-settings -lut 21600 "$KEYCHAIN"
+            security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN"
+            echo "$APPLE_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+            security import "$RUNNER_TEMP/cert.p12" -P "$APPLE_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+            security list-keychain -d user -s "$KEYCHAIN"
+            security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASS" "$KEYCHAIN"
+
+            codesign --force --deep --options runtime --timestamp --sign "$APPLE_SIGN_IDENTITY" "$APP"
+            codesign --verify --deep --strict "$APP"
+
+            if [[ -n "$APPLE_ID" && -n "$APPLE_TEAM_ID" && -n "$APPLE_APP_PASSWORD" ]]; then
+              ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/Specly.zip"
+              xcrun notarytool submit "$RUNNER_TEMP/Specly.zip" \
+                --apple-id "$APPLE_ID" \
+                --team-id "$APPLE_TEAM_ID" \
+                --password "$APPLE_APP_PASSWORD" \
+                --wait
+              xcrun stapler staple "$APP"
+            fi
+          else
+            echo "Apple Developer ID secrets not configured; publishing ad-hoc preview build."
+          fi
+
+      - name: Build styled Retina DMG & SHA-256
+        run: |
+          chmod +x scripts/build-dmg.sh
+          PATH="$HOME/Library/Python/3.12/bin:$HOME/Library/Python/3.11/bin:$HOME/Library/Python/3.13/bin:$PATH" \
+            scripts/build-dmg.sh \
+            ".build/ReleaseDerived/Build/Products/Release/Specly.app" \
+            "dist/Specly-${RELEASE_VERSION}-arm64.dmg"
+
+      - name: Sign & Notarize DMG (when Apple Developer secrets are configured)
+        env:
+          APPLE_SIGN_IDENTITY: ${{ secrets.APPLE_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          DMG="dist/Specly-${RELEASE_VERSION}-arm64.dmg"
+          if [[ -n "$APPLE_SIGN_IDENTITY" ]]; then
+            codesign --force --timestamp --sign "$APPLE_SIGN_IDENTITY" "$DMG"
+            if [[ -n "$APPLE_ID" && -n "$APPLE_TEAM_ID" && -n "$APPLE_APP_PASSWORD" ]]; then
+              xcrun notarytool submit "$DMG" \
+                --apple-id "$APPLE_ID" \
+                --team-id "$APPLE_TEAM_ID" \
+                --password "$APPLE_APP_PASSWORD" \
+                --wait
+              xcrun stapler staple "$DMG"
+            fi
+            (cd dist && shasum -a 256 "$(basename "$DMG")" > "$(basename "$DMG").sha256")
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          generate_release_notes: true
+          files: |
+            dist/*.dmg
+            dist/*.dmg.sha256

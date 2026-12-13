@@ -1,0 +1,9 @@
+method: POST
+url: "{{baseUrl}}/graphql"
+body:
+  type: graphql
+  query: |-
+    query ($q: String) {
+      orders(q: $q) { id }
+    }
+  variables: '{"q": "{{query}}"}'

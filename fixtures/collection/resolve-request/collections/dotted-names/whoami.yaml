@@ -1,0 +1,7 @@
+method: GET
+url: http://api.test/me
+headers:
+  - name: X-Dotted
+    value: "{{identity.admin.password}}"
+  - name: X-Password
+    value: "{{password}}"

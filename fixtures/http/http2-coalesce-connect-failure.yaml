@@ -1,0 +1,22 @@
+description: |
+  When the shared connect fails (here the certificate is not trusted), every send waiting for it gets the same
+  error, and only one connection was attempted. Nothing stays stuck: the next send connects normally.
+server:
+  tls: true
+  http2: true
+  routes:
+    - path: /x
+      body: x
+steps:
+  - request: {method: GET, url: "{{server}}/x"}
+    concurrent: 5
+    expect:
+      error: tlsCertificate
+      serverConnections: 1
+      poolWaiting: 0
+  - request: {method: GET, url: "{{server}}/x"}
+    options: {allowInsecureTLS: true}
+    expect:
+      httpVersion: HTTP/2
+      body: x
+      serverConnections: 2

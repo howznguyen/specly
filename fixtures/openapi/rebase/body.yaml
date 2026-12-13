@@ -1,0 +1,116 @@
+name: "The body follows the spec only when untouched"
+before:
+  openapi: 3.1.0
+  info: {title: Pets, version: "1"}
+  paths:
+    /pets:
+      post:
+        operationId: addPet
+        requestBody:
+          required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name: {type: string, example: Rex}
+                  age: {type: integer, example: 3}
+        responses: {"201": {description: made}}
+    /pets/{id}:
+      put:
+        operationId: replacePet
+        parameters: [{name: id, in: path, required: true, schema: {type: string, example: p1}}]
+        requestBody:
+          content:
+            application/json:
+              schema: {type: object, properties: {name: {type: string, example: Rex}}}
+        responses: {"200": {description: ok}}
+after:
+  openapi: 3.1.0
+  info: {title: Pets, version: "2"}
+  paths:
+    /pets:
+      post:
+        operationId: addPet
+        requestBody:
+          required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name: {type: string, example: Rex}
+                  age: {type: integer, example: 3}
+                  tag: {type: string, example: dog}
+        responses: {"201": {description: made}}
+    /pets/{id}:
+      put:
+        operationId: replacePet
+        parameters: [{name: id, in: path, required: true, schema: {type: string, example: p1}}]
+        responses: {"200": {description: ok}}
+cases:
+  - name: "An untouched body takes the new template"
+    operation: {method: post, path: /pets}
+    saved: generated
+    expect:
+      base:
+        body: {type: json, content: "{\n  \"name\": \"Rex\",\n  \"age\": 3\n}"}
+      request:
+        body: {type: json, content: "{\n  \"name\": \"Rex\",\n  \"age\": 3,\n  \"tag\": \"dog\"\n}"}
+      changes:
+        - {kind: bodyUpdated, before: json, after: json}
+      conflicts: []
+
+  - name: "Formatting is not an edit: the same JSON written compactly still takes the new template"
+    operation: {method: post, path: /pets}
+    saved:
+      method: post
+      path: /pets
+      params: []
+      body: {type: json, content: "{\"name\":\"Rex\",\"age\":3}"}
+    expect:
+      request:
+        body: {type: json, content: "{\n  \"name\": \"Rex\",\n  \"age\": 3,\n  \"tag\": \"dog\"\n}"}
+      changes:
+        - {kind: bodyUpdated}
+      conflicts: []
+
+  - name: "An edited body is kept; the new template is offered in the conflict"
+    operation: {method: post, path: /pets}
+    saved:
+      method: post
+      path: /pets
+      params: []
+      body: {type: json, content: "{\"name\":\"Max\",\"age\":3}"}
+    expect:
+      request:
+        body: {type: json, content: "{\"name\":\"Max\",\"age\":3}"}
+      changes: []
+      conflicts:
+        - kind: bodyEdited
+          specBody: {type: json, content: "{\n  \"name\": \"Rex\",\n  \"age\": 3,\n  \"tag\": \"dog\"\n}"}
+
+  - name: "The spec drops the body: an edited body is kept and flagged"
+    operation: {method: put, path: "/pets/{id}"}
+    saved:
+      method: put
+      path: "/pets/{id}"
+      params: [{name: id, location: path, value: p1}]
+      body: {type: json, content: "{\"name\":\"Max\"}"}
+    expect:
+      request:
+        body: {type: json, content: "{\"name\":\"Max\"}"}
+      changes: []
+      conflicts:
+        - {kind: bodyRemoved, specBody: {type: none}}
+
+  - name: "The spec drops the body: an untouched body goes too"
+    operation: {method: put, path: "/pets/{id}"}
+    saved: generated
+    expect:
+      request:
+        params: [{name: id, value: p1}]
+        body: {type: none}
+      changes:
+        - {kind: bodyUpdated, before: json, after: none}
+      conflicts: []

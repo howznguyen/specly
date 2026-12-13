@@ -1,0 +1,12 @@
+description: |
+  Without an environment or identity, a run value still beats the collection default, and a name nothing defines
+  (session) is unresolved.
+collection: read/captures/collection
+request: pets/get-pet
+run:
+  petId: "7"
+dynamic:
+  now: 0
+  uuids: []
+error:
+  - {kind: unresolved, name: session, location: header X-Session}

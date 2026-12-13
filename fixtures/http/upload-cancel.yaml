@@ -1,0 +1,25 @@
+description: Cancelling (or timing out) a streamed upload stops it. The server never reads, so the upload stalls once the socket buffers are full; progress stops below the total.
+generateFiles:
+  - {name: huge.bin, size: 64000000}
+server:
+  stallReads: true
+steps:
+  - request:
+      method: PUT
+      url: "{{server}}/stall"
+      body: {type: file, path: "{{generated}}/huge.bin"}
+    cancelAfterMs: 400
+    expect:
+      error: cancelled
+      maxElapsedMs: 3000
+      progressStoppedBelow: 64000000
+  - request:
+      method: PUT
+      url: "{{server}}/stall"
+      body: {type: file, path: "{{generated}}/huge.bin"}
+    options:
+      timeoutMs: 400
+    expect:
+      error: timeout
+      maxElapsedMs: 3000
+      progressStoppedBelow: 64000000

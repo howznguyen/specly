@@ -1,0 +1,18 @@
+method: GET
+url: "{{baseUrl}}/pets/{{petId}}"
+description: Fetch one pet by id
+query:
+  - name: include
+    value: photos
+  - name: debug
+    value: "1"
+    enabled: false
+headers:
+  - name: X-API-Key
+    value: pet-key-not-real
+  - name: X-Trace
+    value: off
+    enabled: false
+variables:
+  - name: petId
+    value: "42"

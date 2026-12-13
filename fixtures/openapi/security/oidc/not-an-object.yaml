@@ -1,0 +1,9 @@
+name: A JSON array, or an object with no endpoint, is invalid
+input: https://id.example.com/.well-known/openid-configuration
+server:
+  https://id.example.com/.well-known/openid-configuration:
+    body: [issuer]
+expect:
+  outcome: invalid
+  configuration: null
+  problems: [{code: notAnObject}]

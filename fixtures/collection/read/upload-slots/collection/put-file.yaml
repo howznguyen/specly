@@ -1,0 +1,5 @@
+method: PUT
+url: https://example.com/blob
+body:
+  type: file
+  path: ""

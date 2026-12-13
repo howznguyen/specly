@@ -1,0 +1,16 @@
+method: POST
+url: "{{baseUrl}}/pets/42/photo"
+auth:
+  type: bearer
+  token: literal-token-not-real
+body:
+  type: multipart
+  parts:
+    - name: caption
+      value: hello
+    - name: file
+      file: /tmp/cat.png
+      contentType: image/png
+    - name: bookmark
+      file: ""
+      enabled: false

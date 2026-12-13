@@ -1,0 +1,35 @@
+# Header validation (HeaderValidation) and transport-controlled headers (HeaderRules).
+# `issues` lists the issue kinds in order, with the offending character when there is one.
+validate:
+  - {description: a valid header, name: X-Request-Id, value: "abc 123", issues: []}
+  - {description: every token symbol is allowed, name: "!#$%&'*+-.^_`|~09azAZ", value: x, issues: []}
+  - {description: an empty name, name: "", value: x, issues: [{kind: emptyName}]}
+  - {description: a space in the name, name: "X Name", value: x, issues: [{kind: invalidNameCharacter, character: " "}]}
+  - {description: a colon in the name, name: "X:Name", value: x, issues: [{kind: invalidNameCharacter, character: ":"}]}
+  - {description: separators that are not token characters, name: "X(1)", value: x, issues: [{kind: invalidNameCharacter, character: "("}]}
+  - {description: non-ASCII in the name, name: "Xé", value: x, issues: [{kind: invalidNameCharacter, character: "é"}]}
+  - {description: CR LF in the value, name: X, value: "a\r\nInjected: 1", issues: [{kind: valueLineBreak, character: "\r"}]}
+  - {description: a bare LF, name: X, value: "a\nb", issues: [{kind: valueLineBreak, character: "\n"}]}
+  - {description: NUL in the value, name: X, value: "a\0b", issues: [{kind: valueNUL, character: "\0"}]}
+  - {description: another control character, name: X, value: "a\u0007b", issues: [{kind: valueControlCharacter, character: "\u0007"}]}
+  - {description: DEL is a control character, name: X, value: "a\u007Fb", issues: [{kind: valueControlCharacter, character: "\u007F"}]}
+  - {description: a tab and non-ASCII text are allowed in values, name: X, value: "a\tb é", issues: []}
+  - {description: templates are not checked, name: "X-{{suffix}}", value: "{{multi\nline}}", issues: []}
+  - {description: name and value issues together, name: "Bad Name", value: "x\ny", issues: [{kind: invalidNameCharacter, character: " "}, {kind: valueLineBreak, character: "\n"}]}
+# A table: issues carry the row index; disabled rows are not checked.
+rows:
+  rows:
+    - {name: Accept, value: "*/*"}
+    - {name: "Bad Name", value: x}
+    - {name: "Off Row", value: x, enabled: false}
+    - {name: X, value: "a\nb"}
+  issues:
+    - {row: 1, kind: invalidNameCharacter, character: " "}
+    - {row: 3, kind: valueLineBreak, character: "\n"}
+transportControl:
+  - {name: Host, control: host}
+  - {name: content-length, control: contentLength}
+  - {name: Transfer-Encoding, control: transferEncoding}
+  - {name: CONNECTION, control: connection}
+  - {name: Accept, control: null}
+  - {name: User-Agent, control: null}

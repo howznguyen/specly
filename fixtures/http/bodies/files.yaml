@@ -1,0 +1,118 @@
+# File bodies and multipart file parts: content type guessing, empty files, empty file slots and file errors.
+# Paths are relative to fixtures/http/files/. `errorPath` is the error's path (the path as written).
+- description: file part content type is guessed from the file's extension, case-insensitively
+  boundary: B
+  body:
+    type: multipart
+    parts:
+      - {name: photo, file: Photo.JPG, enabled: true}
+      - {name: pixel, file: pixel.png, filename: avatar, enabled: true}
+      - {name: list, file: users.csv, enabled: true}
+  contentType: multipart/form-data; boundary=B
+  bytesBase64: LS1CDQpDb250ZW50LURpc3Bvc2l0aW9uOiBmb3JtLWRhdGE7IG5hbWU9InBob3RvIjsgZmlsZW5hbWU9IlBob3RvLkpQRyINCkNvbnRlbnQtVHlwZTogaW1hZ2UvanBlZw0KDQpub3QgcmVhbGx5IGEganBlZwoNCi0tQg0KQ29udGVudC1EaXNwb3NpdGlvbjogZm9ybS1kYXRhOyBuYW1lPSJwaXhlbCI7IGZpbGVuYW1lPSJhdmF0YXIiDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KDQqJUE5HDQoaCgAAAA1JSERSAAAAAQAAAAEIBgAAAB8VxIkAAAANSURBVHicY/jfwPAfAAaAAn8QTBvhAAAAAElFTkSuQmCCDQotLUINCkNvbnRlbnQtRGlzcG9zaXRpb246IGZvcm0tZGF0YTsgbmFtZT0ibGlzdCI7IGZpbGVuYW1lPSJ1c2Vycy5jc3YiDQpDb250ZW50LVR5cGU6IHRleHQvY3N2DQoNCmlkLG5hbWUKMSxBbm4KDQotLUItLQ0K
+- description: a file body's own content type wins over the guess
+  body: {type: file, path: pixel.png, contentType: application/x-custom}
+  contentType: application/x-custom
+  bytesBase64: iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP438DwHwAGgAJ/EEwb4QAAAABJRU5ErkJggg==
+- description: a path without an extension is application/octet-stream
+  body: {type: file, path: plain}
+  contentType: application/octet-stream
+  bytes: "no extension\n"
+- description: the guess uses the file's real path, not the announced filename
+  boundary: B
+  body:
+    type: multipart
+    parts:
+      - {name: f, file: plain, filename: renamed.json, enabled: true}
+  contentType: multipart/form-data; boundary=B
+  bytes: "--B\r\nContent-Disposition: form-data; name=\"f\"; filename=\"renamed.json\"\r\nContent-Type: application/octet-stream\r\n\r\nno extension\n\r\n--B--\r\n"
+- description: an empty file is an empty body
+  body: {type: file, path: empty.txt}
+  contentType: text/plain
+  bytes: ""
+- description: an empty file part has no content between its head and the CRLF
+  boundary: B
+  body:
+    type: multipart
+    parts:
+      - {name: f, file: empty.txt, enabled: true}
+  contentType: multipart/form-data; boundary=B
+  bytes: "--B\r\nContent-Disposition: form-data; name=\"f\"; filename=\"empty.txt\"\r\nContent-Type: text/plain\r\n\r\n\r\n--B--\r\n"
+- description: an empty file slot (file "") is sent like a browser file input with no file chosen
+  boundary: B
+  body:
+    type: multipart
+    parts:
+      - {name: note, value: hi, enabled: true}
+      - {name: attachment, file: "", enabled: true}
+  contentType: multipart/form-data; boundary=B
+  bytes: "--B\r\nContent-Disposition: form-data; name=\"note\"\r\n\r\nhi\r\n--B\r\nContent-Disposition: form-data; name=\"attachment\"; filename=\"\"\r\nContent-Type: application/octet-stream\r\n\r\n\r\n--B--\r\n"
+- description: an empty file slot keeps its own filename and content type
+  boundary: B
+  body:
+    type: multipart
+    parts:
+      - {name: attachment, file: "", filename: "x\"y", contentType: image/png, enabled: true}
+  contentType: multipart/form-data; boundary=B
+  bytes: "--B\r\nContent-Disposition: form-data; name=\"attachment\"; filename=\"x%22y\"\r\nContent-Type: image/png\r\n\r\n\r\n--B--\r\n"
+- description: a file body with no file chosen is bodyFileMissing
+  body: {type: file, path: ""}
+  error: bodyFileMissing
+  errorPath: ""
+- description: a missing file part is bodyFileMissing, naming the path
+  boundary: B
+  body:
+    type: multipart
+    parts:
+      - {name: note, value: hi, enabled: true}
+      - {name: f, file: nope/missing.csv, enabled: true}
+  error: bodyFileMissing
+  errorPath: nope/missing.csv
+- description: a disabled part is never checked
+  boundary: B
+  body:
+    type: multipart
+    parts:
+      - {name: f, file: nope/missing.csv, enabled: false}
+  contentType: multipart/form-data; boundary=B
+  bytes: "--B--\r\n"
+- description: a folder is bodyFileIsDirectory
+  body: {type: file, path: folder.d}
+  error: bodyFileIsDirectory
+  errorPath: folder.d
+- description: a folder as a file part is bodyFileIsDirectory
+  boundary: B
+  body:
+    type: multipart
+    parts:
+      - {name: f, file: folder.d, enabled: true}
+  error: bodyFileIsDirectory
+  errorPath: folder.d
+- description: a file that cannot be opened is bodyFileUnreadable (the runner makes an unreadable copy; skipped as root)
+  unreadable: true
+  body: {type: file, path: "{{unreadable}}"}
+  error: bodyFileUnreadable
+  errorPath: "{{unreadable}}"
+- description: a relative path with no file root is bodyFile
+  noFileRoot: true
+  body: {type: file, path: note.txt}
+  error: bodyFile
+  errorPath: note.txt
+- description: an absolute path is used as is (the runner's absolute path to fixtures/http/files)
+  body: {type: file, path: "{{files}}/users.csv"}
+  contentType: text/csv
+  bytes: "id,name\n1,Ann\n"
+- description: a file that gets shorter after it was measured (between planning and sending) is bodyFileChanged
+  shrinkAfterPlan: 5
+  body: {type: file, path: "{{shrinking}}"}
+  error: bodyFileChanged
+  errorPath: "{{shrinking}}"
+- description: a file part that gets shorter after it was measured is bodyFileChanged
+  shrinkAfterPlan: 0
+  boundary: B
+  body:
+    type: multipart
+    parts:
+      - {name: f, file: "{{shrinking}}", enabled: true}
+  error: bodyFileChanged
+  errorPath: "{{shrinking}}"

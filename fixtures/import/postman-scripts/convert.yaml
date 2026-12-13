@@ -1,0 +1,346 @@
+# PostmanScripts.convert, one script per case. Schema and rules: fixtures/import/README.md ("postman-scripts/").
+# `exec` is the script (one Postman exec line per text line); `kept` is the script left afterwards.
+cases:
+  - description: "An alias still used by a kept line stays; the set lines convert"
+    exec: |
+      const json = pm.response.json();
+      pm.environment.set("petId", json.id);
+      pm.environment.set('tag', json.tags[0].name);
+      console.log(json.name);
+    expect:
+      converted:
+        - {line: 2, capture: {name: petId, body: $.id, scope: environment}}
+        - {line: 3, capture: {name: tag, body: "$.tags[0].name", scope: environment}}
+      covered: []
+      kept: |
+        const json = pm.response.json();
+        console.log(json.name);
+
+  - description: "Every target and source; the alias line goes when nothing kept uses it"
+    exec: |
+      var data = pm.response.json();
+      pm.environment.set("id", data.id);
+      pm.globals.set("g", data["odd key"]);
+      pm.collectionVariables.set("c", pm.response.json().items[1]['x']);
+      pm.variables.set("loc", pm.response.headers.get("Location"));
+      pm.environment.set("status", pm.response.code);
+      pm.environment.set("sid", pm.cookies.get('session'));
+      pm.environment.set("whole", pm.response.json());
+      pm.environment.set( "spaced" , data . meta [ 0 ] ) ;
+    expect:
+      converted:
+        - {line: 1}
+        - {line: 2, capture: {name: id, body: $.id, scope: environment}}
+        - line: 3
+          capture: {name: g, body: "$['odd key']", scope: environment}
+          note: pm.globals becomes the active environment (globals are imported as an environment)
+        - line: 4
+          capture: {name: c, body: "$.items[1]['x']"}
+          note: pm.collectionVariables becomes a run value; in Postman an environment value of the same name would win, in Specly the run value wins
+        - {line: 5, capture: {name: loc, header: Location}}
+        - {line: 6, capture: {name: status, status: true, scope: environment}}
+        - {line: 7, capture: {name: sid, cookie: session, scope: environment}}
+        - {line: 8, capture: {name: whole, body: $, scope: environment}}
+        - {line: 9, capture: {name: spaced, body: "$.meta[0]", scope: environment}}
+      covered: []
+      kept: ""
+
+  - description: "Names that are not JSONPath names go in brackets: '$' in a name, a quote in a key"
+    exec: |
+      pm.environment.set("a", pm.response.json().$meta.id);
+      pm.environment.set("b", pm.response.json()["it's"]);
+    expect:
+      converted:
+        - {line: 1, capture: {name: a, body: "$['$meta'].id", scope: environment}}
+        - {line: 2, capture: {name: b, body: "$['it\\'s']", scope: environment}}
+      covered: []
+      kept: ""
+
+  - description: "Two lines setting one name give two rules, in order (the last value wins, as in Postman)"
+    exec: |
+      pm.environment.set("id", pm.response.json().id);
+      pm.environment.set("id", pm.response.json().data.id);
+    expect:
+      converted:
+        - {line: 1, capture: {name: id, body: $.id, scope: environment}}
+        - {line: 2, capture: {name: id, body: $.data.id, scope: environment}}
+      covered: []
+      kept: ""
+
+  - description: "Lines inside a block (a pm.test callback, an if) never convert"
+    exec: |
+      pm.test("save id", function () {
+          var jsonData = pm.response.json();
+          pm.environment.set("id", jsonData.id);
+      });
+      if (pm.response.code === 201) {
+          pm.environment.set("created", pm.response.json().id);
+      }
+    expect:
+      converted: []
+      covered: []
+      kept: |
+        pm.test("save id", function () {
+            var jsonData = pm.response.json();
+            pm.environment.set("id", jsonData.id);
+        });
+        if (pm.response.code === 201) {
+            pm.environment.set("created", pm.response.json().id);
+        }
+
+  - description: "Top-level near misses stay in the script"
+    exec: |
+      pm.environment.set("n", pm.response.json().items.length);
+      pm.environment.set(name, pm.response.code);
+      pm.environment.set(`t`, pm.response.code);
+      pm.environment.set("x", pm.response.json().id.toString());
+      pm.environment.set("y", pm.response.json()?.id);
+      pm.environment.set("z", pm.response.code + 1);
+      pm.environment.set("@reserved", pm.response.code);
+      pm.environment.set("$dynamic", pm.response.code);
+      pm.environment.set("{{v}}", pm.response.code);
+      pm.environment.set("w", pm.response.code); // a trailing comment
+      pm.environment.unset("a");
+      pm.environment.set("h", pm.response.headers.get(headerName));
+      pm.environment.set("j", JSON.parse(responseBody).id);
+      pm.environment.set("k", pm.response.codes);
+      pm.environment.set("l", pm.response.json(true).id);
+      pm.environment.set("m", unknownAlias.id);
+      pm.environment.set("e", pm.response.json()[i]);
+      pm.environment.set("esc", pm.response.json()["a\"b"]);
+      pm.environment.set("c", pm.cookies.get(''));
+      pm.environment.set("p", pm.response.code), pm.environment.set("q", pm.response.code);
+    expect:
+      converted: []
+      covered: []
+      kept: |
+        pm.environment.set("n", pm.response.json().items.length);
+        pm.environment.set(name, pm.response.code);
+        pm.environment.set(`t`, pm.response.code);
+        pm.environment.set("x", pm.response.json().id.toString());
+        pm.environment.set("y", pm.response.json()?.id);
+        pm.environment.set("z", pm.response.code + 1);
+        pm.environment.set("@reserved", pm.response.code);
+        pm.environment.set("$dynamic", pm.response.code);
+        pm.environment.set("{{v}}", pm.response.code);
+        pm.environment.set("w", pm.response.code); // a trailing comment
+        pm.environment.unset("a");
+        pm.environment.set("h", pm.response.headers.get(headerName));
+        pm.environment.set("j", JSON.parse(responseBody).id);
+        pm.environment.set("k", pm.response.codes);
+        pm.environment.set("l", pm.response.json(true).id);
+        pm.environment.set("m", unknownAlias.id);
+        pm.environment.set("e", pm.response.json()[i]);
+        pm.environment.set("esc", pm.response.json()["a\"b"]);
+        pm.environment.set("c", pm.cookies.get(''));
+        pm.environment.set("p", pm.response.code), pm.environment.set("q", pm.response.code);
+
+  - description: "A statement over several lines, or one the line before or after carries on, stays"
+    exec: |
+      pm.environment.set("a",
+          pm.response.code);
+      const prefix = "x" +
+      pm.environment.set("b", pm.response.code);
+      pm.environment.set("c", pm.response.code)
+          .valueOf();
+      pm.environment.set("d", pm.response.code);
+    expect:
+      converted:
+        - {line: 7, capture: {name: d, status: true, scope: environment}}
+      covered: []
+      kept: |
+        pm.environment.set("a",
+            pm.response.code);
+        const prefix = "x" +
+        pm.environment.set("b", pm.response.code);
+        pm.environment.set("c", pm.response.code)
+            .valueOf();
+
+  - description: "Braces and set lines inside comments, strings, template literals and regex literals do not count"
+    exec: |
+      /* a { comment
+      pm.environment.set("a", pm.response.code);
+      */
+      const msg = "{ not a block";
+      const t = `multi
+      pm.environment.set("b", pm.response.code);
+      line`;
+      pm.environment.set("c", pm.response.code);
+      const re = /\{/;
+      pm.environment.set("d", pm.response.code);
+      // pm.environment.set("e", pm.response.code);
+      // a { brace in a comment
+      pm.environment.set("f", pm.response.code);
+    expect:
+      converted:
+        - {line: 8, capture: {name: c, status: true, scope: environment}}
+        - {line: 10, capture: {name: d, status: true, scope: environment}}
+        - {line: 13, capture: {name: f, status: true, scope: environment}}
+      covered: []
+      kept: |
+        /* a { comment
+        pm.environment.set("a", pm.response.code);
+        */
+        const msg = "{ not a block";
+        const t = `multi
+        pm.environment.set("b", pm.response.code);
+        line`;
+        const re = /\{/;
+        // pm.environment.set("e", pm.response.code);
+        // a { brace in a comment
+
+  - description: "An alias that is assigned again, or used before it is declared, is not used"
+    exec: |
+      pm.environment.set("early", body.id);
+      const body = pm.response.json();
+      let json = pm.response.json();
+      json = json.data;
+      pm.environment.set("id", json.id);
+      pm.environment.set("late", body.id);
+    expect:
+      converted:
+        - {line: 6, capture: {name: late, body: $.id, scope: environment}}
+      covered: []
+      kept: |
+        pm.environment.set("early", body.id);
+        const body = pm.response.json();
+        let json = pm.response.json();
+        json = json.data;
+        pm.environment.set("id", json.id);
+
+  - description: "An alias line no capture used stays, untouched"
+    exec: |
+      const json = pm.response.json();
+      pm.environment.set("s", pm.response.code);
+    expect:
+      converted:
+        - {line: 2, capture: {name: s, status: true, scope: environment}}
+      covered: []
+      kept: |
+        const json = pm.response.json();
+
+  - description: "Status-only tests are covered and stay in the script"
+    exec: |
+      pm.test("Status code is 200", function () {
+          pm.response.to.have.status(200);
+      });
+      pm.test("created", () => { pm.expect(pm.response.code).to.eql(201); });
+      pm.response.to.have.status(200);
+      pm.expect(pm.response.code).to.equal(204);
+      pm.test("two checks", function () {
+          pm.response.to.have.status(200);
+          pm.expect(pm.response.code).to.eql(200)
+      });
+    expect:
+      converted: []
+      covered:
+        - line: 1
+          status: 200
+          text: |-
+            pm.test("Status code is 200", function () {
+                pm.response.to.have.status(200);
+            });
+        - {line: 4, status: 201, text: "pm.test(\"created\", () => { pm.expect(pm.response.code).to.eql(201); });"}
+        - {line: 5, status: 200, text: "pm.response.to.have.status(200);"}
+        - {line: 6, status: 204, text: "pm.expect(pm.response.code).to.equal(204);"}
+        - line: 7
+          status: 200
+          text: |-
+            pm.test("two checks", function () {
+                pm.response.to.have.status(200);
+                pm.expect(pm.response.code).to.eql(200)
+            });
+      kept: |
+        pm.test("Status code is 200", function () {
+            pm.response.to.have.status(200);
+        });
+        pm.test("created", () => { pm.expect(pm.response.code).to.eql(201); });
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.code).to.equal(204);
+        pm.test("two checks", function () {
+            pm.response.to.have.status(200);
+            pm.expect(pm.response.code).to.eql(200)
+        });
+
+  - description: "Tests that check more than one status, or more than the status, are not covered"
+    exec: |
+      pm.test("body too", function () {
+          pm.response.to.have.status(200);
+          pm.expect(pm.response.json().ok).to.eql(true);
+      });
+      pm.test("mixed", function () {
+          pm.response.to.have.status(200);
+          pm.response.to.have.status(201);
+      });
+      pm.response.to.have.status(code);
+      pm.response.to.have.status(42);
+      pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      pm.response.to.be.ok;
+      if (true) pm.response.to.have.status(200);
+    expect:
+      converted: []
+      covered: []
+      kept: |
+        pm.test("body too", function () {
+            pm.response.to.have.status(200);
+            pm.expect(pm.response.json().ok).to.eql(true);
+        });
+        pm.test("mixed", function () {
+            pm.response.to.have.status(200);
+            pm.response.to.have.status(201);
+        });
+        pm.response.to.have.status(code);
+        pm.response.to.have.status(42);
+        pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+        pm.response.to.be.ok;
+        if (true) pm.response.to.have.status(200);
+
+  - description: "Converted and covered together; only blank lines left means no kept script"
+    exec: |
+      pm.test("ok", () => pm.response.to.have.status(200));
+      pm.environment.set("id", pm.response.json().id);
+
+      pm.response.to.have.status(200);
+    expect:
+      converted:
+        - {line: 2, capture: {name: id, body: $.id, scope: environment}}
+      covered:
+        - {line: 1, status: 200, text: "pm.test(\"ok\", () => pm.response.to.have.status(200));"}
+        - {line: 4, status: 200, text: "pm.response.to.have.status(200);"}
+      kept: |
+        pm.test("ok", () => pm.response.to.have.status(200));
+
+        pm.response.to.have.status(200);
+
+  - description: "Only blank lines left: no kept script"
+    exec: "\npm.environment.set(\"id\", pm.response.json().id);\n  \n"
+    expect:
+      converted:
+        - {line: 2, capture: {name: id, body: $.id, scope: environment}}
+      covered: []
+      kept: ""
+
+  - description: "A prerequest script: nothing converts, nothing is covered"
+    listen: prerequest
+    exec: |
+      pm.environment.set("id", pm.response.code);
+      pm.response.to.have.status(200);
+    expect:
+      converted: []
+      covered: []
+      kept: |
+        pm.environment.set("id", pm.response.code);
+        pm.response.to.have.status(200);
+
+  - description: "A folder or collection test script (convert false): nothing converts, status tests are still covered"
+    convert: false
+    exec: |
+      pm.environment.set("id", pm.response.code);
+      pm.response.to.have.status(200);
+    expect:
+      converted: []
+      covered:
+        - {line: 2, status: 200, text: "pm.response.to.have.status(200);"}
+      kept: |
+        pm.environment.set("id", pm.response.code);
+        pm.response.to.have.status(200);

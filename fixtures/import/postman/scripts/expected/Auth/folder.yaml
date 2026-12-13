@@ -1,0 +1,11 @@
+order:
+  - Login.yaml
+scripts:
+  - listen: prerequest
+    enabled: false
+    exec:
+      - pm.variables.set('nonce', Math.random());
+  - listen: test
+    enabled: false
+    exec:
+      - pm.environment.set("folderStatus", pm.response.code);

@@ -1,0 +1,43 @@
+description: |
+  A public client (no client secret): client_id goes in the token request body and no Authorization header is
+  sent. The authorize URL carries audience and the extra authorizationParameters after the PKCE fields. A request
+  to another path on the listener (a favicon) gets 404 and the sign-in keeps waiting for the redirect.
+now: 1000
+random: [7418dfb49799e0254ffa607dd8adbbba16d4254d69d6bff05b58055853848d79, 101112131415161718191a1b1c1d1e1f]
+flow:
+  type: oauth2
+  grantType: authorization_code
+  authorizationUrl: "https://id.test/oauth/authorize?tenant=acme"
+  tokenUrl: https://id.test/oauth/token
+  clientId: specly-desktop
+  scope: items:read
+  audience: https://api.test
+  authorizationParameters:
+    - {name: prompt, value: consent}
+    - {name: access_type, value: offline}
+    - {name: login_hint, value: "off", enabled: false}
+browser:
+  - expectAuthorizeUrl: "https://id.test/oauth/authorize?tenant=acme&response_type=code&client_id=specly-desktop&redirect_uri=http%3A%2F%2F127.0.0.1%3A{{port}}%2Fcallback&scope=items%3Aread&audience=https%3A%2F%2Fapi.test&state=EBESExQVFhcYGRobHB0eHw&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&prompt=consent&access_type=offline"
+    stray: [/favicon.ico, "/callback/extra"]
+    redirectQuery: "state={{state}}&code=c-public"
+routes:
+  "POST /oauth/token":
+    - {status: 200, json: {access_token: ac-p, token_type: Bearer, expires_in: 60}}
+  "GET /api/items":
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, authExchanges: [token]}
+expectRequests:
+  - method: POST
+    url: https://id.test/oauth/token
+    headers: [{name: Accept, value: application/json}]
+    body:
+      type: form
+      fields:
+        - {name: grant_type, value: authorization_code}
+        - {name: code, value: c-public}
+        - {name: redirect_uri, value: "http://127.0.0.1:{{port}}/callback"}
+        - {name: code_verifier, value: dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk}
+        - {name: client_id, value: specly-desktop}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer ac-p}]}

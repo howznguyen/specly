@@ -1,0 +1,42 @@
+description: Raw text body with its own content type, and a file body read from the collection's files (the request's Content-Type wins).
+server:
+  routes:
+    - path: /raw
+      headers:
+        - {name: Content-Length, value: "0"}
+    - path: /import
+      headers:
+        - {name: Content-Length, value: "0"}
+steps:
+  - request:
+      method: PUT
+      url: "{{server}}/raw"
+      body: {type: raw, content: "line one\nline two", contentType: text/markdown}
+    expect:
+      sentHead:
+        - "PUT /raw HTTP/1.1"
+        - "Host: {{authority}}"
+        - "User-Agent: specly-fixtures"
+        - "Accept: */*"
+        - "Accept-Encoding: gzip, deflate"
+        - "Content-Type: text/markdown"
+        - "Content-Length: 17"
+      sentBody: "line one\nline two"
+      status: 200
+  - request:
+      method: POST
+      url: "{{server}}/import"
+      headers:
+        - {name: Content-Type, value: text/csv; charset=utf-8}
+      body: {type: file, path: users.csv, contentType: text/csv}
+    expect:
+      sentHead:
+        - "POST /import HTTP/1.1"
+        - "Host: {{authority}}"
+        - "Content-Type: text/csv; charset=utf-8"
+        - "User-Agent: specly-fixtures"
+        - "Accept: */*"
+        - "Accept-Encoding: gzip, deflate"
+        - "Content-Length: 14"
+      sentBody: "id,name\n1,Ann\n"
+      status: 200

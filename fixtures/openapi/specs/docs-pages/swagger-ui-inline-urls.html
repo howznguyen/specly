@@ -1,0 +1,17 @@
+<!doctype html>
+<html>
+<body>
+  <div id="swagger-ui"></div>
+  <script>
+    // Two specs in a dropdown; written for Specly's fixtures.
+    window.ui = SwaggerUIBundle({
+      urls: [
+        { url: "/specs/public.yaml", name: "Public API" },
+        { url: "/specs/admin.yaml", name: "Admin API" }
+      ],
+      dom_id: '#swagger-ui',
+      oauth2RedirectUrl: "http://localhost:8000/docs/oauth2-redirect.html"
+    });
+  </script>
+</body>
+</html>

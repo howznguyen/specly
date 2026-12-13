@@ -1,0 +1,7 @@
+method: GET
+url: https://x.test/
+scripts:
+  - listen: test
+    exec:
+      - ok();
+      - {a: 1}

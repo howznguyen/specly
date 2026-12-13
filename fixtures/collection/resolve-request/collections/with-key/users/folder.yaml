@@ -1,0 +1,8 @@
+variables:
+  - name: pageSize
+    value: "20"
+auth:
+  type: apiKey
+  name: X-API-Key
+  value: "{{apiKey}}"
+  in: header

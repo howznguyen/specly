@@ -1,0 +1,118 @@
+{
+  "auth": {
+    "type": "none"
+  },
+  "environments": [],
+  "format": 1,
+  "id": "scripts-read",
+  "items": [
+    {
+      "folder": {
+        "auth": {
+          "type": "inherit"
+        },
+        "description": "Login and logout.",
+        "items": [
+          {
+            "request": {
+              "auth": {
+                "type": "inherit"
+              },
+              "body": {
+                "type": "none"
+              },
+              "captures": [
+                {
+                  "body": "$.access_token",
+                  "name": "token",
+                  "scope": "environment"
+                }
+              ],
+              "headers": [],
+              "method": "POST",
+              "name": "login",
+              "query": [],
+              "scripts": [
+                {
+                  "enabled": false,
+                  "exec": [
+                    "const json = pm.response.json();",
+                    "console.log(json.user.name);"
+                  ],
+                  "listen": "test"
+                },
+                {
+                  "enabled": true,
+                  "exec": [
+                    "pm.variables.set('nonce', Math.random());"
+                  ],
+                  "listen": "prerequest"
+                }
+              ],
+              "url": "https://auth.test/login",
+              "variables": []
+            },
+            "type": "request"
+          }
+        ],
+        "name": "auth",
+        "order": [],
+        "scripts": [
+          {
+            "enabled": false,
+            "exec": [
+              "// a comment: with a colon # and a hash",
+              "",
+              "null",
+              "  'quoted' and \"double\""
+            ],
+            "listen": "prerequest"
+          }
+        ],
+        "variables": []
+      },
+      "type": "folder"
+    },
+    {
+      "request": {
+        "auth": {
+          "type": "inherit"
+        },
+        "body": {
+          "type": "none"
+        },
+        "headers": [],
+        "method": "GET",
+        "name": "ping",
+        "query": [],
+        "scripts": [
+          {
+            "enabled": false,
+            "exec": [],
+            "listen": "test"
+          }
+        ],
+        "url": "https://auth.test/ping",
+        "variables": []
+      },
+      "type": "request"
+    }
+  ],
+  "name": "Scripts",
+  "order": [
+    "auth",
+    "ping.yaml"
+  ],
+  "scripts": [
+    {
+      "enabled": false,
+      "exec": [
+        "pm.test(\"Status code is 200\", function () {",
+        "    pm.response.to.have.status(200);",
+        "});"
+      ],
+      "listen": "test"
+    }
+  ],
+  "variables": []
+}

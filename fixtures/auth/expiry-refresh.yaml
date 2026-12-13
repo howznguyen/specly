@@ -1,0 +1,66 @@
+description: |
+  The token expires at 1030. At 1026 it is within the 5 s skew, so the refresh call runs before the send
+  (not a 401). The refresh response rotates the refresh token.
+environment:
+  name: dev
+  variables:
+    - {name: baseUrl, value: "http://api.test"}
+identities:
+  - name: admin
+    variables:
+      - {name: username, value: admin@specly.dev}
+      - {name: password, secret: true}
+secrets:
+  "@identity.admin.password": admin-pass
+now: 1000
+expirySkew: 5
+flow:
+  type: login
+  request:
+    url: "{{baseUrl}}/auth/login"
+    body:
+      type: json
+      content: '{"username":"{{username}}","password":"{{password}}"}'
+  refresh:
+    url: "{{baseUrl}}/auth/refresh"
+    body:
+      type: json
+      content: '{"refreshToken":"{{refreshToken}}"}'
+routes:
+  "POST /auth/login":
+    - {status: 200, json: {accessToken: at-1, refreshToken: rt-1, expiresIn: 30}}
+  "POST /auth/refresh":
+    - {status: 200, json: {accessToken: at-2, refreshToken: rt-2, expiresIn: 30}}
+  "GET /api/items":
+    - {status: 200}
+    - {status: 200}
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, authExchanges: [login]}
+  - advance: 24
+    request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, authExchanges: []}
+  - advance: 2
+    request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, resent: false, authExchanges: [refresh]}
+expectRequests:
+  - method: POST
+    url: http://api.test/auth/login
+    headers: []
+    body: {type: json, content: '{"username":"admin@specly.dev","password":"admin-pass"}'}
+  - method: GET
+    url: http://api.test/api/items
+    headers: [{name: Authorization, value: Bearer at-1}]
+  - method: GET
+    url: http://api.test/api/items
+    headers: [{name: Authorization, value: Bearer at-1}]
+  - method: POST
+    url: http://api.test/auth/refresh
+    headers: []
+    body: {type: json, content: '{"refreshToken":"rt-1"}'}
+  - method: GET
+    url: http://api.test/api/items
+    headers: [{name: Authorization, value: Bearer at-2}]
+expectState:
+  admin: {accessToken: at-2, refreshToken: rt-2, expiresAt: 1056}

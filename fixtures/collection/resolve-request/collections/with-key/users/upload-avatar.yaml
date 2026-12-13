@@ -1,0 +1,17 @@
+method: PUT
+url: "{{baseUrl}}/users/{{userId}}/avatar"
+body:
+  type: multipart
+  parts:
+    - name: caption
+      value: "Me: at the beach"
+    - name: avatar
+      file: files/avatar.png
+      filename: me.png
+      contentType: image/png
+    - name: draft
+      value: "1"
+      enabled: false
+variables:
+  - name: userId
+    value: "42"

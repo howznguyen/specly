@@ -1,0 +1,5 @@
+# hand-written, with comments and flow style
+name: 'Messy'
+format: 1
+variables: [{value: "http://localhost:3000", name: baseUrl}]
+auth: {type: none}

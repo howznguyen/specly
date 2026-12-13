@@ -1,0 +1,4 @@
+method: GET
+url: https://x.test/
+query:
+  - {name: ~, value: x}

@@ -1,0 +1,13 @@
+description: Cancelling the calling task stops the request at once with `cancelled`.
+server:
+  routes:
+    - path: /slow
+      delayMs: 3000
+      headers:
+        - {name: Content-Length, value: "0"}
+steps:
+  - request: {method: GET, url: "{{server}}/slow", body: {type: none}}
+    cancelAfterMs: 100
+    expect:
+      error: cancelled
+      maxElapsedMs: 1500

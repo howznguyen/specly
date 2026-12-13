@@ -1,0 +1,103 @@
+# OpenAPI 3.0 keywords that change meaning in JSON Schema 2020-12, and an external $ref.
+spec:
+  openapi: 3.0.3
+  info:
+    title: Conversion
+    version: '1'
+  paths: {}
+  components:
+    schemas:
+      Tag:
+        type: object
+        required:
+        - label
+        properties:
+          label:
+            type: string
+      Item:
+        type: object
+        properties:
+          tag:
+            $ref: '#/components/schemas/Tag'
+            nullable: true
+          strictTag:
+            $ref: '#/components/schemas/Tag'
+            description: 3.0 ignores siblings of $ref, so this maxLength must not apply
+            maxLength: 1
+          color:
+            type: string
+            enum:
+            - red
+            - green
+            nullable: true
+          percent:
+            type: number
+            maximum: 100
+            exclusiveMaximum: true
+          ratio:
+            type: number
+            minimum: 0
+            exclusiveMinimum: false
+          remote:
+            $ref: other.yaml#/components/schemas/Remote
+cases:
+- name: nullable on a $ref allows null
+  schema: '#/components/schemas/Item'
+  body:
+    tag: null
+    color: null
+    percent: 99.5
+    ratio: 0
+  expect:
+    findings: []
+- name: nullable on a $ref still checks a non-null value
+  schema: '#/components/schemas/Item'
+  body:
+    tag: {}
+  expect:
+    findings:
+    - pointer: /tag/label
+      rule: required
+      message: missing required property "label"
+- name: siblings of $ref are ignored
+  schema: '#/components/schemas/Item'
+  body:
+    strictTag:
+      label: long label
+  expect:
+    findings: []
+- name: nullable enum rejects other values
+  schema: '#/components/schemas/Item'
+  body:
+    color: blue
+  expect:
+    findings:
+    - pointer: /color
+      rule: enum
+      expected:
+      - red
+      - green
+      - null
+      actual: blue
+      message: expected one of "red", "green", null, got "blue"
+- name: boolean exclusiveMaximum excludes the bound
+  schema: '#/components/schemas/Item'
+  body:
+    percent: 100
+  expect:
+    findings:
+    - pointer: /percent
+      rule: exclusiveMaximum
+      expected: 100
+      actual: 100
+      message: expected less than 100, got 100
+- name: an external $ref cannot be checked and says so
+  schema: '#/components/schemas/Item'
+  body:
+    remote:
+      anything: true
+  expect:
+    findings:
+    - pointer: /remote
+      rule: unresolvedRef
+      message: 'cannot check this value: the schema refers to "other.yaml#/components/schemas/Remote", which is not available'

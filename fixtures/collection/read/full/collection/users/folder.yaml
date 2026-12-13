@@ -1,0 +1,12 @@
+description: User management.
+variables:
+  - name: pageSize
+    value: "20"
+auth:
+  type: apiKey
+  name: X-API-Key
+  value: "{{apiKey}}"
+  in: header
+order:
+  - list-users.yaml
+  - admin

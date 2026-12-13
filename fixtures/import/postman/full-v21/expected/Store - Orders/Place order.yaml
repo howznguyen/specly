@@ -1,0 +1,15 @@
+method: POST
+url: "{{baseUrl}}/store/orders"
+headers:
+  - name: Content-Type
+    value: application/x-www-form-urlencoded
+body:
+  type: form
+  fields:
+    - name: petId
+      value: "42"
+    - name: note
+      value: leave at door
+    - name: gift
+      value: "true"
+      enabled: false

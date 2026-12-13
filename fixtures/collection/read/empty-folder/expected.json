@@ -1,0 +1,76 @@
+{
+  "auth" : {
+    "type" : "none"
+  },
+  "environments" : [
+
+  ],
+  "format" : 1,
+  "items" : [
+    {
+      "folder" : {
+        "auth" : {
+          "type" : "inherit"
+        },
+        "items" : [
+          {
+            "request" : {
+              "auth" : {
+                "type" : "inherit"
+              },
+              "body" : {
+                "type" : "none"
+              },
+              "headers" : [
+
+              ],
+              "method" : "GET",
+              "name" : "ping",
+              "query" : [
+
+              ],
+              "url" : "https://example.com/",
+              "variables" : [
+
+              ]
+            },
+            "type" : "request"
+          }
+        ],
+        "name" : "api",
+        "order" : [
+
+        ],
+        "variables" : [
+
+        ]
+      },
+      "type" : "folder"
+    },
+    {
+      "folder" : {
+        "auth" : {
+          "type" : "inherit"
+        },
+        "items" : [
+
+        ],
+        "name" : "drafts",
+        "order" : [
+
+        ],
+        "variables" : [
+
+        ]
+      },
+      "type" : "folder"
+    }
+  ],
+  "name" : "Empty Folder",
+  "order" : [
+
+  ],
+  "variables" : [
+
+  ]
+}

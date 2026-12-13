@@ -1,0 +1,62 @@
+name: Local $refs (chained, escaped, percent-encoded, path items) and broken ones reported, not fatal
+spec:
+  openapi: 3.0.3
+  info: {title: Refs, version: "1"}
+  paths:
+    /a/{id}:
+      get:
+        parameters:
+          - $ref: "#/components/parameters/Alias"
+          - $ref: "#/paths/~1b~1%7Bname%7D/get/parameters/0"
+          - $ref: "other.yaml#/components/parameters/Remote"
+          - $ref: "#/components/parameters/Missing"
+          - $ref: "#/components/parameters/LoopA"
+        responses:
+          "200":
+            $ref: "#/components/responses/Ok"
+    /b/{name}:
+      get:
+        parameters:
+          - {name: name, in: path, required: true, schema: {type: string}}
+          - {name: q, in: query, content: {application/json: {schema: {$ref: "#/components/schemas/Query"}}}}
+        responses:
+          "200": {description: ok}
+    /c:
+      $ref: "#/components/pathItems/Shared"
+  components:
+    pathItems:
+      Shared:
+        get:
+          operationId: shared
+          responses: {"204": {description: none}}
+    parameters:
+      Alias: {$ref: "#/components/parameters/Id"}
+      Id: {name: id, in: path, required: true, schema: {$ref: "#/components/schemas/Id"}}
+      LoopA: {$ref: "#/components/parameters/LoopB"}
+      LoopB: {$ref: "#/components/parameters/LoopA"}
+    responses:
+      Ok: {$ref: "#/components/responses/Base"}
+      Base:
+        description: base
+        content: {application/json: {schema: {$ref: "#/components/schemas/Id"}}}
+    schemas:
+      Id: {$ref: "#/components/schemas/IdValue"}
+      IdValue: {type: integer, format: int64, nullable: true}
+      Query: {type: object}
+expect:
+  operations:
+    - path: "/a/{id}"
+      parameters:
+        - {name: id, location: path, pointer: "#/components/parameters/Id", schema: {pointer: "#/components/parameters/Id/schema", ref: "#/components/schemas/Id", types: [integer, "null"], format: int64}}
+        - {name: name, location: path, pointer: "#/paths/~1b~1{name}/get/parameters/0", schema: {types: [string]}}
+      responses:
+        - {status: "200", description: base, content: [{mediaType: application/json, schema: {pointer: "#/components/responses/Base/content/application~1json/schema", types: [integer, "null"]}}]}
+    - path: "/b/{name}"
+      parameters:
+        - {name: name}
+        - {name: q, location: query, schema: {pointer: "#/paths/~1b~1{name}/get/parameters/1/content/application~1json/schema", ref: "#/components/schemas/Query", types: [object]}}
+    - {method: get, path: /c, operationId: shared, pointer: "#/components/pathItems/Shared/get", responses: [{status: "204"}]}
+  issues:
+    - {code: externalRef, pointer: "#/paths/~1a~1{id}/get/parameters/2", ref: "other.yaml#/components/parameters/Remote"}
+    - {code: unresolvedRef, pointer: "#/paths/~1a~1{id}/get/parameters/3", ref: "#/components/parameters/Missing"}
+    - {code: refCycle, pointer: "#/paths/~1a~1{id}/get/parameters/4"}

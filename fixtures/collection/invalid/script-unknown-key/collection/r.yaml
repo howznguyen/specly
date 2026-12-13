@@ -1,0 +1,6 @@
+method: GET
+url: https://x.test/
+scripts:
+  - listen: test
+    exec: []
+    type: text/javascript

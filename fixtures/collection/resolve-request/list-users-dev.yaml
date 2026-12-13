@@ -1,0 +1,12 @@
+description: Folder variables, the environment, query encoding, disabled entries, folder API-key auth and $uuid.
+collection: read/full/collection
+request: users/list-users
+environment: dev
+secretKeyCollection: 3b0f6c1e-8d2a-4c57-9e41-7a5d2f0c9b18
+secrets:
+  token: unused
+dynamic:
+  now: 1700000000
+  uuids: [11111111-2222-4333-8444-555555555555]
+error:
+  - {kind: unresolved, name: apiKey, location: auth}

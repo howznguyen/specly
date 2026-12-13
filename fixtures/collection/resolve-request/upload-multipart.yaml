@@ -1,0 +1,16 @@
+description: Request variables (userId) and a multipart body with a file part; no environment active.
+collection: resolve-request/collections/with-key
+request: users/upload-avatar
+dynamic:
+  now: 0
+  uuids: []
+expect:
+  method: PUT
+  url: "https://api.example.com/users/42/avatar"
+  headers:
+    - {name: X-API-Key, value: key-123}
+  body:
+    type: multipart
+    parts:
+      - {name: caption, value: "Me: at the beach", enabled: true}
+      - {name: avatar, file: files/avatar.png, filename: me.png, contentType: image/png, enabled: true}

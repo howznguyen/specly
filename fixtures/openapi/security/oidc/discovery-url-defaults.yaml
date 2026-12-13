@@ -1,0 +1,29 @@
+name: A discovery URL is used as is; the issuer is the part before /.well-known; missing lists take the defaults
+input: https://id.example.com/realms/dev/.well-known/openid-configuration
+server:
+  https://id.example.com/realms/dev/.well-known/openid-configuration:
+    body:
+      issuer: https://id.example.com/realms/dev/
+      authorization_endpoint: https://id.example.com/realms/dev/auth
+      token_endpoint: https://id.example.com/realms/dev/token
+expect:
+  outcome: found
+  configuration:
+    issuer: https://id.example.com/realms/dev/
+    tokenEndpoint: https://id.example.com/realms/dev/token
+    deviceAuthorizationEndpoint: null
+    grantTypesSupported: [authorization_code, implicit]
+    grantTypesDeclared: false
+    scopesSupported: []
+    tokenEndpointAuthMethodsSupported: [client_secret_basic]
+  problems: []
+spec:
+  openapi: 3.1.0
+  info: {title: OIDC, version: "1"}
+  components:
+    securitySchemes:
+      oidc: {type: openIdConnect, openIdConnectUrl: https://id.example.com/realms/dev/.well-known/openid-configuration}
+  paths: {}
+proposal:
+  ready: false
+  auth: {type: oauth2, tokenUrl: https://id.example.com/realms/dev/token}

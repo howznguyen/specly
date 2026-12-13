@@ -1,0 +1,84 @@
+name: "Removed and renamed parameters are kept and flagged; a rename the diff names moves the value"
+before:
+  openapi: 3.1.0
+  info: {title: Users, version: "1"}
+  paths:
+    /users/{id}:
+      get:
+        operationId: getUser
+        parameters:
+          - {name: id, in: path, required: true, schema: {type: integer, example: 7}}
+          - {name: filter, in: query, schema: {type: string, default: all}}
+          - {name: verbose, in: query, schema: {type: boolean, default: false}}
+          - {name: X-Client, in: header, schema: {type: string, example: web}}
+        responses: {"200": {description: ok}}
+after:
+  openapi: 3.1.0
+  info: {title: Users, version: "2"}
+  paths:
+    /users/{userId}:
+      get:
+        operationId: getUser
+        parameters:
+          - {name: userId, in: path, required: true, schema: {type: string, example: u-1}}
+          - {name: verbose, in: query, schema: {type: boolean, default: false}}
+          - {name: X-Client-Name, in: header, schema: {type: string, example: web}}
+        responses: {"200": {description: ok}}
+cases:
+  - name: "Edited path value moves to the new name; removed and probably renamed rows stay as user rows"
+    operation: {method: get, path: "/users/{id}"}
+    saved:
+      method: get
+      path: "/users/{id}"
+      params:
+        - {name: id, location: path, value: "42"}
+        - {name: filter, location: query, value: mine, enabled: true}
+        - {name: verbose, location: query, value: "false", enabled: false}
+        - {name: X-Client, location: header, value: web, enabled: false}
+      body: {type: none}
+    expect:
+      request:
+        method: get
+        path: "/users/{userId}"
+        params:
+          - {name: userId, location: path, value: "42", enabled: true, fromSpec: true}
+          - {name: filter, location: query, value: mine, enabled: true, fromSpec: false}
+          - {name: verbose, location: query, value: "false", enabled: false, fromSpec: true}
+          - {name: X-Client, location: header, value: web, enabled: false, fromSpec: false}
+          - {name: X-Client-Name, location: header, value: web, enabled: false, fromSpec: true}
+      changes:
+        - {kind: pathChanged, before: "/users/{id}", after: "/users/{userId}"}
+        - {kind: parameterMoved, name: userId, location: path, before: id, after: userId}
+        - {kind: parameterAdded, name: X-Client-Name, location: header, after: web}
+      conflicts:
+        - {kind: valueBothChanged, name: userId, location: path, yours: "42", spec: u-1}
+        - {kind: parameterRemoved, name: filter, location: query, yours: mine}
+        - {kind: parameterRenamed, name: X-Client, location: header, yours: web, spec: X-Client-Name}
+      isClean: false
+
+  - name: "An untouched path value follows the new spec under the new name; an untouched removed row is still flagged"
+    operation: {method: get, path: "/users/{id}"}
+    saved: generated
+    expect:
+      base:
+        params:
+          - {name: id, location: path, value: "7", enabled: true}
+          - {name: filter, location: query, value: all, enabled: false}
+          - {name: verbose, location: query, value: "false", enabled: false}
+          - {name: X-Client, location: header, value: web, enabled: false}
+      request:
+        path: "/users/{userId}"
+        params:
+          - {name: userId, value: u-1, fromSpec: true}
+          - {name: filter, value: all, enabled: false, fromSpec: false}
+          - {name: verbose, fromSpec: true}
+          - {name: X-Client, fromSpec: false}
+          - {name: X-Client-Name, fromSpec: true}
+      changes:
+        - {kind: pathChanged}
+        - {kind: parameterMoved, name: userId}
+        - {kind: valueUpdated, name: userId, location: path, before: "7", after: u-1}
+        - {kind: parameterAdded, name: X-Client-Name}
+      conflicts:
+        - {kind: parameterRemoved, name: filter}
+        - {kind: parameterRenamed, name: X-Client, spec: X-Client-Name}

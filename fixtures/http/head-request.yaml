@@ -1,0 +1,21 @@
+description: A HEAD response has Content-Length but no body; the transport must not wait for one, and the connection stays usable.
+server:
+  routes:
+    - path: /file
+      headers:
+        - {name: Content-Length, value: "4"}
+      body: data
+steps:
+  - request: {method: HEAD, url: "{{server}}/file", body: {type: none}}
+    expect:
+      status: 200
+      headers:
+        - {name: Content-Length, value: "4"}
+      body: ""
+      maxElapsedMs: 2000
+  - request: {method: GET, url: "{{server}}/file"}
+    expect:
+      status: 200
+      reused: true
+      body: data
+      maxElapsedMs: 2000

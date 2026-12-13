@@ -1,0 +1,247 @@
+{
+  "auth" : {
+    "type" : "none"
+  },
+  "environments" : [
+    {
+      "identities" : [
+        {
+          "name" : "alice",
+          "variables" : [
+            {
+              "name" : "owner",
+              "secret" : false,
+              "value" : "identity-owner"
+            },
+            {
+              "name" : "session",
+              "secret" : true
+            },
+            {
+              "literal" : true,
+              "name" : "idCaptured",
+              "secret" : false,
+              "value" : "{{session}}"
+            }
+          ]
+        }
+      ],
+      "name" : "dev",
+      "variables" : [
+        {
+          "name" : "petId",
+          "secret" : false,
+          "value" : "env-pet"
+        },
+        {
+          "name" : "owner",
+          "secret" : false,
+          "value" : "env-owner"
+        },
+        {
+          "name" : "next",
+          "secret" : false,
+          "value" : "none"
+        },
+        {
+          "literal" : true,
+          "name" : "envCaptured",
+          "secret" : false,
+          "value" : "{{owner}}"
+        },
+        {
+          "name" : "envTemplate",
+          "secret" : false,
+          "value" : "{{owner}}"
+        }
+      ]
+    }
+  ],
+  "format" : 1,
+  "id" : "3b0d6c1e-8f0a-4d2b-9c6e-1a2b3c4d5e6f",
+  "items" : [
+    {
+      "folder" : {
+        "auth" : {
+          "type" : "inherit"
+        },
+        "items" : [
+          {
+            "request" : {
+              "auth" : {
+                "type" : "inherit"
+              },
+              "body" : {
+                "type" : "none"
+              },
+              "captures" : [
+                {
+                  "body" : "$.id",
+                  "name" : "petId"
+                },
+                {
+                  "header" : "Location",
+                  "name" : "next",
+                  "scope" : "environment"
+                },
+                {
+                  "name" : "lastStatus",
+                  "status" : true,
+                  "when" : "always"
+                },
+                {
+                  "cookie" : "sid",
+                  "name" : "session",
+                  "scope" : "identity",
+                  "secret" : true
+                },
+                {
+                  "body" : "$.tags[*]",
+                  "enabled" : false,
+                  "name" : "tags"
+                }
+              ],
+              "headers" : [
+
+              ],
+              "method" : "POST",
+              "name" : "add-pet",
+              "query" : [
+
+              ],
+              "url" : "{{baseUrl}}\/pets",
+              "variables" : [
+
+              ]
+            },
+            "type" : "request"
+          },
+          {
+            "request" : {
+              "auth" : {
+                "type" : "inherit"
+              },
+              "body" : {
+                "type" : "none"
+              },
+              "headers" : [
+                {
+                  "enabled" : true,
+                  "name" : "X-Run",
+                  "value" : "{{runCaptured}}"
+                },
+                {
+                  "enabled" : true,
+                  "name" : "X-Environment",
+                  "value" : "{{envCaptured}}"
+                },
+                {
+                  "enabled" : true,
+                  "name" : "X-Identity",
+                  "value" : "{{idCaptured}}"
+                },
+                {
+                  "enabled" : true,
+                  "name" : "X-Template",
+                  "value" : "{{envTemplate}}"
+                }
+              ],
+              "method" : "GET",
+              "name" : "echo",
+              "query" : [
+
+              ],
+              "url" : "{{baseUrl}}\/echo",
+              "variables" : [
+
+              ]
+            },
+            "type" : "request"
+          },
+          {
+            "request" : {
+              "auth" : {
+                "type" : "inherit"
+              },
+              "body" : {
+                "type" : "none"
+              },
+              "headers" : [
+                {
+                  "enabled" : true,
+                  "name" : "X-Owner",
+                  "value" : "{{owner}}"
+                },
+                {
+                  "enabled" : true,
+                  "name" : "X-Region",
+                  "value" : "{{region}}"
+                },
+                {
+                  "enabled" : true,
+                  "name" : "X-Tier",
+                  "value" : "{{tier}}"
+                },
+                {
+                  "enabled" : true,
+                  "name" : "X-Session",
+                  "value" : "{{session}}"
+                }
+              ],
+              "method" : "GET",
+              "name" : "get-pet",
+              "query" : [
+
+              ],
+              "url" : "{{baseUrl}}\/pets\/{{petId}}",
+              "variables" : [
+                {
+                  "name" : "region",
+                  "value" : "request-region"
+                }
+              ]
+            },
+            "type" : "request"
+          }
+        ],
+        "name" : "pets",
+        "order" : [
+
+        ],
+        "variables" : [
+          {
+            "name" : "tier",
+            "value" : "folder-tier"
+          }
+        ]
+      },
+      "type" : "folder"
+    }
+  ],
+  "name" : "Pet store",
+  "order" : [
+
+  ],
+  "variables" : [
+    {
+      "name" : "baseUrl",
+      "value" : "http:\/\/localhost:18090"
+    },
+    {
+      "name" : "petId",
+      "value" : "collection-pet"
+    },
+    {
+      "name" : "owner",
+      "value" : "collection-owner"
+    },
+    {
+      "name" : "region",
+      "value" : "collection-region"
+    },
+    {
+      "name" : "tier",
+      "value" : "collection-tier"
+    }
+  ]
+}

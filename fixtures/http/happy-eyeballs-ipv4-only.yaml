@@ -1,0 +1,20 @@
+description: |
+  Only IPv4 listens (127.0.0.1) and the URL says localhost, which resolves to ::1 and 127.0.0.1 (::1 first on
+  macOS). Every resolved address is tried (RFC 8305): the IPv6 attempt is refused, the IPv4 attempt wins. The marks
+  are those of the winning attempt: dnsResolved once, then connected. Skipped where `localhost` does not resolve to both families.
+requires: [dualStackLocalhost]
+server:
+  bind: 127.0.0.1
+  routes:
+    - path: /a
+      headers:
+        - {name: Content-Length, value: "2"}
+      body: v4
+steps:
+  - request: {method: GET, url: "http://localhost:{{port}}/a"}
+    expect:
+      status: 200
+      body: v4
+      remoteIP: 127.0.0.1
+      timings: [dnsResolved, connected, requestSent, firstByte, completed]
+      serverConnections: 1

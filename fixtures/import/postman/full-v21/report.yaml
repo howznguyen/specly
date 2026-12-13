@@ -1,0 +1,276 @@
+source: postmanCollection
+counts:
+  folders: 2
+  requests: 13
+  environments: 1
+  variables: 8
+  secrets: 1
+  mapped: 25
+  changed: 18
+  dropped: 6
+  convertedLines: 0
+  coveredTests: 1
+  keptScripts: 2
+items:
+- outcome: mapped
+  path: ''
+  location: /info
+  what: collection
+- outcome: mapped
+  path: ''
+  location: /variable/0
+  what: variable baseUrl
+- outcome: mapped
+  path: ''
+  location: /variable/1
+  what: variable pageSize
+- outcome: dropped
+  path: ''
+  location: /variable/2
+  what: variable legacy
+  why: it is disabled in Postman
+- outcome: changed
+  path: ''
+  location: /variable/3
+  what: variable adminPassword
+  why: Postman marks it secret; its value was not written. Define it as a secret in
+    an environment
+- outcome: dropped
+  path: ''
+  location: /variable/4
+  what: variable baseUrl
+  why: a variable with this name comes earlier
+- outcome: changed
+  path: ''
+  location: /event/0
+  what: script prerequest
+  why: 1 line kept as a disabled script; scripts are not run in this build
+- outcome: mapped
+  path: ''
+  location: /auth
+  what: auth bearer
+- outcome: mapped
+  path: Pets
+  location: /item/0
+  what: folder
+- outcome: mapped
+  path: Pets
+  location: /item/0/variable/0
+  what: variable species
+- outcome: mapped
+  path: Pets
+  location: /item/0/auth
+  what: auth apiKey
+- outcome: mapped
+  path: Pets/List pets
+  location: /item/0/item/0
+  what: request
+- outcome: dropped
+  path: Pets/List pets
+  location: /item/0/item/0/response
+  what: examples
+  why: 1 saved example response; examples are not imported
+- outcome: mapped
+  path: Pets/Get pet
+  location: /item/0/item/1
+  what: request
+- outcome: changed
+  path: Pets/Get pet
+  location: /item/0/item/1/event/0
+  what: script test
+  why: 1 status test is covered by the spec check; 3 lines kept as a disabled script; scripts are not run in this build
+- outcome: changed
+  path: Pets/Get pet
+  location: /item/0/item/1/request/url
+  what: URL
+  why: path variables :petId, :photoId became {{petId}}, {{photoId}} with request
+    variables
+- outcome: mapped
+  path: Pets/Get pet
+  location: /item/0/item/1/request/auth
+  what: auth none
+- outcome: mapped
+  path: Pets/Create pet
+  location: /item/0/item/2
+  what: request
+- outcome: changed
+  path: Pets/Create pet
+  location: /item/0/item/2/request/header/0
+  what: header X-Request-Id
+  why: Postman's {{$guid}} became {{$uuid}}
+- outcome: changed
+  path: Pets/Create pet
+  location: /item/0/item/2/request/body/raw
+  what: body
+  why: Specly has no dynamic value {{$randomInt}}; it is kept as text and fails when
+    sent until replaced
+- outcome: mapped
+  path: Pets/Upload photo
+  location: /item/0/item/3
+  what: request
+- outcome: changed
+  path: Pets/Upload photo
+  location: /item/0/item/3/request/url
+  what: URL
+  why: path variables :petId became {{petId}} with request variables
+- outcome: changed
+  path: Pets/Upload photo
+  location: /item/0/item/3/request/body/formdata/2/src
+  what: body part photo
+  why: the file path comes from the machine that exported it; check it exists, or
+    copy the file into files/
+- outcome: changed
+  path: Pets/Upload photo
+  location: /item/0/item/3/request/body/formdata/3
+  what: body part extra
+  why: 2 files became 2 parts named 'extra'
+- outcome: changed
+  path: Pets/Upload photo
+  location: /item/0/item/3/request/body/formdata/3/src
+  what: body part extra
+  why: the file path comes from the machine that exported it; check it exists, or
+    copy the file into files/
+- outcome: changed
+  path: Pets/Upload photo
+  location: /item/0/item/3/request/body/formdata/4
+  what: body part empty
+  why: no file chosen in Postman; imported as an empty file slot
+- outcome: mapped
+  path: Pets/Pets
+  location: /item/0/item/4
+  what: request
+- outcome: mapped
+  path: Store - Orders
+  location: /item/1
+  what: folder
+- outcome: changed
+  path: Store - Orders
+  location: /item/1/name
+  what: name
+  why: '''Store / Orders'' became ''Store - Orders'' (names are file names and unique
+    in a folder)'
+- outcome: mapped
+  path: Store - Orders/Place order
+  location: /item/1/item/0
+  what: request
+- outcome: mapped
+  path: Store - Orders/Upload invoice
+  location: /item/1/item/1
+  what: request
+- outcome: changed
+  path: Store - Orders/Upload invoice
+  location: /item/1/item/1/request/body/file/src
+  what: body
+  why: the file path comes from the machine that exported it; check it exists, or
+    copy the file into files/
+- outcome: mapped
+  path: Store - Orders/Search
+  location: /item/1/item/2
+  what: request
+- outcome: mapped
+  path: Store - Orders/Notes
+  location: /item/1/item/3
+  what: request
+- outcome: mapped
+  path: Store - Orders/Empty body
+  location: /item/1/item/4
+  what: request
+- outcome: dropped
+  path: Store - Orders/Empty body
+  location: /item/1/item/4/protocolProfileBehavior
+  what: settings
+  why: Postman request settings (followRedirects) are not imported
+- outcome: dropped
+  path: Store - Orders/Empty body
+  location: /item/1/item/4/request/body
+  what: body
+  why: the body is disabled in Postman
+- outcome: mapped
+  path: collection 2
+  location: /item/2
+  what: request
+- outcome: changed
+  path: collection 2
+  location: /item/2/name
+  what: name
+  why: '''collection'' became ''collection 2'' (names are file names and unique in
+    a folder)'
+- outcome: mapped
+  path: Request
+  location: /item/3
+  what: request
+- outcome: changed
+  path: Request
+  location: /item/3/name
+  what: name
+  why: no name in Postman; named 'Request'
+- outcome: mapped
+  path: Built URL
+  location: /item/4
+  what: request
+- outcome: mapped
+  path: environment Dev local
+  location: environments[0]/name
+  what: environment
+- outcome: changed
+  path: environment Dev local
+  location: environments[0]/name
+  what: name
+  why: '''Dev: local'' became ''Dev local'' (environment names are file names)'
+- outcome: mapped
+  path: environment Dev local
+  location: environments[0]/values/0
+  what: variable baseUrl
+- outcome: changed
+  path: environment Dev local
+  location: environments[0]/values/1
+  what: variable token
+  why: Postman marks it secret; its value goes to the secret store, not the file
+- outcome: changed
+  path: environment Dev local
+  location: environments[0]/values/2
+  what: variable shopKey
+  why: a secret with no value in the export; set it before sending
+- outcome: mapped
+  path: environment Dev local
+  location: environments[0]/values/3
+  what: variable apiKey
+- outcome: dropped
+  path: environment Dev local
+  location: environments[0]/values/4
+  what: variable unused
+  why: it is disabled in Postman
+secretKeys:
+- collection: 7c1d2e3f-0000-4a5b-8c9d-abcdef012345
+  environment: Dev local
+  name: token
+- collection: 7c1d2e3f-0000-4a5b-8c9d-abcdef012345
+  environment: Dev local
+  name: shopKey
+secretCandidates:
+- path: ''
+  location: /variable/3
+  what: variable adminPassword
+- path: environment Dev local
+  location: environments[0]/values/3
+  what: variable apiKey
+scripts:
+- path: ''
+  location: /event/0
+  listen: prerequest
+  converted: []
+  covered: []
+  kept:
+  - pm.variables.set('t', Date.now());
+- path: Pets/Get pet
+  location: /item/0/item/1/event/0
+  listen: test
+  converted: []
+  covered:
+  - line: 1
+    text: "pm.test('ok', () => {\n  pm.response.to.have.status(200);\n});"
+    status: 200
+  kept:
+  - pm.test('ok', () => {
+  - '  pm.response.to.have.status(200);'
+  - '});'

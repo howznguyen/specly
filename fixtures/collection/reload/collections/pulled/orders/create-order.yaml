@@ -1,0 +1,5 @@
+method: POST
+url: "{{baseUrl}}/orders"
+body:
+  type: json
+  content: '{"sku": "kettle"}'

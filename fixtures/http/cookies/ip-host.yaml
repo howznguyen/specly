@@ -1,0 +1,9 @@
+description: IP-address hosts only get host-only cookies; a Domain attribute that is not the host is rejected.
+steps:
+  - at: 1700000000
+    url: http://127.0.0.1:8080/
+    setCookie: ["a=1", "b=1; Domain=0.0.1"]
+    expectCookie: "a=1"
+  - at: 1700000000
+    url: http://127.0.0.2:8080/
+    expectNoCookie: true

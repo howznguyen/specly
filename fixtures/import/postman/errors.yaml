@@ -1,0 +1,28 @@
+# Inputs the Postman importer refuses, with the error kind and message.
+- description: not JSON
+  input: "{\"info\": "
+  kind: invalidJSON
+  message: "not valid JSON: Invalid JSON at line 1, column 10: unexpected end"
+  line: 1
+  column: 10
+- description: Postman collection v1
+  input: '{"id": "x", "name": "Old", "order": [], "requests": []}'
+  kind: unsupportedVersion
+  message: this is a Postman collection v1; export it from Postman as Collection v2.1 and import that
+- description: an environment given as a collection
+  input: '{"name": "Dev", "values": []}'
+  kind: notPostman
+  message: this is a Postman environment; import it together with its collection
+- description: some other JSON
+  input: '{"openapi": "3.1.0"}'
+  kind: notPostman
+  message: this is not a Postman collection (no 'info' and 'item')
+- description: a JSON array
+  input: '[]'
+  kind: notPostman
+  message: a Postman collection is a JSON object
+- description: a collection given as an environment
+  input: '{"info": {"name": "x"}, "item": []}'
+  as: environment
+  kind: notPostman
+  message: this is not a Postman environment (no 'values')

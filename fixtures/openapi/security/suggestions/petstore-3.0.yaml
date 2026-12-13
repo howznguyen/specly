@@ -1,0 +1,80 @@
+name: Swagger petstore 3.0 (api_key + petstore_auth), login guessed from GET /user/login
+spec: specs/real-world/swagger-petstore-3.0.json
+expect:
+  schemes:
+    - schemeKey: petstore_auth
+      kind: oauth2
+      flows:
+        - type: implicit
+          authorizationUrl: https://petstore3.swagger.io/oauth/authorize
+          tokenUrl: null
+          scopes: [write:pets, read:pets]
+      scopes: []
+    - schemeKey: api_key
+      kind: apiKey
+      apiKeyName: api_key
+      apiKeyLocation: header
+      scopes: []
+  logins:
+    - method: get
+      path: /user/login
+      operationId: loginUser
+      contentType: null
+      credentialsIn: query
+      usernameField: username
+      passwordField: password
+      tokenPaths: ["$"]
+      refreshTokenPaths: []
+      expiresInPaths: []
+      reasons: [path, credentials]
+  proposals:
+    - id: scheme:petstore_auth:implicit
+      schemeKey: petstore_auth
+      ready: false
+      variables: [{name: clientId, secret: false}, {name: clientSecret, secret: true}]
+      auth:
+        type: oauth2
+        grantType: implicit
+        tokenUrl: null
+        clientId: "{{clientId}}"
+        clientSecret: "{{clientSecret}}"
+        scope: write:pets read:pets
+        clientAuthentication: basic
+    - id: scheme:api_key
+      schemeKey: api_key
+      ready: true
+      variables: [{name: api_key, secret: true}]
+      auth: {type: apiKey, name: api_key, value: "{{api_key}}", in: header}
+    - id: login:GET /user/login
+      schemeKey: null
+      ready: true
+      variables: [{name: username, secret: false}, {name: password, secret: true}]
+      auth:
+        type: login
+        request:
+          method: GET
+          url: "{{baseUrl}}/user/login?username={{username}}&password={{password}}"
+          headers: []
+          body: {type: none}
+        extract: {accessToken: "$", refreshToken: null, expiresIn: null}
+        apply: {in: header, name: Authorization, value: "Bearer {{accessToken}}"}
+        refresh: null
+byOperation:
+  - method: get
+    path: /pet/{petId}
+    access: required
+    inherited: false
+    alternatives:
+      - [{schemeKey: api_key, kind: apiKey, scopes: []}]
+      - [{schemeKey: petstore_auth, kind: oauth2, scopes: [write:pets, read:pets]}]
+    undeclaredSchemes: []
+  - method: get
+    path: /store/inventory
+    access: required
+    alternatives:
+      - [{schemeKey: api_key, scopes: []}]
+  - method: post
+    path: /store/order
+    access: none
+    inherited: true
+    alternatives: []

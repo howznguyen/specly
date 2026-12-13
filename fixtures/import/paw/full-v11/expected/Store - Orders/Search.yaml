@@ -1,0 +1,12 @@
+method: POST
+url: "{{baseUrl}}/graphql"
+auth:
+  type: bearer
+  token: "{{apiSecret}}"
+body:
+  type: json
+  content: |-
+    {
+      "query": "query { pets { id } }",
+      "variables": {"limit":5}
+    }

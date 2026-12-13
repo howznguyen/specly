@@ -1,0 +1,8 @@
+name: A server that does not answer is networkError after the first request
+input: http://localhost:18090
+unreachable: ["http://localhost:18090"]
+expect:
+  outcome: networkError
+  configuration: null
+  attempts:
+    - {url: http://localhost:18090/.well-known/openid-configuration, result: networkError, detail: connection refused}

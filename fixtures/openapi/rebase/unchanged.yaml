@@ -1,0 +1,22 @@
+name: "A spec that did not change leaves the saved request as it is"
+before: specs/acme-3.1.yaml
+after: specs/acme-3.1.yaml
+cases:
+  - name: "Edits, user rows and the body stay; nothing is reported"
+    operation: {method: get, path: "/users/{id}"}
+    saved:
+      method: get
+      path: "/users/{id}"
+      params:
+        - {name: id, location: path, value: "99"}
+        - {name: X-Mine, location: header, value: "1", fromSpec: false}
+      body: {type: json, content: "{}"}
+    expect:
+      request:
+        params:
+          - {name: id, value: "99", fromSpec: true}
+          - {name: X-Mine, value: "1", fromSpec: false}
+        body: {type: json, content: "{}"}
+      changes: []
+      conflicts: []
+      isClean: true

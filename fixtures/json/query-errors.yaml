@@ -1,0 +1,30 @@
+name: Queries that do not parse, with the code and the character offset of the problem
+cases:
+  - {query: "", error: {code: emptyQuery, offset: 0}}
+  - {query: "store.book", error: {code: unexpectedCharacter, offset: 0}}
+  - {query: "$.store[", error: {code: unclosedBracket, offset: 7}}
+  - {query: "$.store[0", error: {code: unclosedBracket, offset: 7}}
+  - {query: "$[0 1]", error: {code: unexpectedCharacter, offset: 4}}
+  - {query: "$['abc", error: {code: unclosedString, offset: 2}}
+  - {query: "$['\\q']", error: {code: badEscape, offset: 3}}
+  - {query: "$['\\ud800']", error: {code: badEscape}}
+  - {query: "$[01]", error: {code: badIndex, offset: 2}}
+  - {query: "$[-0]", error: {code: badIndex, offset: 2}}
+  - {query: "$[9007199254740992]", error: {code: badIndex, offset: 2}}
+  - {query: "$[1:2:x]", error: {code: badSlice, offset: 6}}
+  - {query: "$.1", error: {code: unexpectedCharacter, offset: 2}}
+  - {query: "$.", error: {code: unexpectedEnd, offset: 2}}
+  - name: trailing text after the query
+    query: "$.a b"
+    error: {code: unexpectedCharacter, offset: 3}
+  - {query: "$[?1]", error: {code: badFilter, offset: 3}}
+  - {query: "$[?@.* == 1]", error: {code: badFilter, offset: 3}}
+  - {query: "$[?@.a == $..b]", error: {code: badFilter, offset: 10}}
+  - {query: "$[?length(@) > 1]", error: {code: unsupportedFunction, offset: 3}}
+  - {query: "$[?(@.a == 1]", error: {code: unexpectedCharacter, offset: 3}}
+  - {query: "$[?@.a ==]", error: {code: unexpectedCharacter, offset: 9}}
+  - {query: "$[?@.a == 'x' &&]", error: {code: unexpectedCharacter, offset: 16}}
+  - {query: "$[?foo]", error: {code: badFilter, offset: 3}}
+  - name: offsets count characters, not bytes
+    query: "$['日本'] x"
+    error: {code: unexpectedCharacter, offset: 7}

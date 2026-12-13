@@ -1,0 +1,81 @@
+name: Selector and segment rules (RFC 9535 sections 2.3 and 2.5), with documents written for these cases
+cases:
+  - name: quoted names with blanks, dots and escapes
+    document: {o: {"j j": {"k.k": 3}}, "'": {"@": 2}}
+    query: "$.o['j j']['k.k']"
+    expect: [{path: "$['o']['j j']['k.k']", pointer: "/o/j j/k.k", value: 3}]
+  - name: a quote as a name is escaped in the normalized path
+    document: {o: {"j j": {"k.k": 3}}, "'": {"@": 2}}
+    query: "$[\"'\"][\"@\"]"
+    expect: [{path: "$['\\'']['@']", pointer: "/'/@", value: 2}]
+  - name: pointer escaping of ~ and /
+    document: {"a/b": {"~c": 1}}
+    query: "$['a/b']['~c']"
+    expect: [{path: "$['a/b']['~c']", pointer: /a~1b/~0c, value: 1}]
+  - name: a unicode escape in a name
+    document: {"é": 1}
+    query: "$['\\u00e9']"
+    expect: [{path: "$['é']", value: 1}]
+  - name: a non-ASCII shorthand name
+    document: {"日本": 1}
+    query: $.日本
+    expect: [{value: 1}]
+  - name: index from the start and from the end, out of range gives nothing
+    document: [a, b]
+    query: $[1]
+    expect: [{path: "$[1]", value: b}]
+  - {name: index -2, document: [a, b], query: "$[-2]", expect: [{path: "$[0]", value: a}]}
+  - {name: index past the end, document: [a, b], query: "$[2]", expect: []}
+  - {name: index before the start, document: [a, b], query: "$[-3]", expect: []}
+  - {name: an index on an object gives nothing, document: {"0": x}, query: "$[0]", expect: []}
+  - {name: a name on an array gives nothing, document: [x], query: "$.length", expect: []}
+  - {name: "slice [1:3]", document: [a, b, c, d, e, f, g], query: "$[1:3]", expect: [{value: b}, {value: c}]}
+  - {name: "slice [5:]", document: [a, b, c, d, e, f, g], query: "$[5:]", expect: [{value: f}, {value: g}]}
+  - {name: "slice [1:5:2]", document: [a, b, c, d, e, f, g], query: "$[1:5:2]", expect: [{value: b}, {value: d}]}
+  - {name: "slice [5:1:-2]", document: [a, b, c, d, e, f, g], query: "$[5:1:-2]", expect: [{path: "$[5]", value: f}, {path: "$[3]", value: d}]}
+  - name: "slice [::-1] reverses"
+    document: [a, b, c]
+    query: "$[::-1]"
+    expect: [{path: "$[2]"}, {path: "$[1]"}, {path: "$[0]"}]
+  - {name: "slice step 0 gives nothing", document: [a, b], query: "$[::0]", expect: []}
+  - {name: "slice bounds are clamped", document: [a, b], query: "$[-10:10]", expect: [{value: a}, {value: b}]}
+  - {name: "a slice on an object gives nothing", document: {a: 1}, query: "$[0:1]", expect: []}
+  - name: wildcard on an object and on an array
+    document: {o: {j: 1, k: 2}, a: [5, 3]}
+    query: "$.o[*]"
+    expect: [{path: "$['o']['j']", value: 1}, {path: "$['o']['k']", value: 2}]
+  - {name: "wildcard on a scalar gives nothing", document: {a: 1}, query: "$.a.*", expect: []}
+  - name: selectors run left to right, duplicates kept
+    document: [a, b, c]
+    query: "$[0, 0, *]"
+    expect: [{value: a}, {value: a}, {value: a}, {value: b}, {value: c}]
+  - name: descendants by name (RFC 2.5.2.3 document)
+    document: {o: {j: 1, k: 2}, a: [5, 3, [{j: 4}, {k: 6}]]}
+    query: $..j
+    expect: [{path: "$['o']['j']", value: 1}, {path: "$['a'][2][0]['j']", value: 4}]
+  - name: descendants by index
+    document: {o: {j: 1, k: 2}, a: [5, 3, [{j: 4}, {k: 6}]]}
+    query: "$..[0]"
+    expect: [{path: "$['a'][0]", value: 5}, {path: "$['a'][2][0]", value: {j: 4}}]
+  - name: "every descendant: each node's children, nodes visited in document order"
+    document: {o: {j: 1, k: 2}, a: [5, 3, [{j: 4}, {k: 6}]]}
+    query: $..*
+    expect:
+      - {path: "$['o']"}
+      - {path: "$['a']"}
+      - {path: "$['o']['j']"}
+      - {path: "$['o']['k']"}
+      - {path: "$['a'][0]"}
+      - {path: "$['a'][1]"}
+      - {path: "$['a'][2]"}
+      - {path: "$['a'][2][0]"}
+      - {path: "$['a'][2][1]"}
+      - {path: "$['a'][2][0]['j']"}
+      - {path: "$['a'][2][1]['k']"}
+  - name: "null is a value (RFC 2.6)"
+    document: {a: null, b: [null], c: [{}], "null": 1}
+    query: $.a
+    expect: [{path: "$['a']", value: null}]
+  - {name: "an index on null gives nothing", document: {a: null}, query: "$.a[0]", expect: []}
+  - {name: "a null item", document: {b: [null]}, query: "$.b[0]", expect: [{value: null}]}
+  - {name: "a member named null", document: {"null": 1}, query: "$.null", expect: [{value: 1}]}

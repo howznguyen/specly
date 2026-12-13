@@ -1,0 +1,28 @@
+description: Rows replace the computed User-Agent, Accept, Content-Type and Authorization; a Cookie row gets the jar's other cookies appended; Host from a row is sent as written.
+server:
+  routes:
+    - {path: /items, headers: [{name: Content-Length, value: "0"}]}
+collectionAuth: {type: basic, username: ann, password: secret}
+cookies:
+  - {url: "{{server}}/", setCookie: ["sid=s1; Path=/", "theme=dark; Path=/"]}
+request:
+  method: PUT
+  url: "{{server}}/items"
+  headers:
+    - {name: Host, value: "{{authority}}"}
+    - {name: user-agent, value: my-client/2}
+    - {name: Accept, value: application/json}
+    - {name: Content-Type, value: "text/plain; charset=utf-8"}
+    - {name: Authorization, value: Token mine}
+    - {name: Cookie, value: theme=light}
+  body: {type: raw, content: "hello"}
+preview:
+  headers:
+    - {name: Host, value: "{{authority}}", source: user, control: row, detail: "Set from the URL. A Host row replaces it."}
+    - {name: user-agent, value: my-client/2, source: user, control: row}
+    - {name: Accept, value: application/json, source: user, control: row}
+    - {name: Content-Type, value: "text/plain; charset=utf-8", source: user, control: row}
+    - {name: Authorization, value: Token mine, source: user, control: row}
+    - {name: Cookie, value: "theme=light; sid=s1", source: user, control: row, detail: "cookie jar adds sid=s1"}
+    - {name: Accept-Encoding, value: "gzip, deflate", source: transport, control: override}
+    - {name: Content-Length, value: "5", source: body, control: fixed, detail: "Computed from the body. A row is sent as written and the connection is not reused."}

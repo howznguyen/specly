@@ -1,0 +1,4 @@
+method: GET
+url: "{{baseUrl}}/health"
+auth:
+  type: none

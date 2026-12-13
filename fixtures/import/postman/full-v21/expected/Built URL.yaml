@@ -1,0 +1,6 @@
+method: GET
+url: https://api.example.com:8443/v2/items?q=x%20y&flag#top
+query:
+  - name: "off"
+    value: "1"
+    enabled: false

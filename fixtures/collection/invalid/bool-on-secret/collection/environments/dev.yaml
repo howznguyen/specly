@@ -1,0 +1,2 @@
+variables:
+  - {name: token, secret: on}

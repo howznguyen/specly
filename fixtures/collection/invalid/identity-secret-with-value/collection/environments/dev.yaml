@@ -1,0 +1,6 @@
+identities:
+  - name: admin
+    variables:
+      - name: password
+        secret: true
+        value: hunter2

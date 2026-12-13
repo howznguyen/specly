@@ -1,0 +1,55 @@
+name: Request body schema changes through a $ref'd component
+before:
+  openapi: 3.1.0
+  info: {title: T, version: "1"}
+  paths:
+    /users:
+      post:
+        requestBody:
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/NewUser"}
+        responses: {"201": {description: created}}
+  components:
+    schemas:
+      NewUser:
+        type: object
+        required: [email]
+        properties:
+          email: {type: string, format: email}
+          age: {type: integer}
+          nickname: {type: string}
+after:
+  openapi: 3.1.0
+  info: {title: T, version: "2"}
+  paths:
+    /users:
+      post:
+        requestBody:
+          required: true
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/NewUser"}
+            application/x-www-form-urlencoded:
+              schema: {$ref: "#/components/schemas/NewUser"}
+        responses: {"201": {description: created}}
+  components:
+    schemas:
+      NewUser:
+        type: object
+        required: [email, name]
+        properties:
+          email: {type: string, format: email}
+          age: {type: number}
+          name: {type: string}
+expect:
+  changed:
+    - method: post
+      path: /users
+      changes:
+        - {kind: requestBodyRequiredChanged, area: requestBody, before: false, after: true}
+        - {kind: typeChanged, area: requestBody, mediaType: application/json, pointer: /properties/age, before: integer, after: number}
+        - {kind: propertyRemoved, area: requestBody, mediaType: application/json, pointer: /properties/nickname, before: string}
+        - {kind: propertyAdded, area: requestBody, mediaType: application/json, pointer: /properties/name, after: string}
+        - {kind: requiredAdded, area: requestBody, mediaType: application/json, pointer: /properties/name, before: false, after: true}
+        - {kind: mediaTypeAdded, area: requestBody, mediaType: application/x-www-form-urlencoded}

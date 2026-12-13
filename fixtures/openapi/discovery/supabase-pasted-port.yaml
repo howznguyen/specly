@@ -1,0 +1,85 @@
+name: Pasting the Supabase URL itself adds /rest/v1/ to the paths, and a 401 there means "needs auth"
+base: http://127.0.0.1:54321
+unreachable:
+- http://127.0.0.1:8787
+server:
+  http://127.0.0.1:54321/rest/v1/:
+    status: 401
+    headers:
+      WWW-Authenticate: Bearer
+expect:
+  outcome: needsAuth
+  authURL: http://127.0.0.1:54321/rest/v1/
+  authScheme: Bearer
+  attempts:
+  - url: http://127.0.0.1:54321/
+    result: notFound
+  - url: http://127.0.0.1:54321/openapi.json
+    result: notFound
+  - url: http://127.0.0.1:54321/openapi.yaml
+    result: notFound
+  - url: http://127.0.0.1:54321/swagger.json
+    result: notFound
+  - url: http://127.0.0.1:54321/v3/api-docs
+    result: notFound
+  - url: http://127.0.0.1:54321/docs/openapi.json
+    result: notFound
+  - url: http://127.0.0.1:54321/api-json
+    result: notFound
+  - url: http://127.0.0.1:54321/api-docs
+    result: notFound
+  - url: http://127.0.0.1:54321/rest/v1/
+    result: needsAuth
+    status: 401
+  - url: http://127.0.0.1:54321/v1/swagger.json
+    result: notFound
+  - url: http://127.0.0.1:54321/v1/openapi.json
+    result: notFound
+  - url: http://127.0.0.1:54321/v2/swagger.json
+    result: notFound
+  - url: http://127.0.0.1:54321/v2/openapi.json
+    result: notFound
+  - url: http://127.0.0.1:54321/v3/swagger.json
+    result: notFound
+  - url: http://127.0.0.1:54321/v3/openapi.json
+    result: notFound
+  - url: http://127.0.0.1:54321/api/swagger.json
+    result: notFound
+  - url: http://127.0.0.1:54321/api/openapi.json
+    result: notFound
+  - url: http://127.0.0.1:54321/api/v1/swagger.json
+    result: notFound
+  - url: http://127.0.0.1:54321/api/v1/openapi.json
+    result: notFound
+  - url: http://127.0.0.1:54321/docs-json
+    result: notFound
+    status: 404
+  - url: http://127.0.0.1:54321/api/docs-json
+    result: notFound
+    status: 404
+  - url: http://127.0.0.1:54321/docs
+    result: notFound
+    status: 404
+  - url: http://127.0.0.1:54321/api/docs
+    result: notFound
+    status: 404
+  - url: http://127.0.0.1:54321/swagger
+    result: notFound
+    status: 404
+  - url: http://127.0.0.1:54321/api
+    result: notFound
+    status: 404
+  - url: http://127.0.0.1:8787/openapi.json
+    result: networkError
+  - url: http://127.0.0.1:8787/openapi.yaml
+    result: skipped
+  - url: http://127.0.0.1:8787/swagger.json
+    result: skipped
+  - url: http://127.0.0.1:8787/v3/api-docs
+    result: skipped
+  - url: http://127.0.0.1:8787/docs/openapi.json
+    result: skipped
+  - url: http://127.0.0.1:8787/api-json
+    result: skipped
+  - url: http://127.0.0.1:8787/api-docs
+    result: skipped

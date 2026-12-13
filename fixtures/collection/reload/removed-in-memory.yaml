@@ -1,0 +1,29 @@
+description: |
+  Unsaved deletions and additions. A request the user deleted but the pull changed is a conflict
+  (removedEditedOnDisk) and stays deleted in the merged collection, as the user has it. A deletion or an addition the
+  pull did not touch is a kept edit.
+loaded: collections/base
+disk: collections/pulled
+edits:
+  - remove: "request:users/list-users"
+  - remove: "request:health"
+  - set: "request:users/search"
+    fields: {url: "{{baseUrl}}/users/search"}
+expect:
+  isEmpty: false
+  added: ["folder:orders", "request:orders/create-order"]
+  removed: ["request:users/get-user"]
+  changed:
+    - {item: "collection:", fields: [description]}
+    - {item: "environment:dev", fields: [variables]}
+    - {item: "folder:users", fields: [description]}
+  conflicts:
+    - {item: "request:users/list-users", kind: removedEditedOnDisk,
+       localFields: [auth, body, headers, method, name, query, url, variables], diskFields: [headers, url]}
+  keptEdits: ["request:health", "request:users/search"]
+  merged:
+    "request:users/list-users": null
+    "request:health": null
+    "request:users/search": {url: "{{baseUrl}}/users/search"}
+  mergedItems: ["collection:", "environment:dev", "folder:orders", "folder:users", "folder:users/admin",
+                "request:orders/create-order", "request:users/admin/audit", "request:users/search"]

@@ -1,0 +1,18 @@
+name: YAML 1.2 scalars (yes/no and dates stay strings, numeric versions and status keys become text)
+spec:
+  openapi: 3.1.0
+  info: {title: "on", version: 1.10}
+  paths:
+    /flags:
+      get:
+        operationId: "no"
+        tags: [yes, 2026-01-01]
+        responses:
+          200: {description: ok}
+expect:
+  title: "on"
+  version: "1.1"
+  operations:
+    - operationId: "no"
+      tags: ["yes", "2026-01-01"]
+      responses: [{status: "200"}]

@@ -1,0 +1,58 @@
+description: |
+  Better Auth style: POST /api/auth/sign-in/email with the right Origin, the session cookie comes back in Set-Cookie
+  and stays in the identity's jar. Nothing is extracted or applied; later requests carry the cookie. A 401 (session
+  expired) signs in again (no refresh) and resends once. The cookies are kept in the token state for a relaunch.
+environment:
+  name: dev
+  variables:
+    - {name: baseUrl, value: "http://api.test"}
+identities:
+  - name: admin
+    variables:
+      - {name: username, value: admin@specly.dev}
+      - {name: password, secret: true}
+secrets:
+  "@identity.admin.password": admin-pass
+now: 1000
+flow:
+  type: login
+  request:
+    url: "{{baseUrl}}/api/auth/sign-in/email"
+    headers:
+      - {name: Origin, value: "{{baseUrl}}"}
+    body:
+      type: json
+      content: '{"email":"{{username}}","password":"{{password}}"}'
+  extract: {}
+  apply: {in: none}
+routes:
+  "POST /api/auth/sign-in/email":
+    - status: 200
+      headers: [{name: Set-Cookie, value: "better-auth.session_token=s1; Path=/; HttpOnly; SameSite=Lax"}]
+      json: {user: {email: admin@specly.dev}}
+    - status: 200
+      headers: [{name: Set-Cookie, value: "better-auth.session_token=s2; Path=/; HttpOnly; SameSite=Lax"}]
+      json: {user: {email: admin@specly.dev}}
+  "GET /api/me":
+    - {status: 200}
+    - {status: 401}
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/me"}
+    expect: {status: 200, authExchanges: [login]}
+  - request: {method: GET, url: "http://api.test/api/me"}
+    expect: {status: 200, resent: true, authExchanges: [login]}
+expectRequests:
+  - method: POST
+    url: http://api.test/api/auth/sign-in/email
+    headers: [{name: Origin, value: "http://api.test"}]
+    body: {type: json, content: '{"email":"admin@specly.dev","password":"admin-pass"}'}
+  - {method: GET, url: "http://api.test/api/me", headers: [{name: Cookie, value: better-auth.session_token=s1}]}
+  - {method: GET, url: "http://api.test/api/me", headers: [{name: Cookie, value: better-auth.session_token=s1}]}
+  - method: POST
+    url: http://api.test/api/auth/sign-in/email
+    headers: [{name: Origin, value: "http://api.test"}, {name: Cookie, value: better-auth.session_token=s1}]
+    body: {type: json, content: '{"email":"admin@specly.dev","password":"admin-pass"}'}
+  - {method: GET, url: "http://api.test/api/me", headers: [{name: Cookie, value: better-auth.session_token=s2}]}
+expectState:
+  admin: {expiresAt: -1, cookies: [better-auth.session_token=s2]}

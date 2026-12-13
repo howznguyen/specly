@@ -1,0 +1,10 @@
+description: >-
+  Runs wire cases many times while every core is kept busy, so event loop and thread pool scheduling varies. Each run
+  checks everything the case checks, including that timing marks never decrease. Pins the fix for an empty file body
+  whose end of request was written by the upload task after the server had already answered (requestSent after
+  firstByte).
+cases: [upload-file-body.yaml, first-byte-http1.yaml]
+iterations: 200        # with SPECLY_STRESS=1
+quickIterations: 5     # in every swift test run
+# Busy threads beside the run; 0 means one per core.
+loadThreads: 0

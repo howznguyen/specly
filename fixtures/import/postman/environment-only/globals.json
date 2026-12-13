@@ -1,0 +1,14 @@
+{
+  "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+  "name": "My Workspace Globals",
+  "values": [
+    {"key": "region", "value": "eu-west-1", "enabled": true},
+    {"key": "session_cookie", "value": "abc123-not-real", "enabled": true},
+    {"key": "count", "value": 3, "enabled": true},
+    {"key": "pin", "value": "0000", "type": "secret", "enabled": true},
+    {"key": "@reserved", "value": "x", "enabled": true},
+    {"key": "region", "value": "us-east-1", "enabled": true},
+    {"value": "no key"}
+  ],
+  "_postman_variable_scope": "globals"
+}

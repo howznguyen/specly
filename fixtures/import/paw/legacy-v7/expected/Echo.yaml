@@ -1,0 +1,10 @@
+method: POST
+url: "{{host}}/echo"
+description: Legacy v7 request
+headers:
+  - name: Content-Type
+    value: text/plain
+body:
+  type: raw
+  content: "hello from {{clientId}}"
+  contentType: text/plain

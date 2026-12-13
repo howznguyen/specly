@@ -1,0 +1,111 @@
+name: Whole-body files (octet-stream, image/png and image/jpeg, image/*, application/pdf) and a text body
+spec:
+  openapi: 3.0.3
+  info: {title: Blobs, version: "1"}
+  paths:
+    /upload:
+      post:
+        requestBody:
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        responses: {"204": {description: stored}}
+    /images/{id}:
+      put:
+        parameters:
+          - {name: id, in: path, required: true, schema: {type: string}}
+        requestBody:
+          required: true
+          content:
+            image/png: {}
+            image/jpeg: {}
+        responses: {"204": {description: stored}}
+    /any-image:
+      post:
+        requestBody:
+          content:
+            image/*:
+              schema: {type: string, format: binary}
+        responses: {"204": {description: stored}}
+    /docs:
+      post:
+        requestBody:
+          content:
+            application/pdf: {}
+        responses: {"204": {description: stored}}
+    /notes:
+      post:
+        requestBody:
+          content:
+            text/plain:
+              schema: {type: string, example: hello}
+        responses: {"204": {description: stored}}
+operations:
+  - method: post
+    path: /upload
+    templates:
+      - {mediaType: application/octet-stream, kind: file, required: false, parts: [], allowedContentTypes: [], example: null}
+    body: {type: file, path: "", contentType: null}
+    checks:
+      - name: any file fits
+        body: {type: file, path: files/note.txt}
+        expect: []
+      - name: no file chosen
+        body: {type: file, path: ""}
+        expect:
+          - {code: missingFile, part: null, message: choose a file to send}
+  - method: put
+    path: /images/{id}
+    templates:
+      - {mediaType: image/png, kind: file, required: true, allowedContentTypes: [image/png]}
+      - {mediaType: image/jpeg, kind: file, required: true, allowedContentTypes: [image/jpeg]}
+    body: {type: file, path: "", contentType: image/png}
+    checks:
+      - name: a PNG fits the first template
+        body: {type: file, path: files/pixel.png}
+        expect: []
+      - name: a GIF does not
+        body: {type: file, path: files/cat.gif}
+        expect:
+          - {code: contentTypeNotAllowed, expected: [image/png], actual: image/gif,
+             message: "`cat.gif` is image/gif, the spec accepts image/png"}
+      - name: a JPEG fits the alternative
+        mediaType: image/jpeg
+        body: {type: file, path: files/photo.jpeg}
+        expect: []
+      - name: the body's own content type wins
+        mediaType: image/jpeg
+        body: {type: file, path: files/photo.jpeg, contentType: image/png}
+        expect:
+          - {code: contentTypeNotAllowed, actual: image/png, message: "`photo.jpeg` is image/png, the spec accepts image/jpeg"}
+      - name: text where a file is expected
+        body: {type: raw, content: hello, contentType: text/plain}
+        expect:
+          - {code: wrongBodyType, expected: [file], actual: text, message: "the spec expects a file, got a text body"}
+      - name: no body where one is required
+        body: {type: none}
+        expect:
+          - {code: wrongBodyType, actual: none, message: "the spec requires a file, got no body"}
+  - method: post
+    path: /any-image
+    templates:
+      - {mediaType: image/*, kind: file, allowedContentTypes: ["image/*"]}
+    body: {type: file, path: "", contentType: null}
+    checks:
+      - name: any image fits
+        body: {type: file, path: files/pixel.png}
+        expect: []
+      - name: a PDF does not
+        body: {type: file, path: files/report.pdf}
+        expect:
+          - {code: contentTypeNotAllowed, actual: application/pdf, message: "`report.pdf` is application/pdf, the spec accepts image/*"}
+  - method: post
+    path: /docs
+    templates:
+      - {mediaType: application/pdf, kind: file, allowedContentTypes: [application/pdf]}
+    body: {type: file, path: "", contentType: application/pdf}
+  - method: post
+    path: /notes
+    templates:
+      - {mediaType: text/plain, kind: text, allowedContentTypes: [], example: hello}
+    body: {type: raw, content: hello, contentType: text/plain}

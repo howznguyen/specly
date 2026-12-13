@@ -1,0 +1,73 @@
+name: The spec answers 401; discovery says "needs auth", not "not found"
+base: https://staging.acme.dev
+server:
+  https://staging.acme.dev/openapi.json:
+    status: 401
+    headers:
+      WWW-Authenticate: Basic realm="docs"
+  https://staging.acme.dev/swagger.json:
+    status: 403
+expect:
+  outcome: needsAuth
+  specURL: null
+  authURL: https://staging.acme.dev/openapi.json
+  authScheme: Basic
+  attempts:
+  - url: https://staging.acme.dev/
+    result: notFound
+  - url: https://staging.acme.dev/openapi.json
+    result: needsAuth
+    status: 401
+    detail: Basic
+  - url: https://staging.acme.dev/openapi.yaml
+    result: notFound
+  - url: https://staging.acme.dev/swagger.json
+    result: needsAuth
+    status: 403
+    detail: null
+  - url: https://staging.acme.dev/v3/api-docs
+    result: notFound
+  - url: https://staging.acme.dev/docs/openapi.json
+    result: notFound
+  - url: https://staging.acme.dev/api-json
+    result: notFound
+  - url: https://staging.acme.dev/api-docs
+    result: notFound
+  - url: https://staging.acme.dev/v1/swagger.json
+    result: notFound
+  - url: https://staging.acme.dev/v1/openapi.json
+    result: notFound
+  - url: https://staging.acme.dev/v2/swagger.json
+    result: notFound
+  - url: https://staging.acme.dev/v2/openapi.json
+    result: notFound
+  - url: https://staging.acme.dev/v3/swagger.json
+    result: notFound
+  - url: https://staging.acme.dev/v3/openapi.json
+    result: notFound
+  - url: https://staging.acme.dev/api/swagger.json
+    result: notFound
+  - url: https://staging.acme.dev/api/openapi.json
+    result: notFound
+  - url: https://staging.acme.dev/api/v1/swagger.json
+    result: notFound
+  - url: https://staging.acme.dev/api/v1/openapi.json
+    result: notFound
+  - url: https://staging.acme.dev/docs-json
+    result: notFound
+    status: 404
+  - url: https://staging.acme.dev/api/docs-json
+    result: notFound
+    status: 404
+  - url: https://staging.acme.dev/docs
+    result: notFound
+    status: 404
+  - url: https://staging.acme.dev/api/docs
+    result: notFound
+    status: 404
+  - url: https://staging.acme.dev/swagger
+    result: notFound
+    status: 404
+  - url: https://staging.acme.dev/api
+    result: notFound
+    status: 404

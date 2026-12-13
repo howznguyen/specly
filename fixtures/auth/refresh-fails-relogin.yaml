@@ -1,0 +1,58 @@
+description: The refresh call fails (400), so the session logs in again before resending.
+environment:
+  name: dev
+  variables:
+    - {name: baseUrl, value: "http://api.test"}
+identities:
+  - name: admin
+    variables:
+      - {name: username, value: admin@specly.dev}
+      - {name: password, secret: true}
+secrets:
+  "@identity.admin.password": admin-pass
+now: 1000
+flow:
+  type: login
+  request:
+    url: "{{baseUrl}}/auth/login"
+    body:
+      type: json
+      content: '{"username":"{{username}}","password":"{{password}}"}'
+  refresh:
+    url: "{{baseUrl}}/auth/refresh"
+    body:
+      type: json
+      content: '{"refreshToken":"{{refreshToken}}"}'
+routes:
+  "POST /auth/login":
+    - {status: 200, json: {accessToken: at-1, refreshToken: rt-1}}
+    - {status: 200, json: {accessToken: at-3, refreshToken: rt-3}}
+  "POST /auth/refresh":
+    - {status: 400, json: {error: invalid_grant}}
+  "GET /api/items":
+    - {status: 401}
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, resent: true, authExchanges: [login, refresh, login]}
+expectRequests:
+  - method: POST
+    url: http://api.test/auth/login
+    headers: []
+    body: {type: json, content: '{"username":"admin@specly.dev","password":"admin-pass"}'}
+  - method: GET
+    url: http://api.test/api/items
+    headers: [{name: Authorization, value: Bearer at-1}]
+  - method: POST
+    url: http://api.test/auth/refresh
+    headers: []
+    body: {type: json, content: '{"refreshToken":"rt-1"}'}
+  - method: POST
+    url: http://api.test/auth/login
+    headers: []
+    body: {type: json, content: '{"username":"admin@specly.dev","password":"admin-pass"}'}
+  - method: GET
+    url: http://api.test/api/items
+    headers: [{name: Authorization, value: Bearer at-3}]
+expectState:
+  admin: {accessToken: at-3, refreshToken: rt-3}

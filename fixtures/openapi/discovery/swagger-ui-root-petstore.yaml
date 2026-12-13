@@ -1,0 +1,80 @@
+name: 'Pasting https://petstore.swagger.io/ (a Swagger UI page) finds the spec it loads: /v2/swagger.json'
+base: https://petstore.swagger.io/
+server:
+  https://petstore.swagger.io/:
+    headers:
+      Content-Type: text/html
+    bodyFile: specs/docs-pages/swagger-ui-index.html
+  https://petstore.swagger.io/swagger-initializer.js:
+    headers:
+      Content-Type: application/javascript
+    bodyFile: specs/docs-pages/swagger-initializer-petstore.js
+  https://petstore.swagger.io/v2/swagger.json:
+    headers:
+      Content-Type: application/json
+    bodyFile: specs/real-world/swagger-petstore-2.0.json
+expect:
+  outcome: found
+  specURL: https://petstore.swagger.io/v2/swagger.json
+  pageURL: https://petstore.swagger.io/
+  title: Swagger Petstore
+  attempts:
+  - url: https://petstore.swagger.io/
+    result: docsPage
+    status: 200
+    detail: Swagger UI
+    via: null
+  - url: https://petstore.swagger.io/swagger-initializer.js
+    result: docsConfig
+    status: 200
+    detail: '2'
+  - url: https://petstore.swagger.io/v2/swagger.json
+    result: found
+    via: https://petstore.swagger.io/
+  - url: https://petstore3.swagger.io/api/v3/openapi.json
+    result: notNeeded
+    via: https://petstore.swagger.io/
+  - url: https://petstore.swagger.io/openapi.json
+    result: notNeeded
+  - url: https://petstore.swagger.io/openapi.yaml
+    result: notNeeded
+  - url: https://petstore.swagger.io/swagger.json
+    result: notNeeded
+  - url: https://petstore.swagger.io/v3/api-docs
+    result: notNeeded
+  - url: https://petstore.swagger.io/docs/openapi.json
+    result: notNeeded
+  - url: https://petstore.swagger.io/api-json
+    result: notNeeded
+  - url: https://petstore.swagger.io/api-docs
+    result: notNeeded
+  - url: https://petstore.swagger.io/v1/swagger.json
+    result: notNeeded
+  - url: https://petstore.swagger.io/v1/openapi.json
+    result: notNeeded
+  - url: https://petstore.swagger.io/v2/openapi.json
+    result: notNeeded
+  - url: https://petstore.swagger.io/v3/swagger.json
+    result: notNeeded
+  - url: https://petstore.swagger.io/v3/openapi.json
+    result: notNeeded
+  - url: https://petstore.swagger.io/api/swagger.json
+    result: notNeeded
+  - url: https://petstore.swagger.io/api/openapi.json
+    result: notNeeded
+  - url: https://petstore.swagger.io/api/v1/swagger.json
+    result: notNeeded
+  - url: https://petstore.swagger.io/api/v1/openapi.json
+    result: notNeeded
+  - url: https://petstore.swagger.io/docs-json
+    result: notNeeded
+  - url: https://petstore.swagger.io/api/docs-json
+    result: notNeeded
+  - url: https://petstore.swagger.io/docs
+    result: notNeeded
+  - url: https://petstore.swagger.io/api/docs
+    result: notNeeded
+  - url: https://petstore.swagger.io/swagger
+    result: notNeeded
+  - url: https://petstore.swagger.io/api
+    result: notNeeded

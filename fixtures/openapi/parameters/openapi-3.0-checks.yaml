@@ -1,0 +1,168 @@
+name: OpenAPI 3.0 parameter checks (path, query, header, cookie; types, enum, pattern, bounds, length, formats, arrays)
+spec:
+  openapi: 3.0.3
+  info: {title: Checks, version: "1"}
+  paths:
+    /orders/{orderId}:
+      parameters:
+        - {name: orderId, in: path, required: true, schema: {type: integer, format: int32, minimum: 1, maximum: 1000}}
+      get:
+        parameters:
+          - {name: status, in: query, schema: {type: string, enum: [placed, approved, delivered], default: placed}}
+          - {name: code, in: query, schema: {type: string, pattern: "^[A-Z]{3}-[0-9]+$", minLength: 5, maxLength: 8}}
+          - {name: price, in: query, schema: {type: number, minimum: 0, exclusiveMinimum: true, maximum: 100, exclusiveMaximum: true, multipleOf: 0.5}}
+          - {name: since, in: query, schema: {type: string, format: date}}
+          - {name: at, in: query, schema: {type: string, format: date-time}}
+          - {name: X-Request-Id, in: header, required: true, schema: {type: string, format: uuid}}
+          - {name: contact, in: query, schema: {type: string, format: email}}
+          - {name: big, in: query, schema: {type: integer, format: int64}}
+          - {name: flag, in: query, schema: {type: boolean}}
+          - {name: session, in: cookie, schema: {$ref: "#/components/schemas/Token"}}
+          - name: ids
+            in: query
+            style: form
+            explode: false
+            schema: {type: array, minItems: 1, maxItems: 3, uniqueItems: true, items: {type: integer, minimum: 1}}
+          - name: tags
+            in: query
+            style: pipeDelimited
+            schema: {type: array, items: {type: string, enum: [a, b, c]}}
+          - name: words
+            in: query
+            style: spaceDelimited
+            schema: {type: array, items: {type: string}}
+          - {name: either, in: query, schema: {oneOf: [{type: integer}, {type: string, enum: [all]}]}}
+          - name: filter
+            in: query
+            style: deepObject
+            schema: {type: object, properties: {a: {type: string}}}
+        responses: {"200": {description: ok}}
+  components:
+    schemas:
+      Token:
+        allOf:
+          - {type: string}
+          - {minLength: 4}
+cases:
+  - {name: a good path value, parameter: {method: get, path: "/orders/{orderId}", name: orderId, in: path}, value: "42", expect: []}
+  - name: a path value is always required
+    parameter: {method: get, path: "/orders/{orderId}", name: orderId, in: path}
+    value: ""
+    expect: [{code: required, message: a value is required}]
+  - name: not a number
+    parameter: {method: get, path: "/orders/{orderId}", name: orderId, in: path}
+    value: abc
+    expect: [{code: type, expected: integer, actual: abc, message: 'expected an integer, got "abc"'}]
+  - name: a decimal where an integer is expected
+    parameter: {method: get, path: "/orders/{orderId}", name: orderId, in: path}
+    value: "1.5"
+    expect: [{code: type, message: 'expected an integer, got "1.5"'}]
+  - name: below the minimum
+    parameter: {method: get, path: "/orders/{orderId}", name: orderId, in: path}
+    value: "0"
+    expect: [{code: minimum, expected: 1, actual: "0", message: "expected at least 1, got 0"}]
+  - name: above the maximum and outside int32
+    parameter: {method: get, path: "/orders/{orderId}", name: orderId, in: path}
+    value: "3000000000"
+    expect:
+      - {code: maximum, message: "expected at most 1000, got 3000000000"}
+      - {code: format, expected: int32, message: 'expected an int32 (-2147483648 to 2147483647), got "3000000000"'}
+  - name: an optional value that is not given is fine
+    parameter: {method: get, path: "/orders/{orderId}", name: status, in: query}
+    value: null
+    expect: []
+  - name: not in the enum
+    parameter: {method: get, path: "/orders/{orderId}", name: status, in: query}
+    value: shipped
+    expect: [{code: enum, expected: [placed, approved, delivered], message: 'expected one of placed, approved, delivered, got "shipped"'}]
+  - {name: in the enum, parameter: {method: get, path: "/orders/{orderId}", name: status, in: query}, value: approved, expect: []}
+  - name: pattern and length
+    parameter: {method: get, path: "/orders/{orderId}", name: code, in: query}
+    value: ab
+    expect:
+      - {code: minLength, expected: 5, message: "expected at least 5 characters, got 2"}
+      - {code: pattern, expected: "^[A-Z]{3}-[0-9]+$", message: 'expected text matching ^[A-Z]{3}-[0-9]+$, got "ab"'}
+  - name: too long, lengths in code points
+    parameter: {method: get, path: "/orders/{orderId}", name: code, in: query}
+    value: "ABC-12345"
+    expect: [{code: maxLength, message: "expected at most 8 characters, got 9"}]
+  - {name: a fitting code, parameter: {method: get, path: "/orders/{orderId}", name: code, in: query}, value: "ABC-123", expect: []}
+  - name: 3.0 boolean exclusive bounds
+    parameter: {method: get, path: "/orders/{orderId}", name: price, in: query}
+    value: "0"
+    expect: [{code: exclusiveMinimum, expected: 0, message: "expected more than 0, got 0"}]
+  - name: the exclusive maximum and multipleOf
+    parameter: {method: get, path: "/orders/{orderId}", name: price, in: query}
+    value: "100.25"
+    expect:
+      - {code: exclusiveMaximum, message: "expected less than 100, got 100.25"}
+      - {code: multipleOf, expected: 0.5, message: "expected a multiple of 0.5, got 100.25"}
+  - {name: a fitting price with an exponent, parameter: {method: get, path: "/orders/{orderId}", name: price, in: query}, value: "2.5e1", expect: []}
+  - name: not a date (February 30)
+    parameter: {method: get, path: "/orders/{orderId}", name: since, in: query}
+    value: "2026-02-30"
+    expect: [{code: format, expected: date, message: 'expected a date (YYYY-MM-DD), got "2026-02-30"'}]
+  - {name: a leap day, parameter: {method: get, path: "/orders/{orderId}", name: since, in: query}, value: "2028-02-29", expect: []}
+  - name: a date-time without an offset
+    parameter: {method: get, path: "/orders/{orderId}", name: at, in: query}
+    value: "2026-01-01T10:00:00"
+    expect: [{code: format, expected: date-time}]
+  - {name: a date-time with an offset and fraction, parameter: {method: get, path: "/orders/{orderId}", name: at, in: query}, value: "2026-01-01T10:00:00.5+07:00", expect: []}
+  - name: a required header
+    parameter: {method: get, path: "/orders/{orderId}", name: X-Request-Id, in: header}
+    value: ""
+    expect: [{code: required}]
+  - name: not a UUID
+    parameter: {method: get, path: "/orders/{orderId}", name: X-Request-Id, in: header}
+    value: 1234
+    expect: [{code: format, expected: uuid, message: 'expected a UUID, got "1234"'}]
+  - {name: a UUID, parameter: {method: get, path: "/orders/{orderId}", name: X-Request-Id, in: header}, value: 00000000-0000-4000-8000-000000000000, expect: []}
+  - name: not an email address
+    parameter: {method: get, path: "/orders/{orderId}", name: contact, in: query}
+    value: user.example.com
+    expect: [{code: format, expected: email, message: 'expected an email address, got "user.example.com"'}]
+  - name: outside int64
+    parameter: {method: get, path: "/orders/{orderId}", name: big, in: query}
+    value: "9223372036854775808"
+    expect: [{code: format, expected: int64}]
+  - {name: the largest int64, parameter: {method: get, path: "/orders/{orderId}", name: big, in: query}, value: "9223372036854775807", expect: []}
+  - name: booleans are only true and false
+    parameter: {method: get, path: "/orders/{orderId}", name: flag, in: query}
+    value: "yes"
+    expect: [{code: type, expected: boolean, message: 'expected true or false, got "yes"'}]
+  - name: a cookie schema through $ref and allOf
+    parameter: {method: get, path: "/orders/{orderId}", name: session, in: cookie}
+    value: abc
+    expect: [{code: minLength, message: "expected at least 4 characters, got 3"}]
+  - {name: a fitting list, parameter: {method: get, path: "/orders/{orderId}", name: ids, in: query}, value: "1,2,3", expect: []}
+  - name: a list checked as a whole and item by item
+    parameter: {method: get, path: "/orders/{orderId}", name: ids, in: query}
+    value: "1,x,1,0"
+    expect:
+      - {code: maxItems, expected: 3, message: "expected at most 3 items, got 4"}
+      - {code: uniqueItems, actual: "1", message: 'expected unique items, got "1" more than once'}
+      - {code: type, item: 1, actual: x, message: 'item 2: expected an integer, got "x"'}
+      - {code: minimum, item: 3, actual: "0", message: "item 4: expected at least 1, got 0"}
+  - name: pipe-delimited items
+    parameter: {method: get, path: "/orders/{orderId}", name: tags, in: query}
+    value: "a|d"
+    expect: [{code: enum, item: 1, message: 'item 2: expected one of a, b, c, got "d"'}]
+  - name: a comma is not the delimiter of a pipe-delimited list
+    parameter: {method: get, path: "/orders/{orderId}", name: tags, in: query}
+    value: "a,b"
+    expect: [{code: enum, item: 0, actual: "a,b"}]
+  - {name: space-delimited items, parameter: {method: get, path: "/orders/{orderId}", name: words, in: query}, value: "one two", expect: []}
+  - {name: oneOf with a fitting integer, parameter: {method: get, path: "/orders/{orderId}", name: either, in: query}, value: "7", expect: []}
+  - {name: oneOf with a fitting string, parameter: {method: get, path: "/orders/{orderId}", name: either, in: query}, value: all, expect: []}
+  - name: oneOf with no fitting branch reports the first branch
+    parameter: {method: get, path: "/orders/{orderId}", name: either, in: query}
+    value: some
+    expect: [{code: type, expected: integer}]
+  - {name: objects are not checked, parameter: {method: get, path: "/orders/{orderId}", name: filter, in: query}, value: "a=1", expect: []}
+suggestions:
+  - parameter: {method: get, path: "/orders/{orderId}", name: status, in: query}
+    expect: {enumValues: [placed, approved, delivered], defaultValue: placed, examples: []}
+  - parameter: {method: get, path: "/orders/{orderId}", name: tags, in: query}
+    expect: {enumValues: [a, b, c], defaultValue: null, examples: []}
+  - parameter: {method: get, path: "/orders/{orderId}", name: orderId, in: path}
+    expect: {enumValues: [], defaultValue: null, examples: []}

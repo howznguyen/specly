@@ -1,0 +1,20 @@
+description: |
+  The issuer's discovery document is missing (404): discoveryFailed with that response; nothing else is sent. A
+  document without the endpoint needed is discoveryFailed too. An explicit tokenUrl wins over the issuer, so a
+  client credentials flow with both needs no discovery.
+now: 1000
+flow:
+  type: oauth2
+  grantType: authorization_code
+  issuer: https://id.test
+  clientId: specly-cli
+browser: []
+routes:
+  "GET /.well-known/openid-configuration":
+    - {status: 404}
+    - {status: 200, json: {issuer: "https://id.test", token_endpoint: "https://id.test/token"}}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {error: discoveryFailed, errorStatus: 404}
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {error: discoveryFailed}

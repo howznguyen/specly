@@ -1,0 +1,23 @@
+description: |
+  Running as identity admin: username comes from the identity, its secret password from the key
+  @identity.admin.password, and clientSecret (not defined on the identity) falls through to the environment.
+collection: read/identities-and-login/collection
+request: whoami
+environment: dev
+identity: admin
+secretKeyCollection: 7d1c0b52-3f43-4d1e-9a51-0c1f3a6e2b10
+secrets:
+  "@identity.admin.password": admin-pass
+  "@identity.member.password": member-pass
+  password: env-level-password-not-used
+  clientSecret: env-secret
+dynamic:
+  now: 0
+  uuids: []
+expect:
+  method: GET
+  url: "http://localhost:18090/api/me"
+  headers:
+    - {name: X-User, value: admin@specly.dev}
+    - {name: X-Password, value: admin-pass}
+    - {name: X-Client-Secret, value: env-secret}

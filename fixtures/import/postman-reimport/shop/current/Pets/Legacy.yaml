@@ -1,0 +1,2 @@
+method: GET
+url: "{{baseUrl}}/legacy?v=2"

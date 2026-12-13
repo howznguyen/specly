@@ -1,0 +1,12 @@
+method: GET
+url: "{{baseUrl}}/pets/{{petId}}"
+scripts:
+  - listen: test
+    enabled: false
+    exec:
+      - pm.environment.set("name", pm.response.json().name);
+  - listen: prerequest
+    enabled: false
+    exec:
+      - pm.environment.set("id", pm.response.json().id);
+      - console.log('before');

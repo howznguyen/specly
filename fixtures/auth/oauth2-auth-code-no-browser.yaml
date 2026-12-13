@@ -1,0 +1,17 @@
+description: |
+  Without openURL (CLI, CI) an authorization code sign-in fails with browserUnavailable before anything is sent or
+  listened on. A token already cached is still used.
+now: 1000
+flow:
+  type: oauth2
+  grantType: authorization_code
+  authorizationUrl: https://id.test/authorize
+  tokenUrl: https://id.test/token
+  clientId: specly-cli
+routes:
+  "GET /api/items":
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {error: browserUnavailable}
+expectRequests: []

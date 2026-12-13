@@ -1,0 +1,67 @@
+name: OpenAPI 3.0 array of files (repeatable file part) and array of strings (repeatable text part)
+spec:
+  openapi: 3.0.3
+  info: {title: Gallery, version: "1"}
+  paths:
+    /gallery:
+      post:
+        requestBody:
+          required: true
+          content:
+            multipart/form-data:
+              schema:
+                type: object
+                required: [files]
+                properties:
+                  title: {type: string}
+                  files:
+                    type: array
+                    items: {type: string, format: binary}
+                  tags:
+                    type: array
+                    items: {type: string, example: cat}
+              encoding:
+                files: {contentType: "image/*"}
+        responses: {"201": {description: created}}
+operations:
+  - method: post
+    path: /gallery
+    templates:
+      - mediaType: multipart/form-data
+        kind: multipart
+        required: true
+        parts:
+          - {name: title, kind: text, repeatable: false, value: string}
+          - {name: files, kind: file, required: true, repeatable: true, allowedContentTypes: ["image/*"], contentType: null}
+          - {name: tags, kind: text, required: false, repeatable: true, value: cat}
+    body:
+      type: multipart
+      parts:
+        - {name: title, value: string, enabled: false}
+        - {name: files, file: "", contentType: null, enabled: true}
+        - {name: tags, value: cat, enabled: false}
+    checks:
+      - name: two pictures fit
+        body:
+          type: multipart
+          parts:
+            - {name: files, file: files/pixel.png}
+            - {name: files, file: files/photo.jpg}
+            - {name: tags, value: cat}
+            - {name: tags, value: dog}
+        expect: []
+      - name: each file is checked
+        body:
+          type: multipart
+          parts:
+            - {name: files, file: files/pixel.png}
+            - {name: files, file: files/note.txt}
+            - {name: files, value: oops}
+        expect:
+          - {code: contentTypeNotAllowed, part: files, expected: ["image/*"], actual: text/plain,
+             message: "`note.txt` is text/plain, the spec accepts image/*"}
+          - {code: textInFilePart, part: files, message: "part `files` expects a file, got text"}
+      - name: no files at all
+        body: {type: multipart, parts: [{name: title, value: holiday}]}
+        expect:
+          - {code: missingPart, part: files, message: "missing required part `files`"}

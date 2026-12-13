@@ -1,0 +1,193 @@
+collectionID: c1
+cases:
+  - name: "run: plain and secret values stay in memory; nothing reaches the secret store"
+    environment: {name: dev, variables: []}
+    values:
+      - {name: petId, value: "12", scope: run, secret: false}
+      - {name: token, value: t-1, scope: run, secret: true}
+    expect:
+      stored:
+        - {name: petId, kind: stored, scope: run, secret: false, environmentChanged: false}
+        - {name: token, kind: stored, scope: run, secret: true, environmentChanged: false}
+      run:
+        petId: {value: "12", secret: false}
+        token: {value: t-1, secret: true}
+      secretNames: [token]
+      environment: {name: dev, variables: []}
+      secrets: []
+
+  - name: "environment, plain: stored as literal; a new variable is added, an existing one updated, the same literal value changes nothing"
+    environment:
+      name: dev
+      variables:
+        - {name: petId, value: "1", secret: false}
+        - {name: region, value: eu, secret: false, literal: true}
+    values:
+      - {name: petId, value: "12", scope: environment, secret: false}
+      - {name: region, value: eu, scope: environment, secret: false}
+      - {name: next, value: /pets/12, scope: environment, secret: false}
+    expect:
+      stored:
+        - {name: petId, kind: stored, scope: environment, secret: false, environmentChanged: true}
+        - {name: region, kind: stored, scope: environment, secret: false, environmentChanged: false}
+        - {name: next, kind: stored, scope: environment, secret: false, environmentChanged: true}
+      environment:
+        name: dev
+        variables:
+          - {name: petId, value: "12", secret: false, literal: true}
+          - {name: region, value: eu, secret: false, literal: true}
+          - {name: next, value: /pets/12, secret: false, literal: true}
+      secrets: []
+
+  - name: "environment, secret: the value goes to the secret store and the file keeps only secret: true"
+    environment:
+      name: dev
+      variables:
+        - {name: token, value: old-plain-token, secret: false}
+    values:
+      - {name: token, value: t-2, scope: environment, secret: true}
+      - {name: apiKey, value: k-1, scope: environment, secret: true}
+    expect:
+      stored:
+        - {name: token, kind: stored, scope: environment, secret: true, environmentChanged: true}
+        - {name: apiKey, kind: stored, scope: environment, secret: true, environmentChanged: true}
+      environment:
+        name: dev
+        variables:
+          - {name: token, secret: true}
+          - {name: apiKey, secret: true}
+      secrets:
+        - {key: {collection: c1, environment: dev, name: apiKey}, value: k-1}
+        - {key: {collection: c1, environment: dev, name: token}, value: t-2}
+
+  - name: "A plain capture into a variable that is already secret stays secret"
+    environment:
+      name: dev
+      variables:
+        - {name: token, secret: true}
+    secretStore:
+      - {key: {collection: c1, environment: dev, name: token}, value: t-old}
+    values:
+      - {name: token, value: t-new, scope: environment, secret: false}
+    expect:
+      stored:
+        - {name: token, kind: stored, scope: environment, secret: true, environmentChanged: false}
+      environment:
+        name: dev
+        variables:
+          - {name: token, secret: true}
+      secrets:
+        - {key: {collection: c1, environment: dev, name: token}, value: t-new}
+
+  - name: "identity: plain values go to the identity, secrets under @identity.<identity>.<name>"
+    environment:
+      name: dev
+      variables:
+        - {name: owner, value: env-owner, secret: false}
+      identities:
+        - name: alice
+          variables:
+            - {name: owner, value: alice, secret: false}
+        - name: bob
+          variables: []
+    identity: alice
+    values:
+      - {name: owner, value: alice-2, scope: identity, secret: false}
+      - {name: session, value: s-1, scope: identity, secret: true}
+    expect:
+      stored:
+        - {name: owner, kind: stored, scope: identity, secret: false, environmentChanged: true}
+        - {name: session, kind: stored, scope: identity, secret: true, environmentChanged: true}
+      environment:
+        name: dev
+        variables:
+          - {name: owner, value: env-owner, secret: false}
+        identities:
+          - name: alice
+            variables:
+              - {name: owner, value: alice-2, secret: false, literal: true}
+              - {name: session, secret: true}
+          - name: bob
+            variables: []
+      secrets:
+        - {key: {collection: c1, environment: dev, name: "@identity.alice.session"}, value: s-1}
+
+  - name: "No active environment or identity: the value falls back to run (a secret stays out of the store)"
+    environment: null
+    values:
+      - {name: petId, value: "12", scope: environment, secret: false}
+      - {name: session, value: s-1, scope: identity, secret: true}
+    expect:
+      stored:
+        - {name: petId, kind: fellBackToRun, scope: run, secret: false, environmentChanged: false}
+        - {name: session, kind: fellBackToRun, scope: run, secret: true, environmentChanged: false}
+      run:
+        petId: {value: "12", secret: false}
+        session: {value: s-1, secret: true}
+      environment: null
+      secrets: []
+
+  - name: "identity scope with an environment but no active identity (or an unknown one) falls back to run"
+    environment: {name: dev, variables: []}
+    identity: carol
+    values:
+      - {name: session, value: s-1, scope: identity, secret: false}
+    expect:
+      stored:
+        - {name: session, kind: fellBackToRun, scope: run, secret: false, environmentChanged: false}
+      run:
+        session: {value: s-1, secret: false}
+      environment: {name: dev, variables: []}
+
+  - name: "Storing in the environment removes a run value of the same name, so the latest capture is used"
+    environment: {name: dev, variables: []}
+    run:
+      petId: {value: "1", secret: false}
+      other: {value: x, secret: false}
+    values:
+      - {name: petId, value: "12", scope: environment, secret: false}
+    expect:
+      stored:
+        - {name: petId, kind: stored, scope: environment, secret: false, environmentChanged: true}
+      run:
+        other: {value: x, secret: false}
+      environment:
+        name: dev
+        variables:
+          - {name: petId, value: "12", secret: false, literal: true}
+
+  - name: "A secret store that cannot be written: reported, nothing changes (no plain copy in the file or in run)"
+    environment:
+      name: dev
+      variables:
+        - {name: token, secret: true}
+    secretStore: readOnly
+    values:
+      - {name: token, value: t-1, scope: environment, secret: true}
+      - {name: petId, value: "12", scope: environment, secret: false}
+    expect:
+      stored:
+        - {name: token, kind: secretStoreFailed, scope: environment, secret: true, environmentChanged: false,
+           message: "Could not store secret 'token': readOnly"}
+        - {name: petId, kind: stored, scope: environment, secret: false, environmentChanged: true}
+      run: {}
+      environment:
+        name: dev
+        variables:
+          - {name: token, secret: true}
+          - {name: petId, value: "12", secret: false, literal: true}
+
+  - name: "A captured value that looks like a template is stored as literal, and an existing plain variable becomes literal"
+    environment:
+      name: dev
+      variables:
+        - {name: echo, value: "{{baseUrl}}/x", secret: false}
+    values:
+      - {name: echo, value: "{{apiKey}}", scope: environment, secret: false}
+    expect:
+      stored:
+        - {name: echo, kind: stored, scope: environment, secret: false, environmentChanged: true}
+      environment:
+        name: dev
+        variables:
+          - {name: echo, value: "{{apiKey}}", secret: false, literal: true}

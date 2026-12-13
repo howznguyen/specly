@@ -1,0 +1,49 @@
+name: Parse errors with their position (DocumentReadError line, column, offset)
+# `kind`: json (JSONNode.parseJSON), yaml (parseYAML) or document (parseDocument). `expect` is a subset match:
+# line and column are 1-based (column in characters), offset is in UTF-8 bytes from 0; `message` when given is exact.
+cases:
+  - name: a missing value on the first line
+    kind: json
+    text: '{"a": }'
+    expect: {line: 1, column: 7, offset: 6, message: "Invalid JSON at line 1, column 7: unexpected character"}
+  - name: a bad value on the second line
+    kind: json
+    text: "{\n  \"a\": tru\n}"
+    expect: {line: 2, column: 8, offset: 9, message: "Invalid JSON at line 2, column 8: unexpected token"}
+  - name: columns count characters (an emoji with a skin tone is one), offsets count bytes
+    kind: json
+    text: "{\n  \"😀👍🏽\": x\n}"
+    expect: {line: 2, column: 9, offset: 20, message: "Invalid JSON at line 2, column 9: unexpected character"}
+  - name: a CRLF line end counts as one line
+    kind: json
+    text: "[1,\r\n 2,\r\n ]"
+    expect: {line: 3, column: 2, offset: 11}
+  - name: unexpected end
+    kind: json
+    text: '{"a": [1, 2'
+    expect: {line: 1, column: 12, offset: 11, message: "Invalid JSON at line 1, column 12: unexpected end"}
+  - name: text after the value
+    kind: json
+    text: '{} x'
+    expect: {line: 1, column: 4, offset: 3, message: "Invalid JSON at line 1, column 4: unexpected text after the JSON value"}
+  - name: a byte order mark counts in the offset but not in the column
+    kind: json
+    bom: true
+    text: "{,}"
+    expect: {line: 1, column: 2, offset: 4}
+  - name: an unterminated string
+    kind: json
+    text: '["abc'
+    expect: {line: 1, column: 6, offset: 5, message: "Invalid JSON at line 1, column 6: unterminated string"}
+  - name: a YAML error has a position too
+    kind: yaml
+    text: "a: [1, 2\nb: 3\n"
+    expect: {line: 2, column: 2, offset: 10}
+  - name: a YAML position after non-ASCII text is in characters
+    kind: yaml
+    text: "k: \"👍🏽\" x\n"
+    expect: {line: 1, column: 8, offset: 14}   # libYAML says column 9 in scalars
+  - name: a document that looks like JSON but is not falls back to YAML and keeps its position
+    kind: document
+    text: "{\"a\": [1, 2}\n"
+    expect: {line: 1, column: 12, offset: 11}

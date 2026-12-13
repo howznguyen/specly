@@ -1,0 +1,19 @@
+description: A connection the server closes after a complete response leaves the pool; the next request opens a new one without error.
+server:
+  routes:
+    - path: /once
+      headers:
+        - {name: Content-Length, value: "4"}
+      body: once
+      closeAfterBody: true
+steps:
+  - request: {method: GET, url: "{{server}}/once"}
+    expect:
+      body: once
+      poolIdle: 0
+  - request: {method: GET, url: "{{server}}/once"}
+    sleepBeforeMs: 50
+    expect:
+      reused: false
+      body: once
+      serverConnections: 2

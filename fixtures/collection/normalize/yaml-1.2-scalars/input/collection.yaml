@@ -1,0 +1,11 @@
+# YAML 1.2 core schema: only true/True/TRUE/false/False/FALSE are booleans, `010` is decimal,
+# and an unquoted ~, null, Null, NULL or empty value is the same as leaving the key out.
+# Text fields keep the scalar exactly as written.
+format: 1
+name: on
+description: ~
+variables:
+  - {name: flag, value: off}
+  - {name: count, value: 010}
+  - {name: big, value: 1e3}
+auth: null

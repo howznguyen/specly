@@ -1,0 +1,5 @@
+method: PUT
+url: "{{baseUrl}}/store/invoices/3"
+body:
+  type: file
+  path: invoices/march.pdf

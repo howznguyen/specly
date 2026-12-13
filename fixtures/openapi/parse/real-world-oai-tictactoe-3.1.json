@@ -1,0 +1,72 @@
+{
+ "name": "Real-world spec parses cleanly: oai-tictactoe-3.1.yaml",
+ "spec": "specs/real-world/oai-tictactoe-3.1.yaml",
+ "expect": {
+  "format": "openapi-3.1",
+  "declaredVersion": "3.1.0",
+  "title": "Tic Tac Toe",
+  "version": "1.0.0",
+  "issues": [],
+  "operations": [
+   {
+    "method": "get",
+    "path": "/board",
+    "operationId": "get-board",
+    "responses": [
+     {
+      "status": "200"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/board/{row}/{column}",
+    "operationId": "get-square",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     }
+    ]
+   },
+   {
+    "method": "put",
+    "path": "/board/{row}/{column}",
+    "operationId": "put-square",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "202"
+     },
+     {
+      "status": "400"
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "name": "errorMessage"
+   },
+   {
+    "name": "coordinate"
+   },
+   {
+    "name": "mark"
+   },
+   {
+    "name": "board"
+   },
+   {
+    "name": "winner"
+   },
+   {
+    "name": "status"
+   }
+  ]
+ }
+}

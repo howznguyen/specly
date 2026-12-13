@@ -1,0 +1,16 @@
+description: |
+  A grant Specly cannot send (here the resource owner password grant; device code is the same) fails with
+  unsupportedGrant; nothing goes on the wire. (authorization_code was the example here until round 7.)
+environment:
+  name: dev
+  variables: [{name: baseUrl, value: "http://api.test"}]
+now: 1000
+flow:
+  type: oauth2
+  grantType: password
+  tokenUrl: "{{baseUrl}}/oauth/token"
+routes: {}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {error: unsupportedGrant}
+expectRequests: []

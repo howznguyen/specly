@@ -1,0 +1,32 @@
+description: RFC 6265 basics. Host-only vs Domain cookies, default path, path matching, Secure only over https, HttpOnly kept.
+steps:
+  - at: 1700000000
+    url: https://app.example.com/api/auth/login
+    setCookie:
+      - "session=s1; Path=/; Secure; HttpOnly"
+      - "theme=dark"
+      - "shared=1; Domain=.example.com; Path=/"
+      - "api=2; Path=/api"
+      - "evil=1; Domain=other.com"
+      - "noequals"
+      - "=novalue"
+    expectJar:
+      - {name: session, value: s1, domain: app.example.com, hostOnly: true, path: /, secure: true, httpOnly: true}
+      - {name: theme, value: dark, domain: app.example.com, hostOnly: true, path: /api/auth, secure: false, httpOnly: false}
+      - {name: shared, value: "1", domain: example.com, hostOnly: false, path: /, secure: false, httpOnly: false}
+      - {name: api, value: "2", domain: app.example.com, hostOnly: true, path: /api, secure: false, httpOnly: false}
+  - at: 1700000001
+    url: https://app.example.com/api/auth/me
+    expectCookie: "theme=dark; api=2; session=s1; shared=1"
+  - at: 1700000001
+    url: https://app.example.com/apiary
+    expectCookie: "session=s1; shared=1"
+  - at: 1700000001
+    url: http://app.example.com/api
+    expectCookie: "api=2; shared=1"
+  - at: 1700000001
+    url: https://www.example.com/
+    expectCookie: "shared=1"
+  - at: 1700000001
+    url: https://example.org/
+    expectNoCookie: true

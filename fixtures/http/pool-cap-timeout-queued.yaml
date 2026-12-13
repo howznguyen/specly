@@ -1,0 +1,23 @@
+description: |
+  The request timeout includes time spent waiting in the queue. Copy 1 waits behind copy 0 (one connection per
+  key) and times out while still queued; it leaves the queue, and copy 0 is not affected.
+options:
+  maxConnectionsPerKey: 1
+server:
+  routes:
+    - path: /slow
+      delayMs: 600
+      headers:
+        - {name: Content-Length, value: "1"}
+      body: s
+steps:
+  - request: {method: GET, url: "{{server}}/slow"}
+    concurrent: 2
+    staggerMs: 50
+    copyTimeoutsMs: [3000, 200]
+    expect:
+      status: 200
+      serverConnections: 1
+      poolWaiting: 0
+    expectByIndex:
+      "1": {error: timeout}

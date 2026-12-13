@@ -1,0 +1,59 @@
+description: A file body is read from disk with its content type guessed from the extension and an exact Content-Length. Upload progress runs from 0 to the length; requests without a body report none.
+server:
+  routes:
+    - path: /avatar
+      headers:
+        - {name: Content-Length, value: "0"}
+    - path: /note
+      headers:
+        - {name: Content-Length, value: "0"}
+steps:
+  - request:
+      method: PUT
+      url: "{{server}}/avatar"
+      body: {type: file, path: pixel.png}
+    expect:
+      sentHead:
+        - "PUT /avatar HTTP/1.1"
+        - "Host: {{authority}}"
+        - "User-Agent: specly-fixtures"
+        - "Accept: */*"
+        - "Accept-Encoding: gzip, deflate"
+        - "Content-Type: image/png"
+        - "Content-Length: 70"
+      sentBodyBase64: iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP438DwHwAGgAJ/EEwb4QAAAABJRU5ErkJggg==
+      sentBodySize: 70
+      serverBodySize: 70
+      uploadProgress: {total: 70, first: 0, last: 70, minEvents: 2}
+      status: 200
+  - request:
+      method: POST
+      url: "{{server}}/note"
+      body: {type: json, content: "{\"a\":1}"}
+    expect:
+      sentBody: "{\"a\":1}"
+      uploadProgress: {total: 7, first: 0, last: 7, minEvents: 2, maxEvents: 2}
+      reused: true
+      status: 200
+  - request:
+      method: GET
+      url: "{{server}}/note"
+    expect:
+      uploadProgress: {none: true}
+      status: 200
+  - request:
+      method: POST
+      url: "{{server}}/note"
+      body: {type: file, path: empty.txt}
+    expect:
+      sentHead:
+        - "POST /note HTTP/1.1"
+        - "Host: {{authority}}"
+        - "User-Agent: specly-fixtures"
+        - "Accept: */*"
+        - "Accept-Encoding: gzip, deflate"
+        - "Content-Type: text/plain"
+        - "Content-Length: 0"
+      sentBody: ""
+      uploadProgress: {none: true}
+      status: 200

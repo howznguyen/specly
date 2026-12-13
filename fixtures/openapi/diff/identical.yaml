@@ -1,0 +1,4 @@
+name: The same spec twice gives an empty diff
+before: specs/acme-3.1.yaml
+after: specs/acme-3.1.yaml
+expect: {added: [], removed: [], changed: []}

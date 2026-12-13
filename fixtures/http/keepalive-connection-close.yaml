@@ -1,0 +1,36 @@
+description: |
+  `Connection: close` ends reuse. The response header is honoured even though this server keeps the socket
+  open, and a request that sends `Connection: close` itself is not kept either.
+server:
+  routes:
+    - path: /bye
+      headers:
+        - {name: Connection, value: close}
+        - {name: Content-Length, value: "2"}
+      body: ok
+    - path: /plain
+      headers:
+        - {name: Content-Length, value: "2"}
+      body: ok
+steps:
+  - request: {method: GET, url: "{{server}}/bye"}
+    expect:
+      reused: false
+      poolIdle: 0
+  - request: {method: GET, url: "{{server}}/plain"}
+    expect:
+      reused: false
+      serverConnections: 2
+      poolIdle: 1
+  - request:
+      method: GET
+      url: "{{server}}/plain"
+      headers:
+        - {name: Connection, value: close}
+    expect:
+      reused: true
+      poolIdle: 0
+  - request: {method: GET, url: "{{server}}/plain"}
+    expect:
+      reused: false
+      serverConnections: 3

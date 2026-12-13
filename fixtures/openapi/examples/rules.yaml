@@ -1,0 +1,85 @@
+# Generation rules one by one (see README "Example bodies").
+spec:
+  openapi: 3.1.0
+  info: {title: Rules, version: "1"}
+  paths:
+    /with-media-example:
+      post:
+        requestBody:
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Named"}
+              example: {"name": "from media example"}
+        responses: {"204": {description: ok}}
+    /with-media-examples:
+      post:
+        requestBody:
+          content:
+            text/plain:
+              schema: {type: string}
+            application/json:
+              schema: {$ref: "#/components/schemas/Named"}
+              examples:
+                first: {value: {"name": "first named example"}}
+                second: {value: {"name": "second"}}
+        responses: {"204": {description: ok}}
+  components:
+    schemas:
+      Named: {type: object, properties: {name: {type: string}}}
+      WithExample: {type: object, properties: {a: {type: string}}, example: {"a": "given"}}
+      WithExamples: {type: integer, examples: [7, 8]}
+      Const: {const: "fixed"}
+      Merged:
+        allOf:
+          - $ref: "#/components/schemas/Named"
+          - {type: object, properties: {age: {type: integer, minimum: 18}}}
+      Either:
+        oneOf: [{type: "null"}, {type: string, format: date}, {type: integer}]
+      Tree:
+        type: object
+        properties:
+          label: {type: string, maxLength: 3}
+          children: {type: array, items: {$ref: "#/components/schemas/Tree"}}
+          parent: {$ref: "#/components/schemas/Tree"}
+      Numbers:
+        type: object
+        properties:
+          negative: {type: integer, maximum: -5}
+          ratio: {type: number, minimum: 1.5}
+          flag: {type: boolean}
+          maybe: {type: ["null", integer]}
+          anything: {}
+          pair: {type: array, minItems: 2, items: {type: string, format: ipv4}}
+          map: {type: object, additionalProperties: {type: string}}
+cases:
+  - name: media type example wins over the schema
+    operation: {method: post, path: /with-media-example}
+    expect: {"name": "from media example"}
+  - name: first named media example, JSON media type preferred
+    operation: {method: post, path: /with-media-examples}
+    expect: {"name": "first named example"}
+  - name: a chosen media type
+    operation: {method: post, path: /with-media-examples}
+    mediaType: text/plain
+    expect: "string"
+  - name: schema example
+    schema: "#/components/schemas/WithExample"
+    expect: {"a": "given"}
+  - name: first of 3.1 examples
+    schema: "#/components/schemas/WithExamples"
+    expect: 7
+  - name: const
+    schema: "#/components/schemas/Const"
+    expect: "fixed"
+  - name: allOf merges objects
+    schema: "#/components/schemas/Merged"
+    expect: {"name": "string", "age": 18}
+  - name: oneOf takes the first branch that is not null
+    schema: "#/components/schemas/Either"
+    expect: "2026-01-01"
+  - name: a $ref loop stops (array gives [], object property left out)
+    schema: "#/components/schemas/Tree"
+    expect: {"label": "str", "children": []}
+  - name: numbers, booleans, nullable types, empty schemas, arrays and maps
+    schema: "#/components/schemas/Numbers"
+    expect: {"negative": -5, "ratio": 1.5, "flag": true, "maybe": 0, "anything": null, "pair": ["192.0.2.1", "192.0.2.1"], "map": {}}

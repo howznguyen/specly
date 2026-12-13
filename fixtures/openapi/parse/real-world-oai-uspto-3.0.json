@@ -1,0 +1,54 @@
+{
+ "name": "Real-world spec parses cleanly: oai-uspto-3.0.yaml",
+ "spec": "specs/real-world/oai-uspto-3.0.yaml",
+ "expect": {
+  "format": "openapi-3.0",
+  "declaredVersion": "3.0.1",
+  "title": "USPTO Data Set API",
+  "version": "1.0.0",
+  "issues": [],
+  "operations": [
+   {
+    "method": "get",
+    "path": "/",
+    "operationId": "list-data-sets",
+    "responses": [
+     {
+      "status": "200"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/{dataset}/{version}/fields",
+    "operationId": "list-searchable-fields",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "404"
+     }
+    ]
+   },
+   {
+    "method": "post",
+    "path": "/{dataset}/{version}/records",
+    "operationId": "perform-search",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "404"
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "name": "dataSetList"
+   }
+  ]
+ }
+}

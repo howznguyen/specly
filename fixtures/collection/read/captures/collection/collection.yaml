@@ -1,0 +1,14 @@
+format: 1
+id: "3b0d6c1e-8f0a-4d2b-9c6e-1a2b3c4d5e6f"
+name: Pet store
+variables:
+  - name: baseUrl
+    value: http://localhost:18090
+  - name: petId
+    value: collection-pet
+  - name: owner
+    value: collection-owner
+  - name: region
+    value: collection-region
+  - name: tier
+    value: collection-tier

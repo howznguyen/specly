@@ -1,0 +1,188 @@
+source: postmanCollection
+counts:
+  folders: 1
+  requests: 3
+  environments: 0
+  variables: 0
+  secrets: 0
+  mapped: 5
+  changed: 7
+  dropped: 0
+  convertedLines: 8
+  coveredTests: 2
+  keptScripts: 6
+items:
+- outcome: mapped
+  path: ''
+  location: /info
+  what: collection
+- outcome: changed
+  path: ''
+  location: /event/0
+  what: script test
+  why: 1 status test is covered by the spec check; 4 lines kept as a disabled script;
+    scripts are not run in this build; only request test scripts convert to captures
+- outcome: mapped
+  path: Auth
+  location: /item/0
+  what: folder
+- outcome: changed
+  path: Auth
+  location: /item/0/event/0
+  what: script prerequest
+  why: 1 line kept as a disabled script; scripts are not run in this build
+- outcome: changed
+  path: Auth
+  location: /item/0/event/1
+  what: script test
+  why: 1 line kept as a disabled script; scripts are not run in this build; only request test scripts convert to captures
+- outcome: mapped
+  path: Auth/Login
+  location: /item/0/item/0
+  what: request
+- outcome: changed
+  path: Auth/Login
+  location: /item/0/item/0/event/0
+  what: script test
+  why: 3 lines became captures (saved on 2xx responses only; Postman ran the script
+    on any status); 1 status test is covered by the spec check; 3 lines kept as a
+    disabled script; scripts are not run in this build
+- outcome: mapped
+  path: Create pet
+  location: /item/1
+  what: request
+- outcome: changed
+  path: Create pet
+  location: /item/1/event/0
+  what: script test
+  why: 4 lines became captures (saved on 2xx responses only; Postman ran the script
+    on any status); the response alias line is no longer needed; nothing else was
+    left
+- outcome: mapped
+  path: Get pet
+  location: /item/2
+  what: request
+- outcome: changed
+  path: Get pet
+  location: /item/2/event/0
+  what: script test
+  why: disabled in Postman; 1 line kept as a disabled script
+- outcome: changed
+  path: Get pet
+  location: /item/2/event/1
+  what: script prerequest
+  why: 2 lines kept as a disabled script; scripts are not run in this build
+secretKeys: []
+secretCandidates:
+- path: Auth/Login
+  location: /item/0/item/0/event/0
+  what: capture token
+- path: Auth/Login
+  location: /item/0/item/0/event/0
+  what: capture session
+scripts:
+- path: ''
+  location: /event/0
+  listen: test
+  converted: []
+  covered:
+  - line: 1
+    text: "pm.test(\"Status code is 200\", function () {\n    pm.response.to.have.status(200);\n});"
+    status: 200
+  kept:
+  - pm.test("Status code is 200", function () {
+  - '    pm.response.to.have.status(200);'
+  - '});'
+  - pm.environment.set("last", pm.response.code);
+- path: Auth
+  location: /item/0/event/0
+  listen: prerequest
+  converted: []
+  covered: []
+  kept:
+  - pm.variables.set('nonce', Math.random());
+- path: Auth
+  location: /item/0/event/1
+  listen: test
+  converted: []
+  covered: []
+  kept:
+  - pm.environment.set("folderStatus", pm.response.code);
+- path: Auth/Login
+  location: /item/0/item/0/event/0
+  listen: test
+  converted:
+  - line: 2
+    text: pm.environment.set("token", json.access_token);
+    capture:
+      name: token
+      body: $.access_token
+      scope: environment
+  - line: 3
+    text: pm.collectionVariables.set("userId", json.user.id);
+    capture:
+      name: userId
+      body: $.user.id
+    note: pm.collectionVariables becomes a run value; in Postman an environment value
+      of the same name would win, in Specly the run value wins
+  - line: 4
+    text: pm.environment.set("session", pm.cookies.get("sid"));
+    capture:
+      name: session
+      cookie: sid
+      scope: environment
+  covered:
+  - line: 6
+    text: pm.test("ok", () => pm.response.to.have.status(200));
+    status: 200
+  kept:
+  - const json = pm.response.json();
+  - console.log(json.user.name);
+  - pm.test("ok", () => pm.response.to.have.status(200));
+- path: Create pet
+  location: /item/1/event/0
+  listen: test
+  converted:
+  - line: 1
+    text: var data = pm.response.json();
+  - line: 2
+    text: pm.globals.set("petId", data.id);
+    capture:
+      name: petId
+      body: $.id
+      scope: environment
+    note: pm.globals becomes the active environment (globals are imported as an environment)
+  - line: 3
+    text: pm.variables.set("location", pm.response.headers.get("Location"));
+    capture:
+      name: location
+      header: Location
+  - line: 4
+    text: pm.environment.set("created", pm.response.code);
+    capture:
+      name: created
+      status: true
+      scope: environment
+  - line: 5
+    text: pm.environment.set("firstTag", data.tags[0]["name"]);
+    capture:
+      name: firstTag
+      body: $.tags[0]['name']
+      scope: environment
+  covered: []
+  kept: []
+- path: Get pet
+  location: /item/2/event/0
+  listen: test
+  converted: []
+  covered: []
+  kept:
+  - pm.environment.set("name", pm.response.json().name);
+- path: Get pet
+  location: /item/2/event/1
+  listen: prerequest
+  converted: []
+  covered: []
+  kept:
+  - pm.environment.set("id", pm.response.json().id);
+  - console.log('before');

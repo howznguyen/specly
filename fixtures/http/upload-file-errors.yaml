@@ -1,0 +1,36 @@
+description: A missing file or a folder fails with a typed error naming the path before anything is sent (no connection is opened, no progress is reported).
+server:
+  routes:
+    - path: /upload
+      headers:
+        - {name: Content-Length, value: "0"}
+steps:
+  - request:
+      method: POST
+      url: "{{server}}/upload"
+      body:
+        type: multipart
+        parts:
+          - {name: note, value: hi, enabled: true}
+          - {name: doc, file: reports/missing.pdf, enabled: true}
+    expect:
+      error: bodyFileMissing
+      errorPath: reports/missing.pdf
+      uploadProgress: {none: true}
+      serverConnections: 0
+  - request:
+      method: PUT
+      url: "{{server}}/upload"
+      body: {type: file, path: folder.d}
+    expect:
+      error: bodyFileIsDirectory
+      errorPath: folder.d
+      serverConnections: 0
+  - request:
+      method: PUT
+      url: "{{server}}/upload"
+      body: {type: file, path: ""}
+    expect:
+      error: bodyFileMissing
+      errorPath: ""
+      serverConnections: 0

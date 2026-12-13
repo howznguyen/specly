@@ -1,0 +1,39 @@
+name: OpenAPI 3.1 numeric exclusive bounds, type lists and examples
+spec:
+  openapi: 3.1.0
+  info: {title: Checks, version: "1"}
+  paths:
+    /items:
+      get:
+        parameters:
+          - {name: limit, in: query, schema: {type: integer, exclusiveMinimum: 0, exclusiveMaximum: 101, default: 20, examples: [10, 50]}}
+          - name: q
+            in: query
+            example: shoes
+            examples:
+              short: {value: hat}
+              ref: {$ref: "#/components/examples/Long"}
+            schema: {type: [string, "null"], maxLength: 10, example: boots}
+          - {name: page, in: query, schema: {type: [integer, string]}}
+        responses: {"200": {description: ok}}
+  components:
+    examples:
+      Long: {value: running shoes}
+cases:
+  - name: the numeric exclusive minimum
+    parameter: {method: get, path: /items, name: limit, in: query}
+    value: "0"
+    expect: [{code: exclusiveMinimum, expected: 0, message: "expected more than 0, got 0"}]
+  - name: the numeric exclusive maximum
+    parameter: {method: get, path: /items, name: limit, in: query}
+    value: "101"
+    expect: [{code: exclusiveMaximum, expected: 101, message: "expected less than 101, got 101"}]
+  - {name: within the bounds, parameter: {method: get, path: /items, name: limit, in: query}, value: "100", expect: []}
+  - {name: a type list with null still checks the string, parameter: {method: get, path: /items, name: q, in: query}, value: "a very long text", expect: [{code: maxLength}]}
+  - {name: "a type list reads the value as the first type that fits", parameter: {method: get, path: /items, name: page, in: query}, value: next, expect: []}
+suggestions:
+  - parameter: {method: get, path: /items, name: limit, in: query}
+    expect: {enumValues: [], defaultValue: "20", examples: ["10", "50"]}
+  - name: parameter example, then examples (through $ref), then the schema's example
+    parameter: {method: get, path: /items, name: q, in: query}
+    expect: {enumValues: [], defaultValue: null, examples: [shoes, hat, running shoes, boots]}

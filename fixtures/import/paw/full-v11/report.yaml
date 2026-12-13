@@ -1,0 +1,186 @@
+source: paw
+counts:
+  folders: 2
+  requests: 7
+  environments: 2
+  variables: 6
+  secrets: 0
+  mapped: 20
+  changed: 10
+  dropped: 5
+items:
+- outcome: mapped
+  path: ''
+  location: /document
+  what: collection
+- outcome: mapped
+  path: Pets
+  location: /items/0
+  what: folder
+- outcome: changed
+  path: Pets
+  location: /items/0/baseUrl
+  what: variable baseUrl
+  why: Paw group baseUrl was imported as folder variable 'baseUrl'
+- outcome: mapped
+  path: Pets/Get pet
+  location: /items/0/children/0
+  what: request
+- outcome: mapped
+  path: Pets/Get pet
+  location: /items/0/children/0/variables/0
+  what: variable petId
+- outcome: mapped
+  path: Pets/Create pet
+  location: /items/0/children/1
+  what: request
+- outcome: mapped
+  path: Pets/Create pet
+  location: /items/0/children/1/headers/0
+  what: auth basic
+- outcome: mapped
+  path: Pets/Upload photo
+  location: /items/0/children/2
+  what: request
+- outcome: mapped
+  path: Pets/Upload photo
+  location: /items/0/children/2/headers/0
+  what: auth bearer
+- outcome: changed
+  path: Pets/Upload photo
+  location: /items/0/children/2/body/keyValues/1
+  what: body part file
+  why: the file path comes from the machine that exported it; check it exists, or copy the file into files/
+- outcome: changed
+  path: Pets/Upload photo
+  location: /items/0/children/2/body/keyValues/2
+  what: body part bookmark
+  why: Paw stores a macOS file bookmark without a plain path; imported as an empty file slot
+- outcome: mapped
+  path: Store - Orders
+  location: /items/1
+  what: folder
+- outcome: changed
+  path: Store - Orders
+  location: /items/1/name
+  what: name
+  why: '''Store / Orders'' became ''Store - Orders'' (names are file names and unique in a folder)'
+- outcome: mapped
+  path: Store - Orders/Place order
+  location: /items/1/children/0
+  what: request
+- outcome: dropped
+  path: Store - Orders/Place order
+  location: /items/1/children/0/headers/0
+  what: auth access token
+  why: Paw's cached access token is not imported; Specly fetches its own
+- outcome: mapped
+  path: Store - Orders/Place order
+  location: /items/1/children/0/headers/0
+  what: auth oauth2
+- outcome: mapped
+  path: Store - Orders/Search
+  location: /items/1/children/1
+  what: request
+- outcome: mapped
+  path: Store - Orders/Search
+  location: /items/1/children/1/headers/0
+  what: auth bearer
+- outcome: changed
+  path: Store - Orders/Search
+  location: /items/1/children/1/body
+  what: body
+  why: the GraphQL body became a JSON body with 'query' and 'variables'
+- outcome: mapped
+  path: Store - Orders/Upload invoice
+  location: /items/1/children/2
+  what: request
+- outcome: dropped
+  path: Store - Orders/Upload invoice
+  location: /items/1/children/2/headers/0
+  what: auth
+  why: Paw auth 'OAuth1DynamicValue' is not supported; the request sends no auth
+- outcome: changed
+  path: Store - Orders/Upload invoice
+  location: /items/1/children/2/headers/3
+  what: header X-JWT
+  why: Paw dynamic value 'com.example.JWTDynamicValue' is not supported; kept as '{{dyn:JWTDynamicValue}}' until replaced
+- outcome: changed
+  path: Store - Orders/Upload invoice
+  location: /items/1/children/2/body
+  what: body
+  why: the file path comes from the machine that exported it; check it exists, or copy the file into files/
+- outcome: dropped
+  path: Store - Orders/Upload invoice
+  location: /items/1/children/2/test
+  what: test
+  why: Paw request tests are not imported
+- outcome: mapped
+  path: Request
+  location: /items/2
+  what: request
+- outcome: changed
+  path: Request
+  location: /items/2/name
+  what: name
+  why: no name in Paw; named 'Request'
+- outcome: mapped
+  path: environment Local Dev
+  location: /environments/0
+  what: environment
+- outcome: changed
+  path: environment Local Dev
+  location: /environments/0/name
+  what: name
+  why: '''Local: Dev'' became ''Local Dev'' (environment names are file names)'
+- outcome: mapped
+  path: environment Local Dev
+  location: /environments/0/variables/0
+  what: variable baseUrl
+- outcome: mapped
+  path: environment Local Dev
+  location: /environments/0/variables/1
+  what: variable apiSecret
+- outcome: changed
+  path: environment Local Dev
+  location: /environments/0/variables/2
+  what: variable dbPassword
+  why: Paw Keychain variable has no value in the .paw file; set the secret before sending
+- outcome: dropped
+  path: environment Local Dev
+  location: /environments/0/variables/3
+  what: variable @reserved
+  why: names starting with '@' are reserved
+- outcome: dropped
+  path: environment Local Dev
+  location: /environments/0/variables/4
+  what: variable baseUrl
+  why: a variable with this name comes earlier
+- outcome: mapped
+  path: environment Production
+  location: /environments/1
+  what: environment
+- outcome: mapped
+  path: environment Production
+  location: /environments/1/variables/0
+  what: variable baseUrl
+secretKeys:
+- collection: aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee
+  environment: Local Dev
+  name: dbPassword
+secretCandidates:
+- path: Pets/Get pet
+  location: /items/0/children/0
+  what: header X-API-Key
+- path: Pets/Create pet
+  location: /items/0/children/1
+  what: auth password
+- path: Pets/Upload photo
+  location: /items/0/children/2
+  what: auth token
+- path: Store - Orders/Place order
+  location: /items/1/children/0
+  what: auth client secret
+- path: environment Local Dev
+  location: /environments/0/variables/1
+  what: variable apiSecret

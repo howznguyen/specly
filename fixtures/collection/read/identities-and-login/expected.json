@@ -1,0 +1,280 @@
+{
+  "auth" : {
+    "apply" : {
+      "in" : "header",
+      "name" : "Authorization",
+      "value" : "Bearer {{accessToken}}"
+    },
+    "extract" : {
+      "accessToken" : "$.accessToken",
+      "expiresIn" : "$.expiresIn",
+      "refreshToken" : "$.refreshToken"
+    },
+    "refresh" : {
+      "body" : {
+        "content" : "{\"refreshToken\":\"{{refreshToken}}\"}",
+        "type" : "json"
+      },
+      "headers" : [
+
+      ],
+      "method" : "POST",
+      "url" : "{{baseUrl}}/auth/refresh"
+    },
+    "request" : {
+      "body" : {
+        "content" : "{\"username\":\"{{username}}\",\"password\":\"{{password}}\"}",
+        "type" : "json"
+      },
+      "headers" : [
+        {
+          "enabled" : true,
+          "name" : "Origin",
+          "value" : "{{baseUrl}}"
+        }
+      ],
+      "method" : "POST",
+      "url" : "{{baseUrl}}/auth/login"
+    },
+    "type" : "login"
+  },
+  "environments" : [
+    {
+      "defaultIdentity" : "admin",
+      "description" : "Local dev auth server",
+      "identities" : [
+        {
+          "description" : "Full access",
+          "name" : "admin",
+          "variables" : [
+            {
+              "name" : "username",
+              "secret" : false,
+              "value" : "admin@specly.dev"
+            },
+            {
+              "name" : "password",
+              "secret" : true
+            }
+          ]
+        },
+        {
+          "name" : "member",
+          "variables" : [
+            {
+              "name" : "username",
+              "secret" : false,
+              "value" : "member@specly.dev"
+            },
+            {
+              "name" : "password",
+              "secret" : true
+            }
+          ]
+        }
+      ],
+      "name" : "dev",
+      "variables" : [
+        {
+          "name" : "baseUrl",
+          "secret" : false,
+          "value" : "http://localhost:18090"
+        },
+        {
+          "name" : "clientSecret",
+          "secret" : true
+        }
+      ]
+    }
+  ],
+  "format" : 1,
+  "id" : "7d1c0b52-3f43-4d1e-9a51-0c1f3a6e2b10",
+  "items" : [
+    {
+      "folder" : {
+        "auth" : {
+          "apply" : {
+            "in" : "header",
+            "name" : "X-Access-Token",
+            "value" : "{{accessToken}}"
+          },
+          "clientAuthentication" : "body",
+          "clientId" : "specly-cli",
+          "clientSecret" : "{{clientSecret}}",
+          "grantType" : "client_credentials",
+          "scope" : "items:read",
+          "tokenUrl" : "{{baseUrl}}/oauth/token",
+          "type" : "oauth2"
+        },
+        "items" : [
+          {
+            "request" : {
+              "auth" : {
+                "type" : "inherit"
+              },
+              "body" : {
+                "type" : "none"
+              },
+              "headers" : [
+
+              ],
+              "method" : "GET",
+              "name" : "list-items",
+              "query" : [
+
+              ],
+              "url" : "{{baseUrl}}/api/items",
+              "variables" : [
+
+              ]
+            },
+            "type" : "request"
+          }
+        ],
+        "name" : "admin",
+        "order" : [
+
+        ],
+        "variables" : [
+
+        ]
+      },
+      "type" : "folder"
+    },
+    {
+      "request" : {
+        "auth" : {
+          "apply" : {
+            "in" : "query",
+            "name" : "access_token",
+            "value" : "{{accessToken}}"
+          },
+          "extract" : {
+            "accessToken" : "$.data['access-token']",
+            "expiresIn" : "header:X-Expires-In"
+          },
+          "request" : {
+            "body" : {
+              "type" : "none"
+            },
+            "headers" : [
+
+            ],
+            "method" : "PUT",
+            "url" : "{{baseUrl}}/auth/login"
+          },
+          "type" : "login"
+        },
+        "body" : {
+          "type" : "none"
+        },
+        "headers" : [
+
+        ],
+        "method" : "GET",
+        "name" : "query-token",
+        "query" : [
+
+        ],
+        "url" : "{{baseUrl}}/api/items",
+        "variables" : [
+
+        ]
+      },
+      "type" : "request"
+    },
+    {
+      "request" : {
+        "auth" : {
+          "apply" : {
+            "in" : "none",
+            "name" : "",
+            "value" : ""
+          },
+          "extract" : {
+
+          },
+          "request" : {
+            "body" : {
+              "content" : "{\"email\":\"{{username}}\",\"password\":\"{{password}}\"}",
+              "type" : "json"
+            },
+            "headers" : [
+              {
+                "enabled" : true,
+                "name" : "Origin",
+                "value" : "{{baseUrl}}"
+              }
+            ],
+            "method" : "POST",
+            "url" : "{{baseUrl}}/api/auth/sign-in/email"
+          },
+          "type" : "login"
+        },
+        "body" : {
+          "type" : "none"
+        },
+        "headers" : [
+
+        ],
+        "method" : "GET",
+        "name" : "session",
+        "query" : [
+
+        ],
+        "url" : "{{baseUrl}}/api/me",
+        "variables" : [
+
+        ]
+      },
+      "type" : "request"
+    },
+    {
+      "request" : {
+        "auth" : {
+          "type" : "none"
+        },
+        "body" : {
+          "type" : "none"
+        },
+        "headers" : [
+          {
+            "enabled" : true,
+            "name" : "X-User",
+            "value" : "{{username}}"
+          },
+          {
+            "enabled" : true,
+            "name" : "X-Password",
+            "value" : "{{password}}"
+          },
+          {
+            "enabled" : true,
+            "name" : "X-Client-Secret",
+            "value" : "{{clientSecret}}"
+          }
+        ],
+        "method" : "GET",
+        "name" : "whoami",
+        "query" : [
+
+        ],
+        "url" : "{{baseUrl}}/api/me",
+        "variables" : [
+
+        ]
+      },
+      "type" : "request"
+    }
+  ],
+  "name" : "Identities",
+  "order" : [
+
+  ],
+  "variables" : [
+    {
+      "name" : "baseUrl",
+      "value" : "http://localhost:18090"
+    }
+  ]
+}

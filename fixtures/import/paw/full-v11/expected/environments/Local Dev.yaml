@@ -1,0 +1,7 @@
+variables:
+  - name: baseUrl
+    value: https://api.local.test
+  - name: apiSecret
+    value: local-secret-not-real
+  - name: dbPassword
+    secret: true

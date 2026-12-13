@@ -1,0 +1,37 @@
+name: The dev auth server's POST /api/upload (spec as served by `specly dev-auth-server`, saved from a live run)
+spec: specs/dev-auth-server-3.1.json
+operations:
+  - method: post
+    path: /api/upload
+    templates:
+      - {mediaType: application/octet-stream, kind: file, required: true, parts: [], allowedContentTypes: []}
+      - mediaType: multipart/form-data
+        kind: multipart
+        required: true
+        additionalParts: true
+        parts:
+          - {name: file, kind: file, required: true, repeatable: false, allowedContentTypes: [], contentType: null,
+             transferEncoding: null, description: A file part}
+          - {name: title, kind: text, required: true, repeatable: false, value: string, contentType: null, description: A text part}
+    body: {type: file, path: "", contentType: null}
+    checks:
+      - name: encoding.contentType application/octet-stream means any file
+        mediaType: multipart/form-data
+        body:
+          type: multipart
+          parts:
+            - {name: title, value: holiday}
+            - {name: file, file: files/pixel.png}
+        expect: []
+      - name: the multipart prefill is not ready to send until a file is chosen
+        mediaType: multipart/form-data
+        body:
+          type: multipart
+          parts:
+            - {name: file, file: "", enabled: true}
+            - {name: title, value: string, enabled: true}
+        expect:
+          - {code: missingFile, part: file, message: "choose a file for required part `file`"}
+      - name: any file fits the octet-stream body
+        body: {type: file, path: files/note.txt}
+        expect: []

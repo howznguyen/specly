@@ -1,0 +1,17 @@
+method: POST
+url: "{{baseUrl}}/auth/login"
+description: |
+  Signs in with email and password.
+  Returns an access token.
+headers:
+  - name: Accept
+    value: application/json
+auth:
+  type: none
+body:
+  type: json
+  content: |
+    {
+      "email": "{{email}}",
+      "password": "{{password}}"
+    }

@@ -1,0 +1,41 @@
+description: |
+  Redirects are not followed by default (the 302 itself is the response). With followRedirects on,
+  a 302 after POST becomes a GET without a body, and every hop is kept in `redirects`.
+server:
+  routes:
+    - path: /old
+      status: 302
+      headers:
+        - {name: Location, value: /new?from=old}
+        - {name: Content-Length, value: "0"}
+    - path: /new
+      headers:
+        - {name: Content-Length, value: "4"}
+      body: done
+steps:
+  - request: {method: GET, url: "{{server}}/old", body: {type: none}}
+    expect:
+      status: 302
+      reason: Found
+      headers:
+        - {name: Location, value: /new?from=old}
+        - {name: Content-Length, value: "0"}
+      redirects: []
+  - request:
+      method: POST
+      url: "{{server}}/old"
+      body: {type: json, content: "{}"}
+    options:
+      followRedirects: true
+    expect:
+      status: 200
+      body: done
+      url: "{{server}}/new?from=old"
+      sentHead:
+        - "GET /new?from=old HTTP/1.1"
+        - "Host: {{authority}}"
+        - "User-Agent: specly-fixtures"
+        - "Accept: */*"
+        - "Accept-Encoding: gzip, deflate"
+      redirects:
+        - {status: 302, url: "{{server}}/old"}

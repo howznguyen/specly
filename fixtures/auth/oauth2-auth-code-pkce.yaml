@@ -1,0 +1,64 @@
+description: |
+  Authorization code with PKCE S256 for a confidential client (Basic client auth). The first send has no token:
+  the session listens on 127.0.0.1 (random port), hands the authorize URL to openURL, takes the code from the
+  redirect after checking state, and exchanges it with the code verifier. The verifier is RFC 7636 appendix B.
+  On expiry the issued refresh token is used, with no browser.
+environment:
+  name: dev
+  variables:
+    - {name: clientSecret, secret: true}
+secrets:
+  clientSecret: cli-secret
+now: 1000
+random: [7418dfb49799e0254ffa607dd8adbbba16d4254d69d6bff05b58055853848d79, 000102030405060708090a0b0c0d0e0f]
+flow:
+  type: oauth2
+  grantType: authorization_code
+  authorizationUrl: https://id.test/authorize
+  tokenUrl: https://id.test/token
+  clientId: specly-cli
+  clientSecret: "{{clientSecret}}"
+  scope: openid items:read
+browser:
+  - expectAuthorizeUrl: "https://id.test/authorize?response_type=code&client_id=specly-cli&redirect_uri=http%3A%2F%2F127.0.0.1%3A{{port}}%2Fcallback&scope=openid%20items%3Aread&state=AAECAwQFBgcICQoLDA0ODw&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256"
+    redirectQuery: "code=c-1&state={{state}}"
+routes:
+  "POST /token":
+    - {status: 200, json: {access_token: ac-1, token_type: Bearer, expires_in: 3600, refresh_token: rt-1, scope: openid items:read}}
+    - {status: 200, json: {access_token: ac-2, token_type: Bearer, expires_in: 3600, refresh_token: rt-2}}
+  "GET /api/items":
+    - {status: 200}
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect:
+      status: 200
+      authExchanges: [token]
+      events: [awaitingBrowser, "loginStarted:token", "loginFinished:token"]
+  - advance: 3600
+    request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, authExchanges: [refresh], events: ["loginStarted:refresh", "loginFinished:refresh"]}
+expectRequests:
+  - method: POST
+    url: https://id.test/token
+    headers: [{name: Accept, value: application/json}, {name: Authorization, value: "Basic c3BlY2x5LWNsaTpjbGktc2VjcmV0"}]
+    body:
+      type: form
+      fields:
+        - {name: grant_type, value: authorization_code}
+        - {name: code, value: c-1}
+        - {name: redirect_uri, value: "http://127.0.0.1:{{port}}/callback"}
+        - {name: code_verifier, value: dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer ac-1}]}
+  - method: POST
+    url: https://id.test/token
+    headers: [{name: Accept, value: application/json}, {name: Authorization, value: "Basic c3BlY2x5LWNsaTpjbGktc2VjcmV0"}]
+    body:
+      type: form
+      fields:
+        - {name: grant_type, value: refresh_token}
+        - {name: refresh_token, value: rt-1}
+        - {name: scope, value: openid items:read}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer ac-2}]}
+expectState:
+  "-": {accessToken: ac-2, refreshToken: rt-2, tokenType: Bearer, expiresAt: 8200}

@@ -1,0 +1,14 @@
+description: The whole send fails with `timeout` when no complete response arrives in time.
+server:
+  routes:
+    - path: /slow
+      delayMs: 3000
+      headers:
+        - {name: Content-Length, value: "0"}
+options:
+  timeoutMs: 200
+steps:
+  - request: {method: GET, url: "{{server}}/slow", body: {type: none}}
+    expect:
+      error: timeout
+      maxElapsedMs: 1500

@@ -1,0 +1,22 @@
+description: Each identity has its own jar, so two accounts can be signed in to the same app at once.
+steps:
+  - at: 1700000000
+    identity: admin
+    url: https://app.example.com/api/auth/sign-in/email
+    setCookie: ["better-auth.session_token=admin-token; Path=/; HttpOnly; Secure"]
+  - at: 1700000000
+    identity: member
+    url: https://app.example.com/api/auth/sign-in/email
+    setCookie: ["better-auth.session_token=member-token; Path=/; HttpOnly; Secure"]
+  - at: 1700000001
+    identity: admin
+    url: https://app.example.com/api/users
+    expectCookie: "better-auth.session_token=admin-token"
+  - at: 1700000001
+    identity: member
+    url: https://app.example.com/api/users
+    expectCookie: "better-auth.session_token=member-token"
+  - at: 1700000001
+    identity: guest
+    url: https://app.example.com/api/users
+    expectNoCookie: true

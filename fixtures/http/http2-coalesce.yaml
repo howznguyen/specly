@@ -1,0 +1,23 @@
+description: |
+  Ten sends at once to an HTTPS host with no connection yet share one connect. ALPN picks h2, and all ten run as
+  streams on that one connection: one did the connect, nine waited for it (reused, with a `dequeued` mark).
+server:
+  tls: true
+  http2: true
+  routes:
+    - path: /slow
+      delayMs: 100
+      body: slow
+options:
+  allowInsecureTLS: true
+steps:
+  - request: {method: GET, url: "{{server}}/slow"}
+    concurrent: 10
+    expect:
+      httpVersion: HTTP/2
+      body: slow
+      reusedCount: 9
+      dequeuedCount: 9
+      serverConnections: 1
+      poolHTTP2: 1
+      poolWaiting: 0

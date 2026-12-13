@@ -1,0 +1,72 @@
+name: Swagger 2.0 petstore uploadImage (formData type file) and updatePetWithForm (form fields)
+spec: specs/real-world/swagger-petstore-2.0.json
+operations:
+  - method: post
+    path: /pet/{petId}/uploadImage
+    templates:
+      - mediaType: multipart/form-data
+        kind: multipart
+        required: false
+        additionalParts: true
+        parts:
+          - {name: additionalMetadata, kind: text, required: false, repeatable: false, value: string, contentType: null,
+             description: Additional data to pass to server}
+          - {name: file, kind: file, required: false, repeatable: false, value: null, contentType: null,
+             allowedContentTypes: [], transferEncoding: null, description: file to upload}
+    body:
+      type: multipart
+      parts:
+        - {name: additionalMetadata, value: string, enabled: false}
+        - {name: file, file: "", filename: null, contentType: null, enabled: false}
+    checks:
+      - name: a picture and metadata fit
+        body:
+          type: multipart
+          parts:
+            - {name: additionalMetadata, value: cute}
+            - {name: file, file: files/pixel.png}
+        expect: []
+      - name: nothing chosen is fine, both parts are optional
+        body: {type: multipart, parts: [{name: file, file: ""}]}
+        expect: []
+      - name: text in the file part
+        body: {type: multipart, parts: [{name: file, value: not a file}]}
+        expect:
+          - {code: textInFilePart, part: file, expected: [file], actual: text, message: "part `file` expects a file, got text"}
+      - name: a file in the text part
+        body: {type: multipart, parts: [{name: additionalMetadata, file: files/note.txt}]}
+        expect:
+          - {code: fileInTextPart, part: additionalMetadata, message: "part `additionalMetadata` expects text, got a file"}
+      - name: extra parts are allowed (formData lists are not closed)
+        body: {type: multipart, parts: [{name: caption, value: hi}]}
+        expect: []
+      - name: a JSON body where multipart is expected
+        body: {type: json, content: "{}"}
+        expect:
+          - {code: wrongBodyType, expected: [multipart], actual: json, message: "the spec expects a multipart body, got a JSON body"}
+      - name: no body, and the body is not required
+        body: {type: none}
+        expect: []
+  - method: post
+    path: /pet/{petId}
+    templates:
+      - mediaType: application/x-www-form-urlencoded
+        kind: form
+        required: false
+        parts:
+          - {name: name, kind: text, value: string, description: Updated name of the pet}
+          - {name: status, kind: text, value: string, description: Updated status of the pet}
+    body:
+      type: form
+      fields:
+        - {name: name, value: string, enabled: false}
+        - {name: status, value: string, enabled: false}
+    checks:
+      - name: form fields fit
+        body: {type: form, fields: [{name: name, value: Rex}]}
+        expect: []
+  - method: post
+    path: /pet
+    templates:
+      - {mediaType: application/json, kind: json, required: true, parts: []}
+      - {mediaType: application/xml, kind: text, required: true, parts: []}

@@ -1,0 +1,21 @@
+description: A multipart body with a fixed boundary gives exact Content-Type and Content-Length (a file part is measured on disk).
+server:
+  routes:
+    - {path: /upload, headers: [{name: Content-Length, value: "0"}]}
+options: {multipartBoundary: PREVIEWB}
+request:
+  method: POST
+  url: "{{server}}/upload"
+  body:
+    type: multipart
+    parts:
+      - {name: title, value: hi}
+      - {name: doc, file: note.txt}
+preview:
+  headers:
+    - {name: Host, value: "{{authority}}", source: transport, control: override, detail: from the URL}
+    - {name: User-Agent, value: specly-fixtures, source: transport, control: override}
+    - {name: Accept, value: "*/*", source: transport, control: override}
+    - {name: Accept-Encoding, value: "gzip, deflate", source: transport, control: override}
+    - {name: Content-Type, value: "multipart/form-data; boundary=PREVIEWB", source: body, control: override}
+    - {name: Content-Length, value: "196", source: body, control: fixed, detail: "Computed from the body. A row is sent as written and the connection is not reused."}

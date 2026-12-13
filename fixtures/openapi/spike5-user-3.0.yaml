@@ -1,0 +1,191 @@
+# Spike 5's 13 schema cases (OpenAPI 3.0 (converted to 2020-12)), with the findings each must produce.
+# Source: spikes/5-rust-core/fixtures/cases.json (only valid/invalid there; findings added here).
+spec: specs/spike5-user-3.0.yaml
+cases:
+- name: valid user
+  schema: '#/components/schemas/User'
+  body:
+    id: 42
+    email: ana@example.com
+    nickname: ana
+    createdAt: '2026-11-26T10:00:00Z'
+    roles:
+    - admin
+    address:
+      city: Hue
+      zip: '53000'
+    pet:
+      petType: cat
+      lives: 7
+  expect:
+    findings: []
+- name: missing required id
+  schema: '#/components/schemas/User'
+  body:
+    email: ana@example.com
+    address:
+      city: Hue
+  expect:
+    findings:
+    - pointer: /id
+      rule: required
+      message: missing required property "id"
+- name: nullable nickname = null
+  schema: '#/components/schemas/User'
+  body:
+    id: 1
+    email: a@b.co
+    nickname: null
+    address:
+      city: Hue
+  expect:
+    findings: []
+- name: id = 0 (exclusive minimum / minimum 1)
+  schema: '#/components/schemas/User'
+  body:
+    id: 0
+    email: a@b.co
+    address:
+      city: Hue
+  expect:
+    findings:
+    - pointer: /id
+      rule: exclusiveMinimum
+      expected: 0
+      actual: 0
+      message: expected more than 0, got 0
+- name: bad email format
+  schema: '#/components/schemas/User'
+  body:
+    id: 1
+    email: not-an-email
+    address:
+      city: Hue
+  expect:
+    findings:
+    - pointer: /email
+      rule: format
+      expected: email
+      actual: not-an-email
+      message: expected a valid email, got "not-an-email"
+- name: bad date-time format
+  schema: '#/components/schemas/User'
+  body:
+    id: 1
+    email: a@b.co
+    createdAt: yesterday
+    address:
+      city: Hue
+  expect:
+    findings:
+    - pointer: /createdAt
+      rule: format
+      expected: date-time
+      actual: yesterday
+      message: expected a valid date-time, got "yesterday"
+- name: extra property (additionalProperties false)
+  schema: '#/components/schemas/User'
+  body:
+    id: 1
+    email: a@b.co
+    address:
+      city: Hue
+    admin: true
+  expect:
+    findings:
+    - pointer: /admin
+      rule: additionalProperties
+      actual: true
+      message: property "admin" is not declared in the schema
+- name: nested $ref wrong type
+  schema: '#/components/schemas/User'
+  body:
+    id: 1
+    email: a@b.co
+    address:
+      city: 5
+  expect:
+    findings:
+    - pointer: /address/city
+      rule: type
+      expected: string
+      actual: integer
+      message: expected string, got integer 5
+- name: pattern mismatch in nested $ref
+  schema: '#/components/schemas/User'
+  body:
+    id: 1
+    email: a@b.co
+    address:
+      city: Hue
+      zip: '12'
+  expect:
+    findings:
+    - pointer: /address/zip
+      rule: pattern
+      expected: ^[0-9]{5}$
+      actual: '12'
+      message: expected a string matching ^[0-9]{5}$, got "12"
+- name: enum mismatch in array
+  schema: '#/components/schemas/User'
+  body:
+    id: 1
+    email: a@b.co
+    roles:
+    - root
+    address:
+      city: Hue
+  expect:
+    findings:
+    - pointer: /roles/0
+      rule: enum
+      expected:
+      - admin
+      - dev
+      - viewer
+      actual: root
+      message: expected one of "admin", "dev", "viewer", got "root"
+- name: 'oneOf: dog'
+  schema: '#/components/schemas/User'
+  body:
+    id: 1
+    email: a@b.co
+    address:
+      city: Hue
+    pet:
+      petType: dog
+      bark: true
+  expect:
+    findings: []
+- name: 'oneOf: matches neither'
+  schema: '#/components/schemas/User'
+  body:
+    id: 1
+    email: a@b.co
+    address:
+      city: Hue
+    pet:
+      petType: fish
+  expect:
+    findings:
+    - pointer: /pet
+      rule: oneOf
+      expected: 2
+      message: matches none of the 2 schemas in oneOf
+- name: 'oneOf: cat with too many lives'
+  schema: '#/components/schemas/User'
+  body:
+    id: 1
+    email: a@b.co
+    address:
+      city: Hue
+    pet:
+      petType: cat
+      lives: 12
+  expect:
+    findings:
+    - pointer: /pet/lives
+      rule: maximum
+      expected: 9
+      actual: 12
+      message: expected at most 9, got 12

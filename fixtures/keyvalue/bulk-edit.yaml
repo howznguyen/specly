@@ -1,0 +1,72 @@
+# Bulk-edit text (BulkEdit). Rows are {name, value, enabled?}; enabled defaults to true.
+# `roundTrip` cases: print(rows) == text and parse(text) == rows.
+roundTrip:
+  - description: plain rows
+    text: "Accept: application/json\nX-Trace: abc 123"
+    rows:
+      - {name: Accept, value: application/json}
+      - {name: X-Trace, value: abc 123}
+  - description: a disabled row, an empty value, a template, a value with colons
+    text: "// X-Debug: 1\nX-Empty:\nAuthorization: Bearer {{token}}\nX-Time: 12:30:00"
+    rows:
+      - {name: X-Debug, value: "1", enabled: false}
+      - {name: X-Empty, value: ""}
+      - {name: Authorization, value: "Bearer {{token}}"}
+      - {name: X-Time, value: "12:30:00"}
+  - description: a query name with a colon (split at the first colon followed by a space)
+    text: "filter:name: Ann\nsort: -created"
+    rows:
+      - {name: "filter:name", value: Ann}
+      - {name: sort, value: "-created"}
+  - description: duplicate names stay separate rows
+    text: "tag: a\ntag: b"
+    rows:
+      - {name: tag, value: a}
+      - {name: tag, value: b}
+  - description: no rows is empty text
+    text: ""
+    rows: []
+# `parse` cases: the text is not in printed form; `printed` is print(parse(text)).
+parse:
+  - description: blank lines are ignored, spaces trimmed, CRLF accepted, // with no space, a line without colon
+    text: "\n  Accept :  text/html  \r\n\n//X-Off:1\nflag\n// \n"
+    rows:
+      - {name: Accept, value: text/html}
+      - {name: X-Off, value: "1", enabled: false}
+      - {name: flag, value: ""}
+    printed: "Accept: text/html\n// X-Off: 1\nflag:"
+  - description: no space after the colon
+    text: "a:1\nb:2"
+    rows:
+      - {name: a, value: "1"}
+      - {name: b, value: "2"}
+    printed: "a: 1\nb: 2"
+# Pasted query strings (BulkEdit.parseQueryString).
+queryString:
+  - {description: plain, text: "a=1&b=2", rows: [{name: a, value: "1"}, {name: b, value: "2"}]}
+  - {description: leading ? and a fragment, text: "?a=1&b=x%20y#top", rows: [{name: a, value: "1"}, {name: b, value: x y}]}
+  - {description: a whole URL, text: "https://api.test/s?q=hello+world&page=2", rows: [{name: q, value: hello world}, {name: page, value: "2"}]}
+  - {description: a name without = and empty segments, text: "a&&b=", rows: [{name: a, value: ""}, {name: b, value: ""}]}
+  - {description: surrounding whitespace, text: "  x=1\n", rows: [{name: x, value: "1"}]}
+# Pasted header blocks and curl command lines (BulkEdit.parseHeaderBlock).
+headerBlock:
+  - description: Name value lines; a request line and HTTP/2 pseudo-headers are skipped
+    text: "GET /items HTTP/1.1\nHost: api.test\n:authority: api.test\nAccept: */*\nX-Note: a: b\n"
+    rows:
+      - {name: Host, value: api.test}
+      - {name: Accept, value: "*/*"}
+      - {name: X-Note, value: "a: b"}
+  - description: a curl command with -H, --header, quoting, line continuations and other flags
+    text: "curl -X POST 'https://api.test/items' \\\n  -H 'Content-Type: application/json' \\\n  --header \"Authorization: Bearer abc\" \\\n  -H\"X-One: 1\" --header=X-Two:2 \\\n  -d '{\"a\":1}' -A 'specly/1' -e https://ref.test -b 'sid=1; theme=dark' -b cookies.txt"
+    rows:
+      - {name: Content-Type, value: application/json}
+      - {name: Authorization, value: Bearer abc}
+      - {name: X-One, value: "1"}
+      - {name: X-Two, value: "2"}
+      - {name: User-Agent, value: specly/1}
+      - {name: Referer, value: "https://ref.test"}
+      - {name: Cookie, value: "sid=1; theme=dark"}
+  - description: "curl 'X;' is an empty header, 'X:' removes one (skipped)"
+    text: "curl -H 'X-Empty;' -H 'Accept:' https://api.test"
+    rows:
+      - {name: X-Empty, value: ""}

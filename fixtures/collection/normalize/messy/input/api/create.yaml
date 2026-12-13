@@ -1,0 +1,12 @@
+url: '{{baseUrl}}/items'   # key order differs
+method: POST
+headers:
+  - {name: X-Flag, value: yes, enabled: true}
+  - name: X-Count
+    value: 007
+body:
+  type: json
+  content: "{\"a\": 1}\n"
+auth:
+  type: inherit
+query: []

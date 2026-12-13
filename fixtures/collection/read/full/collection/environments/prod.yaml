@@ -1,0 +1,5 @@
+variables:
+  - name: email
+    value: ci@example.com
+  - name: password
+    secret: true

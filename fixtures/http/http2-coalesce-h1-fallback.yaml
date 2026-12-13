@@ -1,0 +1,25 @@
+description: |
+  The shared connect's ALPN picks HTTP/1.1 (this server offers no h2), so the sends that waited for it follow the
+  HTTP/1.1 rules: at most maxConnectionsPerKey connections (here 2), the rest queue for a returned one.
+server:
+  tls: true
+  routes:
+    - path: /slow
+      delayMs: 100
+      headers:
+        - {name: Content-Length, value: "1"}
+      body: s
+options:
+  allowInsecureTLS: true
+  maxConnectionsPerKey: 2
+steps:
+  - request: {method: GET, url: "{{server}}/slow"}
+    concurrent: 5
+    expect:
+      httpVersion: HTTP/1.1
+      alpn: http/1.1
+      status: 200
+      serverConnections: 2
+      dequeuedCount: 4
+      poolIdle: 2
+      poolWaiting: 0

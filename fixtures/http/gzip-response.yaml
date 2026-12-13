@@ -1,0 +1,43 @@
+description: A gzip body is decoded; headers stay as received and wireBodySize counts the compressed bytes.
+server:
+  routes:
+    - path: /gz
+      headers:
+        - {name: Content-Type, value: text/plain}
+        - {name: Content-Encoding, value: gzip}
+        - {name: Content-Length, value: "41"}
+      bodyBase64: H4sIAAAAAAAC/8tIzcnJV0grys9VSK/KLNBRyCAgwAUAwJAR6TIAAAA=
+    - path: /deflate
+      headers:
+        - {name: Content-Encoding, value: deflate}
+        - {name: Content-Length, value: "27"}
+      bodyBase64: eJxLSU3LSSxJTVFIyk+pVChJrSjhAgBIcwb3
+steps:
+  - request: {method: GET, url: "{{server}}/gz", body: {type: none}}
+    expect:
+      status: 200
+      headers:
+        - {name: Content-Type, value: text/plain}
+        - {name: Content-Encoding, value: gzip}
+        - {name: Content-Length, value: "41"}
+      body: "hello from gzip, hello from gzip, hello from gzip\n"
+      decodedContentEncoding: gzip
+      wireBodySize: 41
+  - request: {method: GET, url: "{{server}}/deflate", body: {type: none}}
+    expect:
+      body: "deflated body text\n"
+      decodedContentEncoding: deflate
+      wireBodySize: 27
+  - request: {method: GET, url: "{{server}}/gz", body: {type: none}}
+    options:
+      decompress: false
+    expect:
+      sentHead:
+        - "GET /gz HTTP/1.1"
+        - "Host: {{authority}}"
+        - "User-Agent: specly-fixtures"
+        - "Accept: */*"
+      bodyBase64: H4sIAAAAAAAC/8tIzcnJV0grys9VSK/KLNBRyCAgwAUAwJAR6TIAAAA=
+      decodedContentEncoding: none
+      wireBodySize: 41
+      reused: true

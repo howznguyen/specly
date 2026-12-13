@@ -1,0 +1,19 @@
+format: 1
+id: auth-kinds-collection
+name: Auth kinds
+auth:
+  type: oauth2
+  grantType: client_credentials
+  tokenUrl: "{{authUrl}}/oauth/token"
+  clientId: "{{clientId}}"
+  clientSecret: "{{clientSecret}}"
+  scope: read write
+  clientAuthentication: body
+order:
+  - files 2
+  - Login.yaml
+  - login 2.yaml
+  - Login 3.yaml
+  - Digest.yaml
+  - AWS.yaml
+  - Key without name.yaml

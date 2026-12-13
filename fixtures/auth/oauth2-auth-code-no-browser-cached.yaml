@@ -1,0 +1,17 @@
+description: A cached, fresh token of an authorization code flow is used without a browser.
+now: 1000
+flow:
+  type: oauth2
+  grantType: authorization_code
+  authorizationUrl: https://id.test/authorize
+  tokenUrl: https://id.test/token
+  clientId: specly-cli
+cache: {accessToken: cached-1, expiresAt: 2000, obtainedAt: 900, cookies: []}
+routes:
+  "GET /api/items":
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, authExchanges: []}
+expectRequests:
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer cached-1}]}

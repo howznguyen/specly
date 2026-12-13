@@ -1,0 +1,54 @@
+name: A cookie API key scheme gets a cookie-session login from a sign-in that returns no token (Better Auth style)
+spec:
+  openapi: 3.1.0
+  info: {title: Sessions, version: "1"}
+  components:
+    securitySchemes:
+      bearerLogin: {type: http, scheme: bearer}
+      cookieSession: {type: apiKey, in: cookie, name: specly.session_token}
+  paths:
+    /auth/login:
+      post:
+        security: []
+        requestBody:
+          content:
+            application/json:
+              schema: {type: object, properties: {username: {type: string}, password: {type: string}}}
+        responses:
+          "200":
+            description: ok
+            content: {application/json: {schema: {type: object, properties: {accessToken: {type: string}}}}}
+    /api/auth/sign-in/email:
+      post:
+        security: []
+        requestBody:
+          content:
+            application/json:
+              schema: {type: object, properties: {email: {type: string}, password: {type: string}}}
+        responses: {"200": {description: Signed in, session cookie set}}
+expect:
+  logins:
+    - {path: /auth/login, reasons: [path, credentials, token]}
+    - {path: /api/auth/sign-in/email, reasons: [path, credentials], tokenPaths: ["$.accessToken", "$.access_token", "$.token", "$.data.token"]}
+  proposals:
+    - id: login:POST /auth/login
+      schemeKey: bearerLogin
+      auth: {type: login, request: {url: "{{baseUrl}}/auth/login"}, extract: {accessToken: "$.accessToken"}}
+    - id: scheme:bearerLogin
+      auth: {type: bearer}
+    - id: session:POST /api/auth/sign-in/email
+      schemeKey: cookieSession
+      ready: true
+      variables: [{name: username, secret: false}, {name: password, secret: true}]
+      auth:
+        type: login
+        request:
+          method: POST
+          url: "{{baseUrl}}/api/auth/sign-in/email"
+          headers: [{name: Origin, value: "{{baseUrl}}"}]
+          body: {type: json, content: '{"email":"{{username}}","password":"{{password}}"}'}
+        extract: {accessToken: null, refreshToken: null, expiresIn: null}
+        apply: {in: none}
+        refresh: null
+    - id: scheme:cookieSession
+      auth: {type: apiKey, name: Cookie, value: "specly.session_token={{cookieSession}}", in: header}

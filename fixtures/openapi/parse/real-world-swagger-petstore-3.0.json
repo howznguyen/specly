@@ -1,0 +1,358 @@
+{
+ "name": "Real-world spec parses cleanly: swagger-petstore-3.0.json",
+ "spec": "specs/real-world/swagger-petstore-3.0.json",
+ "expect": {
+  "format": "openapi-3.0",
+  "declaredVersion": "3.0.4",
+  "title": "Swagger Petstore - OpenAPI 3.0",
+  "version": "1.0.27",
+  "issues": [],
+  "operations": [
+   {
+    "method": "put",
+    "path": "/pet",
+    "operationId": "updatePet",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "404"
+     },
+     {
+      "status": "422"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "post",
+    "path": "/pet",
+    "operationId": "addPet",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "422"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/pet/findByStatus",
+    "operationId": "findPetsByStatus",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/pet/findByTags",
+    "operationId": "findPetsByTags",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/pet/{petId}",
+    "operationId": "getPetById",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "404"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "post",
+    "path": "/pet/{petId}",
+    "operationId": "updatePetWithForm",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "delete",
+    "path": "/pet/{petId}",
+    "operationId": "deletePet",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "post",
+    "path": "/pet/{petId}/uploadImage",
+    "operationId": "uploadFile",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "404"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/store/inventory",
+    "operationId": "getInventory",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "post",
+    "path": "/store/order",
+    "operationId": "placeOrder",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "422"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/store/order/{orderId}",
+    "operationId": "getOrderById",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "404"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "delete",
+    "path": "/store/order/{orderId}",
+    "operationId": "deleteOrder",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "404"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "post",
+    "path": "/user",
+    "operationId": "createUser",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "post",
+    "path": "/user/createWithList",
+    "operationId": "createUsersWithListInput",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/user/login",
+    "operationId": "loginUser",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/user/logout",
+    "operationId": "logoutUser",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/user/{username}",
+    "operationId": "getUserByName",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "404"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "put",
+    "path": "/user/{username}",
+    "operationId": "updateUser",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "404"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "delete",
+    "path": "/user/{username}",
+    "operationId": "deleteUser",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "404"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "name": "Order"
+   },
+   {
+    "name": "Category"
+   },
+   {
+    "name": "User"
+   },
+   {
+    "name": "Tag"
+   },
+   {
+    "name": "Pet"
+   },
+   {
+    "name": "ApiResponse"
+   }
+  ]
+ }
+}

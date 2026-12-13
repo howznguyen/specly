@@ -1,0 +1,53 @@
+name: An issuer URL finds its openid-configuration with every field
+input: https://id.example.com
+server:
+  https://id.example.com/.well-known/openid-configuration:
+    headers: {Content-Type: application/json}
+    body:
+      issuer: https://id.example.com
+      authorization_endpoint: https://id.example.com/authorize
+      token_endpoint: https://id.example.com/oauth/token
+      device_authorization_endpoint: https://id.example.com/oauth/device/code
+      userinfo_endpoint: https://id.example.com/userinfo
+      jwks_uri: https://id.example.com/.well-known/jwks.json
+      revocation_endpoint: https://id.example.com/oauth/revoke
+      end_session_endpoint: https://id.example.com/logout
+      grant_types_supported: [authorization_code, client_credentials, refresh_token, "urn:ietf:params:oauth:grant-type:device_code"]
+      scopes_supported: [openid, profile, email, offline_access]
+      response_types_supported: [code]
+      token_endpoint_auth_methods_supported: [client_secret_basic, client_secret_post]
+      code_challenge_methods_supported: [S256]
+expect:
+  outcome: found
+  documentURL: https://id.example.com/.well-known/openid-configuration
+  configuration:
+    issuer: https://id.example.com
+    authorizationEndpoint: https://id.example.com/authorize
+    tokenEndpoint: https://id.example.com/oauth/token
+    deviceAuthorizationEndpoint: https://id.example.com/oauth/device/code
+    userinfoEndpoint: https://id.example.com/userinfo
+    jwksURI: https://id.example.com/.well-known/jwks.json
+    revocationEndpoint: https://id.example.com/oauth/revoke
+    endSessionEndpoint: https://id.example.com/logout
+    grantTypesSupported: [authorization_code, client_credentials, refresh_token, "urn:ietf:params:oauth:grant-type:device_code"]
+    grantTypesDeclared: true
+    scopesSupported: [openid, profile, email, offline_access]
+    responseTypesSupported: [code]
+    tokenEndpointAuthMethodsSupported: [client_secret_basic, client_secret_post]
+    codeChallengeMethodsSupported: [S256]
+  problems: []
+  attempts:
+    - {url: https://id.example.com/.well-known/openid-configuration, result: found, status: 200}
+spec:
+  openapi: 3.1.0
+  info: {title: OIDC, version: "1"}
+  components:
+    securitySchemes:
+      oidc: {type: openIdConnect, openIdConnectUrl: https://id.example.com/.well-known/openid-configuration}
+  paths: {}
+proposal:
+  id: scheme:oidc
+  ready: true
+  openIdConnectUrl: https://id.example.com/.well-known/openid-configuration
+  auth: {type: oauth2, grantType: client_credentials, authorizationUrl: https://id.example.com/authorize,
+         tokenUrl: https://id.example.com/oauth/token, scope: openid}

@@ -1,0 +1,9 @@
+variables:
+  - name: baseUrl
+    value: http://localhost:3000/v1
+  - name: token
+    secret: true
+  - name: shopKey
+    secret: true
+  - name: apiKey
+    value: plain-key-not-real

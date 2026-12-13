@@ -1,0 +1,11 @@
+method: POST
+url: "{{baseUrl}}/items"
+headers:
+  - name: X-Flag
+    value: "yes"
+  - name: X-Count
+    value: "007"
+body:
+  type: json
+  content: |
+    {"a": 1}

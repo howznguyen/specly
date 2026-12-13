@@ -1,0 +1,15 @@
+name: A protected discovery document is needsAuth, with the challenge scheme in the attempt
+input: https://id.example.com
+server:
+  https://id.example.com/.well-known/openid-configuration:
+    status: 401
+    headers: {WWW-Authenticate: 'Basic realm="id"'}
+  https://id.example.com/.well-known/oauth-authorization-server:
+    status: 403
+expect:
+  outcome: needsAuth
+  documentURL: https://id.example.com/.well-known/openid-configuration
+  configuration: null
+  attempts:
+    - {url: https://id.example.com/.well-known/openid-configuration, result: needsAuth, status: 401, detail: Basic}
+    - {url: https://id.example.com/.well-known/oauth-authorization-server, result: needsAuth, status: 403, detail: null}

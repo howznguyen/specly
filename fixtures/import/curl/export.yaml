@@ -1,0 +1,176 @@
+# Copy as cURL: a request (collection format), its collection auth and variables, an environment and secrets, and
+# the exact single-line and multi-line commands. Every case is also imported back (see README).
+- description: GET with headers; a secret in a header shows as its name
+  request: |
+    method: GET
+    url: "{{baseUrl}}/users?page=2"
+    headers:
+      - name: Accept
+        value: application/json
+      - name: X-Api-Key
+        value: "{{apiKey}}"
+      - name: X-Off
+        value: "1"
+        enabled: false
+  environment:
+    - {name: baseUrl, value: "https://api.example.com"}
+    - {name: apiKey, secret: true}
+  secrets: {apiKey: real-key-not-shown}
+  singleLine: "curl 'https://api.example.com/users?page=2' -H 'Accept: application/json' -H 'X-Api-Key: {{apiKey}}'"
+  multiLine: "curl 'https://api.example.com/users?page=2' \\\n  -H 'Accept: application/json' \\\n  -H 'X-Api-Key: {{apiKey}}'"
+  placeholders: ["apiKey"]
+- description: the same request with secrets revealed
+  request: |
+    method: GET
+    url: "{{baseUrl}}/users?page=2"
+    headers:
+      - name: X-Api-Key
+        value: "{{apiKey}}"
+  environment:
+    - {name: baseUrl, value: "https://api.example.com"}
+    - {name: apiKey, secret: true}
+  secrets: {apiKey: real-key-not-real}
+  reveal: true
+  singleLine: "curl 'https://api.example.com/users?page=2' -H 'X-Api-Key: real-key-not-real'"
+  multiLine: "curl 'https://api.example.com/users?page=2' \\\n  -H 'X-Api-Key: real-key-not-real'"
+- description: a JSON body gets its content type; single quotes in the body are escaped
+  request: |
+    method: POST
+    url: https://api.example.com/notes
+    body:
+      type: json
+      content: "{\"text\": \"it's done\"}"
+  singleLine: "curl https://api.example.com/notes -H 'Content-Type: application/json' --data-raw '{\"text\": \"it'\\''s done\"}'"
+  multiLine: "curl https://api.example.com/notes \\\n  -H 'Content-Type: application/json' \\\n  --data-raw '{\"text\": \"it'\\''s done\"}'"
+- description: basic auth from the collection becomes -u, with the secret password masked
+  request: |
+    method: DELETE
+    url: https://api.example.com/users/7
+  collection: |
+    auth:
+      type: basic
+      username: "{{user}}"
+      password: "{{password}}"
+  environment:
+    - {name: user, value: ann}
+    - {name: password, secret: true}
+  secrets: {password: pw-not-real}
+  singleLine: "curl https://api.example.com/users/7 -X DELETE -u 'ann:{{password}}'"
+  multiLine: "curl https://api.example.com/users/7 \\\n  -X DELETE \\\n  -u 'ann:{{password}}'"
+  placeholders: ["password"]
+- description: form fields are encoded as Specly sends them
+  request: |
+    method: POST
+    url: https://api.example.com/form
+    body:
+      type: form
+      fields:
+        - name: name
+          value: Ann Lee
+        - name: city
+          value: Hà Nội
+        - name: skip
+          value: x
+          enabled: false
+  singleLine: "curl https://api.example.com/form --data-raw name=Ann+Lee --data-raw city=H%C3%A0+N%E1%BB%99i"
+  multiLine: "curl https://api.example.com/form \\\n  --data-raw name=Ann+Lee \\\n  --data-raw city=H%C3%A0+N%E1%BB%99i"
+- description: multipart text and file parts
+  request: |
+    method: POST
+    url: https://api.example.com/upload
+    body:
+      type: multipart
+      parts:
+        - name: title
+          value: Holiday
+        - name: meta
+          value: "{\"w\":1}"
+          contentType: application/json
+        - name: note
+          value: "a;b"
+        - name: photo
+          file: files/beach.png
+          filename: me.png
+          contentType: image/png
+        - name: doc
+          file: "files/a;b.pdf"
+  singleLine: "curl https://api.example.com/upload -F title=Holiday -F 'meta={\"w\":1};type=application/json' --form-string 'note=a;b' -F 'photo=@files/beach.png;filename=me.png;type=image/png' -F 'doc=@\"files/a;b.pdf\"'"
+  multiLine: "curl https://api.example.com/upload \\\n  -F title=Holiday \\\n  -F 'meta={\"w\":1};type=application/json' \\\n  --form-string 'note=a;b' \\\n  -F 'photo=@files/beach.png;filename=me.png;type=image/png' \\\n  -F 'doc=@\"files/a;b.pdf\"'"
+- description: a file body with PUT, and its guessed content type
+  request: |
+    method: PUT
+    url: https://api.example.com/reports/3
+    body:
+      type: file
+      path: files/report.csv
+  singleLine: "curl https://api.example.com/reports/3 -X PUT -H 'Content-Type: text/csv' --data-binary @files/report.csv"
+  multiLine: "curl https://api.example.com/reports/3 \\\n  -X PUT \\\n  -H 'Content-Type: text/csv' \\\n  --data-binary @files/report.csv"
+- description: raw text with a line break and an explicit content type header
+  request: |
+    method: POST
+    url: https://api.example.com/echo
+    headers:
+      - name: Content-Type
+        value: text/markdown
+    body:
+      type: raw
+      content: "# Title\nline two"
+  singleLine: "curl https://api.example.com/echo -H 'Content-Type: text/markdown' --data-raw '# Title\nline two'"
+  multiLine: "curl https://api.example.com/echo \\\n  -H 'Content-Type: text/markdown' \\\n  --data-raw '# Title\nline two'"
+- description: a login flow places the session token, shown as {{accessToken}}
+  request: |
+    method: GET
+    url: https://api.example.com/me
+  collection: |
+    auth:
+      type: login
+      request:
+        url: https://api.example.com/login
+      apply:
+        in: header
+        name: Authorization
+        value: "Bearer {{accessToken}}"
+  singleLine: "curl https://api.example.com/me -H 'Authorization: Bearer {{accessToken}}'"
+  multiLine: "curl https://api.example.com/me \\\n  -H 'Authorization: Bearer {{accessToken}}'"
+  placeholders: ["accessToken"]
+- description: OAuth 2 with the token in the query and a known token revealed
+  request: |
+    method: GET
+    url: https://api.example.com/items
+  collection: |
+    auth:
+      type: oauth2
+      grantType: client_credentials
+      tokenUrl: https://auth.example.com/token
+      apply:
+        in: query
+        name: access_token
+        value: "{{accessToken}}"
+  reveal: true
+  accessToken: tok-not-real
+  singleLine: "curl 'https://api.example.com/items?access_token=tok-not-real'"
+  multiLine: "curl 'https://api.example.com/items?access_token=tok-not-real'"
+- description: a variable with no value stays a template, and globbing is turned off
+  request: |
+    method: GET
+    url: "https://api.example.com/users/{{userId}}"
+  singleLine: "curl 'https://api.example.com/users/{{userId}}' --globoff"
+  multiLine: "curl 'https://api.example.com/users/{{userId}}' \\\n  --globoff"
+  placeholders: ["userId"]
+- description: HEAD, an API key in the query and an empty header
+  request: |
+    method: HEAD
+    url: https://api.example.com/health
+    headers:
+      - name: X-Empty
+        value: ""
+    auth:
+      type: apiKey
+      name: api_key
+      value: "{{key}}"
+      in: query
+  environment:
+    - {name: key, secret: true}
+  singleLine: "curl 'https://api.example.com/health?api_key={{key}}' --globoff --head -H 'X-Empty;'"
+  multiLine: "curl 'https://api.example.com/health?api_key={{key}}' \\\n  --globoff \\\n  --head \\\n  -H 'X-Empty;'"
+  placeholders: ["key"]

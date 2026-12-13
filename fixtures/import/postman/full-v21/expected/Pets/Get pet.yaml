@@ -1,0 +1,16 @@
+method: GET
+url: "{{baseUrl}}/pets/{{petId}}/photos/{{photoId}}"
+auth:
+  type: none
+variables:
+  - name: petId
+    value: "42"
+  - name: photoId
+    value: ""
+scripts:
+  - listen: test
+    enabled: false
+    exec:
+      - pm.test('ok', () => {
+      - "  pm.response.to.have.status(200);"
+      - "});"

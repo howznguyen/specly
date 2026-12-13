@@ -1,0 +1,65 @@
+name: Nothing anywhere
+base: http://localhost:5000
+options:
+  includeLocalDevPorts: false
+server: {}
+expect:
+  outcome: notFound
+  specURL: null
+  authURL: null
+  attempts:
+  - url: http://localhost:5000/
+    result: notFound
+  - url: http://localhost:5000/openapi.json
+    result: notFound
+    status: 404
+  - url: http://localhost:5000/openapi.yaml
+    result: notFound
+  - url: http://localhost:5000/swagger.json
+    result: notFound
+  - url: http://localhost:5000/v3/api-docs
+    result: notFound
+  - url: http://localhost:5000/docs/openapi.json
+    result: notFound
+  - url: http://localhost:5000/api-json
+    result: notFound
+  - url: http://localhost:5000/api-docs
+    result: notFound
+  - url: http://localhost:5000/v1/swagger.json
+    result: notFound
+  - url: http://localhost:5000/v1/openapi.json
+    result: notFound
+  - url: http://localhost:5000/v2/swagger.json
+    result: notFound
+  - url: http://localhost:5000/v2/openapi.json
+    result: notFound
+  - url: http://localhost:5000/v3/swagger.json
+    result: notFound
+  - url: http://localhost:5000/v3/openapi.json
+    result: notFound
+  - url: http://localhost:5000/api/swagger.json
+    result: notFound
+  - url: http://localhost:5000/api/openapi.json
+    result: notFound
+  - url: http://localhost:5000/api/v1/swagger.json
+    result: notFound
+  - url: http://localhost:5000/api/v1/openapi.json
+    result: notFound
+  - url: http://localhost:5000/docs-json
+    result: notFound
+    status: 404
+  - url: http://localhost:5000/api/docs-json
+    result: notFound
+    status: 404
+  - url: http://localhost:5000/docs
+    result: notFound
+    status: 404
+  - url: http://localhost:5000/api/docs
+    result: notFound
+    status: 404
+  - url: http://localhost:5000/swagger
+    result: notFound
+    status: 404
+  - url: http://localhost:5000/api
+    result: notFound
+    status: 404

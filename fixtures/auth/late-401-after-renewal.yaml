@@ -1,0 +1,49 @@
+description: |
+  Two concurrent sends get 401 at different times. The first renews the token (one refresh call). The second 401
+  arrives after that refresh finished; the session sees the token was already replaced since that request was
+  sent and resends with the new token, without a second refresh.
+environment:
+  name: dev
+  variables:
+    - {name: baseUrl, value: "http://api.test"}
+now: 1000
+flow:
+  type: login
+  request:
+    url: "{{baseUrl}}/auth/login"
+  refresh:
+    url: "{{baseUrl}}/auth/refresh"
+    body:
+      type: json
+      content: '{"refreshToken":"{{refreshToken}}"}'
+routes:
+  "POST /auth/login":
+    - {status: 200, json: {accessToken: at-1, refreshToken: rt-1}}
+  "POST /auth/refresh":
+    - {status: 200, delayMs: 20, json: {accessToken: at-2, refreshToken: rt-2}}
+    - {status: 200, json: {accessToken: at-3, refreshToken: rt-3}}
+  "GET /api/items":
+    - {status: 200}
+    - {status: 401, delayMs: 5}
+    - {status: 401, delayMs: 150}
+    - {status: 200}
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200}
+  - concurrent: 2
+    request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, resent: true}
+expectRequests:
+  - {method: POST, url: "http://api.test/auth/login", headers: []}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer at-1}]}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer at-1}]}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer at-1}]}
+  - method: POST
+    url: http://api.test/auth/refresh
+    headers: []
+    body: {type: json, content: '{"refreshToken":"rt-1"}'}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer at-2}]}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer at-2}]}
+expectState:
+  "-": {accessToken: at-2, refreshToken: rt-2}

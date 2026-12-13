@@ -1,0 +1,33 @@
+description: |
+  Apply in a cookie: added to the request's own Cookie header (the jar's cookies are merged after it by the transport).
+  The access token is read from a Set-Cookie of the login response with cookie:name.
+environment:
+  name: dev
+  variables:
+    - {name: baseUrl, value: "http://api.test"}
+identities:
+  - name: admin
+    variables:
+      - {name: username, value: admin@specly.dev}
+      - {name: password, secret: true}
+secrets:
+  "@identity.admin.password": admin-pass
+now: 1000
+flow:
+  type: login
+  request:
+    url: "{{baseUrl}}/auth/login"
+  extract:
+    accessToken: cookie:auth_token
+  apply: {in: cookie, name: token, value: "{{accessToken}}"}
+routes:
+  "POST /auth/login":
+    - {status: 200, headers: [{name: Set-Cookie, value: "auth_token=ck-1; Path=/auth"}]}
+  "GET /api/items":
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items", headers: [{name: Cookie, value: theme=dark}]}
+    expect: {status: 200}
+expectRequests:
+  - {method: POST, url: "http://api.test/auth/login", headers: []}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Cookie, value: "theme=dark; token=ck-1"}]}

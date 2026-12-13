@@ -1,0 +1,24 @@
+method: POST
+url: "{{baseUrl}}/pets/{{petId}}/photo"
+body:
+  type: multipart
+  parts:
+    - name: caption
+      value: On the sofa
+    - name: meta
+      value: "{\"w\":1}"
+      contentType: application/json
+    - name: photo
+      file: /Users/someone/pictures/tom.png
+    - name: extra
+      file: /tmp/a.txt
+    - name: extra
+      file: /tmp/b.txt
+    - name: empty
+      file: ""
+    - name: old
+      value: x
+      enabled: false
+variables:
+  - name: petId
+    value: ""

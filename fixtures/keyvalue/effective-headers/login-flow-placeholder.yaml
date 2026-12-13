@@ -1,0 +1,39 @@
+description: A login-flow token that is not cached yet shows as a placeholder ("signs in when sent"); after the send the preview carries the real token and equals the wire.
+server:
+  routes:
+    - path: /auth/login
+      method: POST
+      headers:
+        - {name: Content-Type, value: application/json}
+        - {name: Content-Length, value: "40"}
+      body: "{\"accessToken\":\"tok-1\",\"expiresIn\":3600}"
+    - {path: /items, headers: [{name: Content-Length, value: "0"}]}
+environment:
+  name: dev
+  defaultIdentity: admin
+  identities:
+    - name: admin
+      variables:
+        - {name: password, secret: true}
+secrets: {"@identity.admin.password": admin-pass}
+collectionAuth:
+  type: login
+  request:
+    url: "{{server}}/auth/login"
+    body: {type: json, content: "{\"password\":\"{{password}}\"}"}
+request:
+  url: "{{server}}/items"
+preview:
+  headers:
+    - {name: Host, value: "{{authority}}", source: transport, control: override, detail: from the URL}
+    - {name: Authorization, value: "Bearer {{accessToken}}", source: auth, control: override, placeholder: true, detail: signs in when sent}
+    - {name: User-Agent, value: specly-fixtures, source: transport, control: override}
+    - {name: Accept, value: "*/*", source: transport, control: override}
+    - {name: Accept-Encoding, value: "gzip, deflate", source: transport, control: override}
+afterSend:
+  headers:
+    - {name: Host, value: "{{authority}}", source: transport, control: override, detail: from the URL}
+    - {name: Authorization, value: Bearer tok-1, source: auth, control: override}
+    - {name: User-Agent, value: specly-fixtures, source: transport, control: override}
+    - {name: Accept, value: "*/*", source: transport, control: override}
+    - {name: Accept-Encoding, value: "gzip, deflate", source: transport, control: override}

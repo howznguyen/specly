@@ -1,0 +1,7 @@
+format: 1
+id: 4f0e2a8c-1b7d-4c3e-9a26-5d8f0b1c2e37
+name: Shop
+description: The shop API
+variables:
+  - name: baseUrl
+    value: http://localhost:8080

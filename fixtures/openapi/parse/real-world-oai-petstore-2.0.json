@@ -1,0 +1,63 @@
+{
+ "name": "Real-world spec parses cleanly: oai-petstore-2.0.json",
+ "spec": "specs/real-world/oai-petstore-2.0.json",
+ "expect": {
+  "format": "swagger-2.0",
+  "declaredVersion": "2.0",
+  "title": "Swagger Petstore",
+  "version": "1.0.0",
+  "issues": [],
+  "operations": [
+   {
+    "method": "get",
+    "path": "/pets",
+    "operationId": "listPets",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "post",
+    "path": "/pets",
+    "operationId": "createPets",
+    "responses": [
+     {
+      "status": "201"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/pets/{petId}",
+    "operationId": "showPetById",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "default"
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "name": "Pet"
+   },
+   {
+    "name": "Pets"
+   },
+   {
+    "name": "Error"
+   }
+  ]
+ }
+}

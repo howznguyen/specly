@@ -1,0 +1,42 @@
+source: postmanCollection
+counts:
+  folders: 0
+  requests: 2
+  environments: 0
+  variables: 0
+  secrets: 0
+  mapped: 6
+  changed: 1
+  dropped: 0
+items:
+- outcome: changed
+  path: ''
+  location: /info/schema
+  what: format
+  why: Postman collection v2.0 was read as v2.1 (auth settings converted)
+- outcome: mapped
+  path: ''
+  location: /info
+  what: collection
+- outcome: mapped
+  path: ''
+  location: /auth
+  what: auth basic
+- outcome: mapped
+  path: Key in header
+  location: /item/0
+  what: request
+- outcome: mapped
+  path: Key in header
+  location: /item/0/request/auth
+  what: auth apiKey
+- outcome: mapped
+  path: Token
+  location: /item/1
+  what: request
+- outcome: mapped
+  path: Token
+  location: /item/1/request/auth
+  what: auth bearer
+secretKeys: []
+secretCandidates: []

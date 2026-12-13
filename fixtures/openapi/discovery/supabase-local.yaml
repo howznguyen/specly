@@ -1,0 +1,84 @@
+name: Supabase local serves its PostgREST spec (Swagger 2.0) at :54321/rest/v1/
+base: http://localhost:3000
+unreachable:
+- http://localhost:8787
+server:
+  http://localhost:54321/rest/v1/:
+    status: 200
+    headers:
+      Content-Type: application/openapi+json
+    bodyFile: specs/real-world/oai-petstore-2.0.json
+expect:
+  outcome: found
+  specURL: http://localhost:54321/rest/v1/
+  attempts:
+  - url: http://localhost:3000/
+    result: notFound
+  - url: http://localhost:3000/openapi.json
+    result: notFound
+  - url: http://localhost:3000/openapi.yaml
+    result: notFound
+  - url: http://localhost:3000/swagger.json
+    result: notFound
+  - url: http://localhost:3000/v3/api-docs
+    result: notFound
+  - url: http://localhost:3000/docs/openapi.json
+    result: notFound
+  - url: http://localhost:3000/api-json
+    result: notFound
+  - url: http://localhost:3000/api-docs
+    result: notFound
+  - url: http://localhost:3000/v1/swagger.json
+    result: notFound
+  - url: http://localhost:3000/v1/openapi.json
+    result: notFound
+  - url: http://localhost:3000/v2/swagger.json
+    result: notFound
+  - url: http://localhost:3000/v2/openapi.json
+    result: notFound
+  - url: http://localhost:3000/v3/swagger.json
+    result: notFound
+  - url: http://localhost:3000/v3/openapi.json
+    result: notFound
+  - url: http://localhost:3000/api/swagger.json
+    result: notFound
+  - url: http://localhost:3000/api/openapi.json
+    result: notFound
+  - url: http://localhost:3000/api/v1/swagger.json
+    result: notFound
+  - url: http://localhost:3000/api/v1/openapi.json
+    result: notFound
+  - url: http://localhost:3000/docs-json
+    result: notFound
+    status: 404
+  - url: http://localhost:3000/api/docs-json
+    result: notFound
+    status: 404
+  - url: http://localhost:3000/docs
+    result: notFound
+    status: 404
+  - url: http://localhost:3000/api/docs
+    result: notFound
+    status: 404
+  - url: http://localhost:3000/swagger
+    result: notFound
+    status: 404
+  - url: http://localhost:3000/api
+    result: notFound
+    status: 404
+  - url: http://localhost:8787/openapi.json
+    result: networkError
+  - url: http://localhost:8787/openapi.yaml
+    result: skipped
+  - url: http://localhost:8787/swagger.json
+    result: skipped
+  - url: http://localhost:8787/v3/api-docs
+    result: skipped
+  - url: http://localhost:8787/docs/openapi.json
+    result: skipped
+  - url: http://localhost:8787/api-json
+    result: skipped
+  - url: http://localhost:8787/api-docs
+    result: skipped
+  - url: http://localhost:54321/rest/v1/
+    result: found

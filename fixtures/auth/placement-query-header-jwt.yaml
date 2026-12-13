@@ -1,0 +1,40 @@
+description: |
+  The token is read from a response header and applied as a query parameter. No expiresIn source matches, so the
+  JWT exp claim (1600) sets the expiry. A request that already has the parameter keeps its own value.
+environment:
+  name: dev
+  variables:
+    - {name: baseUrl, value: "http://api.test"}
+identities:
+  - name: admin
+    variables:
+      - {name: username, value: admin@specly.dev}
+      - {name: password, secret: true}
+secrets:
+  "@identity.admin.password": admin-pass
+now: 1000
+flow:
+  type: login
+  request:
+    url: "{{baseUrl}}/auth/login"
+  extract:
+    accessToken: header:X-Token
+    expiresIn: $.data['expires-in']
+  apply: {in: query, name: access_token, value: "{{accessToken}}"}
+routes:
+  "POST /auth/login":
+    - {status: 200, headers: [{name: X-Token, value: "eyJhbGciOiJub25lIn0.eyJzdWIiOiJhZG1pbiIsImV4cCI6MTYwMH0.sig"}], json: {data: {}}}
+  "GET /api/items":
+    - {status: 200}
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items?page=2"}
+    expect: {status: 200, authExchanges: [login]}
+  - request: {method: GET, url: "http://api.test/api/items?access_token=mine"}
+    expect: {status: 200, authExchanges: []}
+expectRequests:
+  - {method: POST, url: "http://api.test/auth/login", headers: []}
+  - {method: GET, url: "http://api.test/api/items?page=2&access_token=eyJhbGciOiJub25lIn0.eyJzdWIiOiJhZG1pbiIsImV4cCI6MTYwMH0.sig", headers: []}
+  - {method: GET, url: "http://api.test/api/items?access_token=mine", headers: []}
+expectState:
+  admin: {expiresAt: 1600}

@@ -1,0 +1,22 @@
+description: |
+  A git pull while nothing is edited: every change on disk is taken. A folder without folder.yaml is an item too
+  (folder:orders). A removed request is listed once; its fields are not.
+loaded: collections/base
+disk: collections/pulled
+edits: []
+expect:
+  isEmpty: false
+  added: ["folder:orders", "request:orders/create-order"]
+  removed: ["request:users/get-user"]
+  changed:
+    - {item: "collection:", fields: [description]}
+    - {item: "environment:dev", fields: [variables]}
+    - {item: "folder:users", fields: [description]}
+    - {item: "request:users/list-users", fields: [headers, url]}
+  conflicts: []
+  keptEdits: []
+  merged:
+    "request:users/list-users": {url: "{{baseUrl}}/v2/users", headers: [{name: Accept, value: application/json, enabled: true}]}
+    "request:users/get-user": null
+  mergedItems: ["collection:", "environment:dev", "folder:orders", "folder:users", "folder:users/admin", "request:health",
+                "request:orders/create-order", "request:users/admin/audit", "request:users/list-users"]

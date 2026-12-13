@@ -1,0 +1,41 @@
+description: |
+  HTTP/1.1 keep-alive: the second and third requests run on the connection the first one opened.
+  A reused hop has no dnsResolved, connected or tlsHandshakeDone marks, and the bytes on the wire stay exact.
+server:
+  routes:
+    - path: /a
+      headers:
+        - {name: Content-Length, value: "1"}
+      body: a
+    - method: POST
+      path: /b
+      headers:
+        - {name: Content-Length, value: "1"}
+      body: b
+steps:
+  - request: {method: GET, url: "{{server}}/a"}
+    expect:
+      reused: false
+      body: a
+      timings: [dnsResolved, connected, requestSent, firstByte, completed]
+      serverConnections: 1
+      poolIdle: 1
+  - request: {method: GET, url: "{{server}}/a"}
+    expect:
+      reused: true
+      body: a
+      sentHead:
+        - "GET /a HTTP/1.1"
+        - "Host: {{authority}}"
+        - "User-Agent: specly-fixtures"
+        - "Accept: */*"
+        - "Accept-Encoding: gzip, deflate"
+      timings: [requestSent, firstByte, completed]
+      serverConnections: 1
+      poolIdle: 1
+  - request: {method: POST, url: "{{server}}/b", body: {type: json, content: "{}"}}
+    expect:
+      reused: true
+      body: b
+      sentBody: "{}"
+      serverConnections: 1

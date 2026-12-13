@@ -1,0 +1,11 @@
+method: GET
+url: "{{baseUrl}}/api/me"
+headers:
+  - name: X-User
+    value: "{{username}}"
+  - name: X-Password
+    value: "{{password}}"
+  - name: X-Client-Secret
+    value: "{{clientSecret}}"
+auth:
+  type: none

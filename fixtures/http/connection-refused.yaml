@@ -1,0 +1,7 @@
+description: Nothing listens on port 1, so connecting fails with `connect`.
+server:
+  routes: []
+steps:
+  - request: {method: GET, url: "http://127.0.0.1:1/", body: {type: none}}
+    expect:
+      error: connect

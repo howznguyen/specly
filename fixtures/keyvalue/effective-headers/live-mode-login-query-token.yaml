@@ -1,0 +1,37 @@
+description: Live mode (no collection on disk) - the preview from the resolved request, its Auth and the session's token state. A login token placed in the query shows as a placeholder in the URL, then the real token after the send.
+server:
+  routes:
+    - path: /auth/login
+      method: POST
+      headers:
+        - {name: Content-Type, value: application/json}
+        - {name: Content-Length, value: "40"}
+      body: "{\"accessToken\":\"tok-1\",\"expiresIn\":3600}"
+    - {path: /items, headers: [{name: Content-Length, value: "0"}]}
+live: true
+specHeaders: [Accept]
+request:
+  url: "{{server}}/items"
+  headers:
+    - {name: Accept, value: application/json}
+  auth:
+    type: login
+    request:
+      url: "{{server}}/auth/login"
+      body: {type: json, content: "{}"}
+    apply: {in: query, name: access_token, value: "{{accessToken}}"}
+preview:
+  url: "{{server}}/items?access_token={{accessToken}}"
+  urlPlaceholder: true
+  headers:
+    - {name: Host, value: "{{authority}}", source: transport, control: override, detail: from the URL}
+    - {name: Accept, value: application/json, source: spec, control: row}
+    - {name: User-Agent, value: specly-fixtures, source: transport, control: override}
+    - {name: Accept-Encoding, value: "gzip, deflate", source: transport, control: override}
+afterSend:
+  url: "{{server}}/items?access_token=tok-1"
+  headers:
+    - {name: Host, value: "{{authority}}", source: transport, control: override, detail: from the URL}
+    - {name: Accept, value: application/json, source: spec, control: row}
+    - {name: User-Agent, value: specly-fixtures, source: transport, control: override}
+    - {name: Accept-Encoding, value: "gzip, deflate", source: transport, control: override}

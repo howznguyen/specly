@@ -1,0 +1,15 @@
+method: GET
+url: "{{baseUrl}}/api/me"
+auth:
+  type: login
+  request:
+    url: "{{baseUrl}}/api/auth/sign-in/email"
+    headers:
+      - name: Origin
+        value: "{{baseUrl}}"
+    body:
+      type: json
+      content: '{"email":"{{username}}","password":"{{password}}"}'
+  extract: {}
+  apply:
+    in: none

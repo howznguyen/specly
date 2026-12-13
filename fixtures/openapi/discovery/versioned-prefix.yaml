@@ -1,0 +1,62 @@
+name: A spec under a versioned prefix (/api/v1/openapi.json) is found after the standard paths; a plain landing page is not a docs page
+base: https://api.example.org
+server:
+  https://api.example.org/:
+    headers:
+      Content-Type: text/html
+    bodyFile: specs/docs-pages/plain-landing.html
+  https://api.example.org/api/v1/openapi.json:
+    bodyFile: specs/acme-3.1.yaml
+expect:
+  outcome: found
+  specURL: https://api.example.org/api/v1/openapi.json
+  attempts:
+  - url: https://api.example.org/
+    result: notASpec
+    detail: HTML page
+  - url: https://api.example.org/openapi.json
+    result: notFound
+  - url: https://api.example.org/openapi.yaml
+    result: notFound
+  - url: https://api.example.org/swagger.json
+    result: notFound
+  - url: https://api.example.org/v3/api-docs
+    result: notFound
+  - url: https://api.example.org/docs/openapi.json
+    result: notFound
+  - url: https://api.example.org/api-json
+    result: notFound
+  - url: https://api.example.org/api-docs
+    result: notFound
+  - url: https://api.example.org/v1/swagger.json
+    result: notFound
+  - url: https://api.example.org/v1/openapi.json
+    result: notFound
+  - url: https://api.example.org/v2/swagger.json
+    result: notFound
+  - url: https://api.example.org/v2/openapi.json
+    result: notFound
+  - url: https://api.example.org/v3/swagger.json
+    result: notFound
+  - url: https://api.example.org/v3/openapi.json
+    result: notFound
+  - url: https://api.example.org/api/swagger.json
+    result: notFound
+  - url: https://api.example.org/api/openapi.json
+    result: notFound
+  - url: https://api.example.org/api/v1/swagger.json
+    result: notFound
+  - url: https://api.example.org/api/v1/openapi.json
+    result: found
+  - url: https://api.example.org/docs-json
+    result: notNeeded
+  - url: https://api.example.org/api/docs-json
+    result: notNeeded
+  - url: https://api.example.org/docs
+    result: notNeeded
+  - url: https://api.example.org/api/docs
+    result: notNeeded
+  - url: https://api.example.org/swagger
+    result: notNeeded
+  - url: https://api.example.org/api
+    result: notNeeded

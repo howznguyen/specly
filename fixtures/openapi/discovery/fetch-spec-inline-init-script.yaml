@@ -1,0 +1,16 @@
+name: 'Auto-sync of a spec found inline in a docs script: fetchSpec reads the inline spec from the script again'
+mode: fetchSpec
+base: http://localhost:3000/docs/swagger-ui-init.js
+server:
+  http://localhost:3000/docs/swagger-ui-init.js:
+    headers: {Content-Type: application/javascript; charset=utf-8}
+    bodyFile: specs/docs-pages/nestjs-swagger-ui-init.js
+expect:
+  outcome: found
+  specURL: http://localhost:3000/docs/swagger-ui-init.js
+  title: Gallery API
+  attempts:
+  - url: http://localhost:3000/docs/swagger-ui-init.js
+    result: found
+    status: 200
+    detail: inline spec

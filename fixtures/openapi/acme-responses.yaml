@@ -1,0 +1,249 @@
+# Whole-response checks against the mock's Acme API: status, content type, then the body.
+spec: specs/acme-3.1.yaml
+cases:
+- name: user matches the spec
+  operation:
+    method: get
+    path: /users/{id}
+  response:
+    status: 200
+    contentType: application/json; charset=utf-8
+  body:
+    id: 42
+    email: an@acme.dev
+    name: Nguyen An
+    avatar: https://acme.dev/a.png
+    role: admin
+  expect:
+    matchedStatus: '200'
+    matchedMediaType: application/json
+    schemaPointer: '#/paths/~1users~1{id}/get/responses/200/content/application~1json/schema'
+    findings: []
+- name: the mock's three drifts (id as string, avatar missing, role not in enum)
+  operation:
+    method: get
+    path: /users/{id}
+  response:
+    status: 200
+    contentType: application/json
+  body:
+    id: '42'
+    email: an@acme.dev
+    name: Nguyen An
+    role: owner
+  expect:
+    matchedStatus: '200'
+    findings:
+    - pointer: /avatar
+      rule: required
+      schemaPointer: '#/components/schemas/User/required'
+      message: missing required property "avatar"
+    - pointer: /id
+      rule: type
+      expected: integer
+      actual: string
+      schemaPointer: '#/components/schemas/User/properties/id/type'
+      message: expected integer, got string "42"
+    - pointer: /role
+      rule: enum
+      expected:
+      - admin
+      - member
+      actual: owner
+      message: expected one of "admin", "member", got "owner"
+- name: 422 is not declared (the mock's warning)
+  operation:
+    method: get
+    path: /users/{id}
+  response:
+    status: 422
+    contentType: application/json
+  body:
+    title: Unprocessable
+  expect:
+    matchedStatus: null
+    findings:
+    - pointer: ''
+      rule: undeclaredStatus
+      expected:
+      - '200'
+      - '404'
+      actual: 422
+      message: 'status 422 is not declared (declared: 200, 404)'
+- name: a declared error status checks the error body through a $ref'd response
+  operation:
+    method: get
+    path: /users/{id}
+  response:
+    status: 404
+    contentType: application/problem+json
+  body:
+    title: Not found
+  expect:
+    matchedStatus: '404'
+    matchedMediaType: application/problem+json
+    findings:
+    - pointer: /status
+      rule: required
+      message: missing required property "status"
+- name: a status range (4XX) covers 409
+  operation:
+    method: post
+    path: /users
+  response:
+    status: 409
+    contentType: application/problem+json
+  body:
+    title: Email taken
+    status: 409
+  expect:
+    matchedStatus: 4XX
+    findings: []
+- name: default covers any status
+  operation:
+    method: get
+    path: /orders/{id}
+  response:
+    status: 503
+    contentType: application/problem+json
+  body:
+    title: Down
+    status: '503'
+  expect:
+    matchedStatus: default
+    findings:
+    - pointer: /status
+      rule: type
+      expected: integer
+      actual: string
+      message: expected integer, got string "503"
+- name: undeclared content type (HTML error page)
+  operation:
+    method: get
+    path: /users/{id}
+  response:
+    status: 200
+    contentType: text/html
+  bodyText: <html><body>Oops</body></html>
+  expect:
+    matchedStatus: '200'
+    matchedMediaType: null
+    findings:
+    - pointer: ''
+      rule: undeclaredContentType
+      expected:
+      - application/json
+      actual: text/html
+      message: 'content type text/html is not declared (declared: application/json)'
+- name: missing content type with a body
+  operation:
+    method: get
+    path: /users/{id}
+  response:
+    status: 200
+  bodyText: '{}'
+  expect:
+    findings:
+    - pointer: ''
+      rule: undeclaredContentType
+      expected:
+      - application/json
+      actual: null
+      message: 'no Content-Type header (declared: application/json)'
+- name: body that is not JSON
+  operation:
+    method: get
+    path: /users/{id}
+  response:
+    status: 200
+    contentType: application/json
+  bodyText: '{"id": 42,'
+  expect:
+    findings:
+    - pointer: ''
+      rule: invalidJSON
+      message: 'body is not valid JSON at line 1, column 11: expected a key'
+- name: array response with a bad item, nested object and uuid format
+  operation:
+    method: get
+    path: /users
+  response:
+    status: 200
+    contentType: application/json
+  body:
+  - id: 1
+    email: a@acme.dev
+    name: A
+    avatar: https://acme.dev/1.png
+  - id: 2
+    email: b@acme.dev
+    name: B
+    avatar: not a uri
+  expect:
+    findings:
+    - pointer: /1/avatar
+      rule: format
+      expected: uri
+      actual: not a uri
+      message: expected a valid uri, got "not a uri"
+- name: order with exclusiveMinimum, minItems and nested item rules
+  operation:
+    method: get
+    path: /orders/{id}
+  response:
+    status: 200
+    contentType: application/json
+  body:
+    id: not-a-uuid
+    total: 0
+    status: lost
+    items:
+    - sku: A1
+      quantity: 0
+    - quantity: 1
+  expect:
+    findings:
+    - pointer: /id
+      rule: format
+      expected: uuid
+      actual: not-a-uuid
+      message: expected a valid uuid, got "not-a-uuid"
+    - pointer: /items/0/quantity
+      rule: minimum
+      expected: 1
+      actual: 0
+      message: expected at least 1, got 0
+    - pointer: /items/1/sku
+      rule: required
+      message: missing required property "sku"
+    - pointer: /status
+      rule: enum
+      expected:
+      - pending
+      - paid
+      - shipped
+      actual: lost
+      message: expected one of "pending", "paid", "shipped", got "lost"
+    - pointer: /total
+      rule: exclusiveMinimum
+      expected: 0
+      actual: 0
+      message: expected more than 0, got 0
+- name: empty items array breaks minItems
+  operation:
+    method: get
+    path: /orders/{id}
+  response:
+    status: 200
+    contentType: application/json
+  body:
+    id: 6f1c2a4e-1b2c-4d3e-8f90-a1b2c3d4e5f6
+    total: 9.5
+    items: []
+  expect:
+    findings:
+    - pointer: /items
+      rule: minItems
+      expected: 1
+      actual: []
+      message: expected at least 1 item, got 0

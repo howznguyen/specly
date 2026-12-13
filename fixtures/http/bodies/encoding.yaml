@@ -1,0 +1,43 @@
+# Body bytes and default content type per body type. `bytes` is the exact body as text.
+- description: none
+  body: {type: none}
+  bytes: ""
+- description: json is sent verbatim
+  body: {type: json, content: "{ \"a\" : 1 }"}
+  contentType: application/json
+  bytes: "{ \"a\" : 1 }"
+- description: form encoding (WHATWG application/x-www-form-urlencoded)
+  body:
+    type: form
+    fields:
+      - {name: "a b", value: "1+1=2", enabled: true}
+      - {name: "*-._~", value: "ü&", enabled: true}
+      - {name: off, value: x, enabled: false}
+  contentType: application/x-www-form-urlencoded
+  bytes: "a+b=1%2B1%3D2&*-._%7E=%C3%BC%26"
+- description: multipart names with quotes and line breaks are escaped; part content type kept
+  boundary: B
+  body:
+    type: multipart
+    parts:
+      - {name: "say \"hi\"\r\n", value: "v", contentType: text/plain, enabled: true}
+      - {name: f, file: note.txt, filename: "a\"b.txt", contentType: text/x-note, enabled: true}
+  contentType: multipart/form-data; boundary=B
+  bytes: "--B\r\nContent-Disposition: form-data; name=\"say %22hi%22%0D%0A\"\r\nContent-Type: text/plain\r\n\r\nv\r\n--B\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a%22b.txt\"\r\nContent-Type: text/x-note\r\n\r\nhello file\n\r\n--B--\r\n"
+- description: empty multipart is just the closing boundary
+  boundary: B
+  body: {type: multipart, parts: []}
+  contentType: multipart/form-data; boundary=B
+  bytes: "--B--\r\n"
+- description: raw defaults to text/plain
+  body: {type: raw, content: "plain"}
+  contentType: text/plain
+  bytes: plain
+- description: a file body without a content type gets one guessed from its extension
+  body: {type: file, path: note.txt}
+  contentType: text/plain
+  bytes: "hello file\n"
+- description: a missing file is bodyFileMissing, naming the path
+  body: {type: file, path: does-not-exist.bin}
+  error: bodyFileMissing
+  errorPath: does-not-exist.bin

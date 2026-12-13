@@ -1,0 +1,24 @@
+description: |
+  The pull deleted a folder that holds an unsaved edit. The request and its folder come back in the merged
+  collection (the folder with its loaded settings) and both are conflicts, never a silent removal.
+loaded: collections/base
+disk: collections/admin-removed
+edits:
+  - set: "request:users/admin/audit"
+    fields: {headers: [{name: X-Audit, value: "1", enabled: true}]}
+expect:
+  isEmpty: false
+  added: []
+  removed: []
+  changed:
+    - {item: "request:users/list-users", fields: [url]}
+  conflicts:
+    - {item: "folder:users/admin", kind: editedRemovedOnDisk, localFields: [], diskFields: [auth, name, order, variables]}
+    - {item: "request:users/admin/audit", kind: editedRemovedOnDisk, localFields: [headers],
+       diskFields: [auth, body, headers, method, name, query, url, variables]}
+  keptEdits: []
+  merged:
+    "request:users/admin/audit": {headers: [{name: X-Audit, value: "1", enabled: true}]}
+    "request:users/list-users": {url: "{{baseUrl}}/v2/users"}
+  mergedItems: ["collection:", "environment:dev", "folder:users", "folder:users/admin", "request:health",
+                "request:users/admin/audit", "request:users/get-user", "request:users/list-users"]

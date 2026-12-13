@@ -1,0 +1,88 @@
+{
+  "info": {
+    "name": "Auth kinds",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "oauth2",
+    "oauth2": [
+      {"key": "grant_type", "value": "client_credentials"},
+      {"key": "accessTokenUrl", "value": "{{authUrl}}/oauth/token"},
+      {"key": "clientId", "value": "{{clientId}}"},
+      {"key": "clientSecret", "value": "{{clientSecret}}"},
+      {"key": "scope", "value": "read write"},
+      {"key": "client_authentication", "value": "body"},
+      {"key": "accessToken", "value": "eyJ-not-a-real-token"},
+      {"key": "addTokenTo", "value": "header"}
+    ]
+  },
+  "item": [
+    {
+      "name": "files",
+      "auth": {
+        "type": "oauth2",
+        "oauth2": [
+          {"key": "grant_type", "value": "password_credentials"},
+          {"key": "accessTokenUrl", "value": "{{authUrl}}/oauth/token"},
+          {"key": "clientId", "value": "cli"},
+          {"key": "username", "value": "{{user}}"},
+          {"key": "password", "value": "{{pass}}"},
+          {"key": "addTokenTo", "value": "queryParams"}
+        ]
+      },
+      "item": [
+        {"name": "folder", "request": {"method": "GET", "url": "{{baseUrl}}/files"}},
+        {"name": "Inherit explicitly", "request": {"auth": {"type": "inherit"}, "method": "GET", "url": "{{baseUrl}}/files/1"}}
+      ]
+    },
+    {
+      "name": "Login",
+      "request": {
+        "auth": {"type": "basic", "basic": [{"key": "username", "value": "{{user}}"}, {"key": "password", "value": "{{pass}}"}]},
+        "method": "POST",
+        "url": "{{baseUrl}}/login"
+      }
+    },
+    {
+      "name": "login",
+      "request": {
+        "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "literal-token-not-real"}]},
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer another-literal-not-real"}],
+        "url": "{{baseUrl}}/me"
+      }
+    },
+    {
+      "name": "Login",
+      "request": {
+        "auth": {"type": "apikey", "apikey": [{"key": "key", "value": "api_key"}, {"key": "value", "value": "{{key}}"}, {"key": "in", "value": "query"}]},
+        "method": "GET",
+        "url": "{{baseUrl}}/search"
+      }
+    },
+    {
+      "name": "Digest",
+      "request": {
+        "auth": {"type": "digest", "digest": [{"key": "username", "value": "u"}, {"key": "password", "value": "p"}]},
+        "method": "GET",
+        "url": "{{baseUrl}}/digest"
+      }
+    },
+    {
+      "name": "AWS",
+      "request": {
+        "auth": {"type": "awsv4", "awsv4": [{"key": "accessKey", "value": "{{aws}}"}]},
+        "method": "GET",
+        "url": "{{baseUrl}}/aws"
+      }
+    },
+    {
+      "name": "Key without name",
+      "request": {
+        "auth": {"type": "apikey", "apikey": [{"key": "value", "value": "{{key}}"}]},
+        "method": "GET",
+        "url": "{{baseUrl}}/k"
+      }
+    }
+  ]
+}

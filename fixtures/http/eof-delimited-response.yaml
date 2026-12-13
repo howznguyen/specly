@@ -1,0 +1,13 @@
+description: A response without Content-Length or chunking ends when the server closes the connection.
+server:
+  routes:
+    - path: /old
+      headers:
+        - {name: Content-Type, value: text/plain}
+      body: "until close"
+      closeAfterBody: true
+steps:
+  - request: {method: GET, url: "{{server}}/old", body: {type: none}}
+    expect:
+      status: 200
+      body: "until close"

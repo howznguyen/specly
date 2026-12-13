@@ -1,0 +1,110 @@
+name: Swagger UI with inline `urls` lists its specs in order; a 401 on the first does not stop the second
+base: http://localhost:8000/docs
+options:
+  includeLocalDevPorts: false
+server:
+  http://localhost:8000/docs:
+    headers:
+      Content-Type: text/html; charset=utf-8
+    bodyFile: specs/docs-pages/swagger-ui-inline-urls.html
+  http://localhost:8000/specs/public.yaml:
+    status: 401
+    headers:
+      WWW-Authenticate: Basic realm="docs"
+  http://localhost:8000/specs/admin.yaml:
+    bodyFile: specs/acme-3.1.yaml
+expect:
+  outcome: found
+  specURL: http://localhost:8000/specs/admin.yaml
+  authURL: http://localhost:8000/specs/public.yaml
+  attempts:
+  - url: http://localhost:8000/docs
+    result: docsPage
+    detail: Swagger UI
+  - url: http://localhost:8000/specs/public.yaml
+    result: needsAuth
+    detail: Basic
+    via: http://localhost:8000/docs
+  - url: http://localhost:8000/specs/admin.yaml
+    result: found
+    via: http://localhost:8000/docs
+  - url: http://localhost:8000/docs-json
+    result: notNeeded
+    via: http://localhost:8000/docs
+  - url: http://localhost:8000/docs-yaml
+    result: notNeeded
+    via: http://localhost:8000/docs
+  - url: http://localhost:8000/docs/openapi.json
+    result: notNeeded
+  - url: http://localhost:8000/docs/openapi.yaml
+    result: notNeeded
+  - url: http://localhost:8000/docs/swagger.json
+    result: notNeeded
+  - url: http://localhost:8000/docs/v3/api-docs
+    result: notNeeded
+  - url: http://localhost:8000/docs/docs/openapi.json
+    result: notNeeded
+  - url: http://localhost:8000/docs/api-json
+    result: notNeeded
+  - url: http://localhost:8000/docs/api-docs
+    result: notNeeded
+  - url: http://localhost:8000/openapi.json
+    result: notNeeded
+  - url: http://localhost:8000/openapi.yaml
+    result: notNeeded
+  - url: http://localhost:8000/swagger.json
+    result: notNeeded
+  - url: http://localhost:8000/v3/api-docs
+    result: notNeeded
+  - url: http://localhost:8000/api-json
+    result: notNeeded
+  - url: http://localhost:8000/api-docs
+    result: notNeeded
+  - url: http://localhost:8000/docs/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:8000/docs/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:8000/docs/v2/swagger.json
+    result: notNeeded
+  - url: http://localhost:8000/docs/v2/openapi.json
+    result: notNeeded
+  - url: http://localhost:8000/docs/v3/swagger.json
+    result: notNeeded
+  - url: http://localhost:8000/docs/v3/openapi.json
+    result: notNeeded
+  - url: http://localhost:8000/docs/api/swagger.json
+    result: notNeeded
+  - url: http://localhost:8000/docs/api/openapi.json
+    result: notNeeded
+  - url: http://localhost:8000/docs/api/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:8000/docs/api/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:8000/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:8000/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:8000/v2/swagger.json
+    result: notNeeded
+  - url: http://localhost:8000/v2/openapi.json
+    result: notNeeded
+  - url: http://localhost:8000/v3/swagger.json
+    result: notNeeded
+  - url: http://localhost:8000/v3/openapi.json
+    result: notNeeded
+  - url: http://localhost:8000/api/swagger.json
+    result: notNeeded
+  - url: http://localhost:8000/api/openapi.json
+    result: notNeeded
+  - url: http://localhost:8000/api/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:8000/api/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:8000/api/docs-json
+    result: notNeeded
+  - url: http://localhost:8000/api/docs
+    result: notNeeded
+  - url: http://localhost:8000/swagger
+    result: notNeeded
+  - url: http://localhost:8000/api
+    result: notNeeded

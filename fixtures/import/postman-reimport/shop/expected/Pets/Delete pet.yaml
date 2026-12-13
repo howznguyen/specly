@@ -1,0 +1,2 @@
+method: DELETE
+url: "{{baseUrl}}/pets/{{id}}"

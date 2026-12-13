@@ -1,0 +1,4 @@
+method: GET
+url: https://x.test/
+headers:
+  Accept: text/plain

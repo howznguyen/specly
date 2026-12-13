@@ -1,0 +1,19 @@
+description: |
+  Only IPv6 listens (::1) and the URL says localhost. The IPv6 attempt wins (and, where the system lists IPv4 first,
+  the refused IPv4 attempt does not end the connect). Skipped where `localhost` does not resolve to both families and an IPv6 loopback.
+requires: [dualStackLocalhost]
+server:
+  bind: "::1"
+  routes:
+    - path: /a
+      headers:
+        - {name: Content-Length, value: "2"}
+      body: v6
+steps:
+  - request: {method: GET, url: "http://localhost:{{port}}/a"}
+    expect:
+      status: 200
+      body: v6
+      remoteIP: "::1"
+      timings: [dnsResolved, connected, requestSent, firstByte, completed]
+      serverConnections: 1

@@ -1,0 +1,5 @@
+method: POST
+url: "{{baseUrl}}/pets/1"
+body:
+  type: json
+  content: "{\"name\": \"Tom\"}"

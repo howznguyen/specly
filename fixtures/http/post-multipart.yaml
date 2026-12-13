@@ -1,0 +1,32 @@
+description: Multipart with a text part and a file part (content type guessed from .txt), fixed boundary. Disabled parts are skipped. The file is streamed from disk; progress runs from 0 to the Content-Length.
+options:
+  multipartBoundary: XBOUNDARYX
+server:
+  routes:
+    - method: POST
+      path: /upload
+      headers:
+        - {name: Content-Length, value: "0"}
+steps:
+  - request:
+      method: POST
+      url: "{{server}}/upload"
+      body:
+        type: multipart
+        parts:
+          - {name: note, value: hello multipart, enabled: true}
+          - {name: doc, file: note.txt, enabled: true}
+          - {name: skipped, value: x, enabled: false}
+    expect:
+      sentHead:
+        - "POST /upload HTTP/1.1"
+        - "Host: {{authority}}"
+        - "User-Agent: specly-fixtures"
+        - "Accept: */*"
+        - "Accept-Encoding: gzip, deflate"
+        - "Content-Type: multipart/form-data; boundary=XBOUNDARYX"
+        - "Content-Length: 214"
+      sentBody: "--XBOUNDARYX\r\nContent-Disposition: form-data; name=\"note\"\r\n\r\nhello multipart\r\n--XBOUNDARYX\r\nContent-Disposition: form-data; name=\"doc\"; filename=\"note.txt\"\r\nContent-Type: text/plain\r\n\r\nhello file\n\r\n--XBOUNDARYX--\r\n"
+      sentBodySize: 214
+      uploadProgress: {total: 214, first: 0, last: 214, minEvents: 2}
+      status: 200

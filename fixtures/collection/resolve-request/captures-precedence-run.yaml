@@ -1,0 +1,28 @@
+description: |
+  Run values (captured at run time) come first: they beat the request, folder, identity, environment and collection,
+  and a run value beats a secret too. A run value is used as it is: the "{{tier}}" in it is not expanded.
+collection: read/captures/collection
+request: pets/get-pet
+environment: dev
+identity: alice
+secretKeyCollection: 3b0d6c1e-8f0a-4d2b-9c6e-1a2b3c4d5e6f
+secrets:
+  "@identity.alice.session": store-session
+run:
+  petId: "12"
+  region: run-region
+  tier: run-tier
+  owner: "{{tier}}"
+  session: run-session
+dynamic:
+  now: 0
+  uuids: []
+expect:
+  method: GET
+  url: "http://localhost:18090/pets/12"
+  headers:
+    - {name: X-Owner, value: "{{tier}}"}
+    - {name: X-Region, value: run-region}
+    - {name: X-Tier, value: run-tier}
+    - {name: X-Session, value: run-session}
+  body: {type: none}

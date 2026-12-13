@@ -1,0 +1,21 @@
+description: |
+  The authorization server sends the browser back with error and error_description (RFC 6749 section 4.1.2.1):
+  authorizationFailed with oauthError set. A redirect with the right state and no code is authorizationFailed too.
+  Nothing is sent to the token endpoint.
+now: 1000
+flow:
+  type: oauth2
+  grantType: authorization_code
+  authorizationUrl: https://id.test/authorize
+  tokenUrl: https://id.test/token
+  clientId: specly-cli
+browser:
+  - redirectQuery: "error=access_denied&error_description=The%20user%20said%20no&state={{state}}"
+  - redirectQuery: "state={{state}}"
+routes: {}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {error: authorizationFailed, oauthError: access_denied}
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {error: authorizationFailed}
+expectRequests: []

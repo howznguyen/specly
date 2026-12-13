@@ -1,0 +1,18 @@
+# 3.0 and 2.0 schemas are converted first, so their keywords mean the same here.
+spec:
+  openapi: 3.0.3
+  info: {title: Thirty, version: "1"}
+  paths: {}
+  components:
+    schemas:
+      Price:
+        type: object
+        properties:
+          amount: {type: integer, minimum: 0, exclusiveMinimum: true}
+          note: {type: string, nullable: true}
+          code: {$ref: "#/components/schemas/Code", nullable: true}
+      Code: {type: string, enum: [EUR, USD]}
+cases:
+  - name: boolean exclusiveMinimum, nullable and nullable $ref
+    schema: "#/components/schemas/Price"
+    expect: {"amount": 1, "note": "string", "code": "EUR"}

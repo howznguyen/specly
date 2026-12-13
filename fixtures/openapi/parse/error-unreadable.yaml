@@ -1,0 +1,3 @@
+name: Text that is neither JSON nor YAML
+spec: specs/broken.txt
+expectError: unreadable

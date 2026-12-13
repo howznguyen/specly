@@ -1,0 +1,20 @@
+description: Bearer auth inherited from the collection (folder auth inherits too); disabled form fields are dropped.
+collection: read/full/collection
+request: auth/token-form
+environment: dev
+secretKeyCollection: 3b0f6c1e-8d2a-4c57-9e41-7a5d2f0c9b18
+secrets:
+  token: tok-abc
+dynamic:
+  now: 0
+  uuids: []
+expect:
+  method: POST
+  url: "http://localhost:8080/oauth/token"
+  headers:
+    - {name: Authorization, value: Bearer tok-abc}
+  body:
+    type: form
+    fields:
+      - {name: grant_type, value: client_credentials, enabled: true}
+      - {name: scope, value: read write, enabled: true}

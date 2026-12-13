@@ -1,0 +1,19 @@
+name: No openid-configuration, so OAuth 2 authorization server metadata (RFC 8414) under the origin
+input: https://auth.example.com/tenant1
+server:
+  https://auth.example.com/.well-known/oauth-authorization-server/tenant1:
+    body:
+      issuer: https://auth.example.com/tenant1
+      token_endpoint: https://auth.example.com/tenant1/token
+      grant_types_supported: [client_credentials]
+expect:
+  outcome: partial
+  documentURL: https://auth.example.com/.well-known/oauth-authorization-server/tenant1
+  configuration:
+    tokenEndpoint: https://auth.example.com/tenant1/token
+    grantTypesSupported: [client_credentials]
+    grantTypesDeclared: true
+  problems: [{code: missingAuthorizationEndpoint, field: authorization_endpoint}]
+  attempts:
+    - {url: https://auth.example.com/tenant1/.well-known/openid-configuration, result: notFound, status: 404}
+    - {url: https://auth.example.com/.well-known/oauth-authorization-server/tenant1, result: found, status: 200}

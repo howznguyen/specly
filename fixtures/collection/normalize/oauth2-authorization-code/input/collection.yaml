@@ -1,0 +1,7 @@
+# Flow style, defaults written out, keys in any order.
+name: OAuth code
+format: 1
+auth: {type: oauth2, pkce: true, clientId: specly-desktop, grantType: authorization_code,
+       authorizationParameters: [], authorizationUrl: "https://id.example.com/authorize",
+       tokenUrl: 'https://id.example.com/token', clientAuthentication: basic,
+       redirectUri: "{{redirectUri}}"}

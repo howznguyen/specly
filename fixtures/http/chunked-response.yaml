@@ -1,0 +1,19 @@
+description: A chunked response arrives in pieces and is joined; the framing is not part of the body.
+server:
+  routes:
+    - path: /stream
+      headers:
+        - {name: Content-Type, value: text/plain}
+        - {name: Transfer-Encoding, value: chunked}
+      chunks: ["first,", "second,", "third"]
+      chunkDelayMs: 20
+steps:
+  - request: {method: GET, url: "{{server}}/stream", body: {type: none}}
+    expect:
+      status: 200
+      headers:
+        - {name: Content-Type, value: text/plain}
+        - {name: Transfer-Encoding, value: chunked}
+      body: "first,second,third"
+      wireBodySize: 18
+      timings: [dnsResolved, connected, requestSent, firstByte, completed]

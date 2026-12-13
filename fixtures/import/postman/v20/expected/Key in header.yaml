@@ -1,0 +1,12 @@
+method: GET
+url: https://api.example.com/things
+headers:
+  - name: Accept
+    value: application/json
+  - name: X-Trace
+    value: "1"
+auth:
+  type: apiKey
+  name: X-Key
+  value: "{{key}}"
+  in: header

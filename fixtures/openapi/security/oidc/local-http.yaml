@@ -1,0 +1,16 @@
+name: Plain http endpoints are allowed on loopback hosts (the dev auth server)
+input: http://localhost:18090/
+server:
+  http://localhost:18090/.well-known/openid-configuration:
+    body:
+      issuer: http://localhost:18090
+      authorization_endpoint: http://localhost:18090/authorize
+      token_endpoint: http://localhost:18090/oauth/token
+      grant_types_supported: [client_credentials, refresh_token]
+expect:
+  outcome: found
+  configuration:
+    issuer: http://localhost:18090
+    tokenEndpoint: http://localhost:18090/oauth/token
+    grantTypesSupported: [client_credentials, refresh_token]
+  problems: []

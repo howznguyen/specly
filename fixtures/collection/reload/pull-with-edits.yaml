@@ -1,0 +1,47 @@
+description: |
+  The same pull while the user has unsaved edits. An edit of an item the pull did not touch is kept. Items both
+  sides changed are conflicts: the merged item is the disk version with the fields the user changed taken from the
+  user's version (list-users keeps the pulled url and headers and the user's description; the environment keeps the
+  user's variables). An edited request deleted on disk and a request added on both sides with different content are
+  kept as the user has them. folder:orders exists on both sides the same way (a request added in it), so it is
+  simply added.
+loaded: collections/base
+disk: collections/pulled
+edits:
+  - set: "request:health"
+    fields: {url: "{{baseUrl}}/healthz"}
+  - set: "request:users/list-users"
+    fields: {description: All users}
+  - set: "request:users/get-user"
+    fields: {url: "{{baseUrl}}/users/{{userId}}"}
+  - set: "request:orders/create-order"
+    fields: {method: PUT, url: "{{baseUrl}}/orders/draft"}
+  - set: "environment:dev"
+    fields: {variables: [{name: baseUrl, value: "http://localhost:9090", secret: false}]}
+expect:
+  isEmpty: false
+  added: ["folder:orders"]
+  removed: []
+  changed:
+    - {item: "collection:", fields: [description]}
+    - {item: "folder:users", fields: [description]}
+  conflicts:
+    - {item: "environment:dev", kind: bothChanged, localFields: [variables], diskFields: [variables]}
+    - {item: "request:orders/create-order", kind: bothAdded, localFields: [body, method, url],
+       diskFields: [auth, body, headers, method, name, query, url, variables]}
+    - {item: "request:users/get-user", kind: editedRemovedOnDisk, localFields: [url],
+       diskFields: [auth, body, headers, method, name, query, url, variables]}
+    - {item: "request:users/list-users", kind: bothChanged, localFields: [description], diskFields: [headers, url]}
+  keptEdits: ["request:health"]
+  merged:
+    "request:health": {url: "{{baseUrl}}/healthz"}
+    "request:users/list-users":
+      url: "{{baseUrl}}/v2/users"
+      description: All users
+      headers: [{name: Accept, value: application/json, enabled: true}]
+    "request:users/get-user": {url: "{{baseUrl}}/users/{{userId}}"}
+    "request:orders/create-order": {method: PUT, url: "{{baseUrl}}/orders/draft", body: {type: none}}
+    "environment:dev": {variables: [{name: baseUrl, value: "http://localhost:9090", secret: false}]}
+  mergedItems: ["collection:", "environment:dev", "folder:orders", "folder:users", "folder:users/admin", "request:health",
+                "request:orders/create-order", "request:users/admin/audit", "request:users/get-user",
+                "request:users/list-users"]

@@ -1,0 +1,19 @@
+description: |
+  The active environment overrides collection variables (precedence request, folder, environment, collection),
+  so baseUrl is dev's value while apiVersion and apiKey keep the collection defaults. Query values are
+  percent-encoded, disabled query entries are dropped, the folder's API key header comes after the request headers.
+collection: resolve-request/collections/with-key
+request: users/list-users
+environment: dev
+dynamic:
+  now: 1700000000
+  uuids: [11111111-2222-4333-8444-555555555555]
+expect:
+  method: GET
+  url: "http://localhost:8080/v2/users?limit=20&q=a%20b%26c%3D%C3%A9"
+  headers:
+    - {name: Accept, value: application/json}
+    - {name: X-Request-Id, value: 11111111-2222-4333-8444-555555555555}
+    - {name: X-API-Key, value: key-123}
+  body:
+    type: none

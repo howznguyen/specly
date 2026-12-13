@@ -1,0 +1,7 @@
+method: GET
+url: "{{baseUrl}}/search"
+auth:
+  type: apiKey
+  name: api_key
+  value: "{{key}}"
+  in: query

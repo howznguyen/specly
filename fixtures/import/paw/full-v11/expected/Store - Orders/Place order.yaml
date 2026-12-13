@@ -1,0 +1,22 @@
+method: POST
+url: "{{baseUrl}}/orders"
+auth:
+  type: oauth2
+  grantType: client_credentials
+  tokenUrl: https://auth.example.com/oauth/token
+  clientId: shop-cli
+  clientSecret: oauth-secret-not-real
+  scope: "orders:write"
+  clientAuthentication: body
+  apply:
+    in: header
+    name: Authorization
+    value: "Bearer {{accessToken}}"
+body:
+  type: form
+  fields:
+    - name: petId
+      value: "42"
+    - name: note
+      value: rush
+      enabled: false

@@ -1,0 +1,19 @@
+description: A JSON body adds Content-Type and Content-Length; the cookie jar adds Cookie.
+server:
+  routes:
+    - {path: /items, headers: [{name: Content-Length, value: "0"}]}
+cookies:
+  - {url: "{{server}}/", setCookie: ["sid=s1; Path=/", "theme=dark; Path=/"]}
+request:
+  method: POST
+  url: "{{server}}/items"
+  body: {type: json, content: "{\"name\":\"Kettle\"}"}
+preview:
+  headers:
+    - {name: Host, value: "{{authority}}", source: transport, control: override, detail: from the URL}
+    - {name: User-Agent, value: specly-fixtures, source: transport, control: override}
+    - {name: Accept, value: "*/*", source: transport, control: override}
+    - {name: Accept-Encoding, value: "gzip, deflate", source: transport, control: override}
+    - {name: Cookie, value: "sid=s1; theme=dark", source: cookie, control: fixed, detail: from the cookie jar}
+    - {name: Content-Type, value: application/json, source: body, control: override}
+    - {name: Content-Length, value: "17", source: body, control: fixed, detail: "Computed from the body. A row is sent as written and the connection is not reused."}

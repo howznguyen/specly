@@ -1,0 +1,36 @@
+description: The login itself answers 401. That is loginFailed with the login response, not a retry loop.
+environment:
+  name: dev
+  variables:
+    - {name: baseUrl, value: "http://api.test"}
+identities:
+  - name: admin
+    variables:
+      - {name: username, value: admin@specly.dev}
+      - {name: password, secret: true}
+secrets:
+  "@identity.admin.password": admin-pass
+now: 1000
+flow:
+  type: login
+  request:
+    url: "{{baseUrl}}/auth/login"
+    body:
+      type: json
+      content: '{"username":"{{username}}","password":"{{password}}"}'
+  refresh:
+    url: "{{baseUrl}}/auth/refresh"
+    body:
+      type: json
+      content: '{"refreshToken":"{{refreshToken}}"}'
+routes:
+  "POST /auth/login":
+    - {status: 401, json: {error: invalid_credentials}}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {error: loginFailed, errorStatus: 401}
+expectRequests:
+  - method: POST
+    url: http://api.test/auth/login
+    headers: []
+    body: {type: json, content: '{"username":"admin@specly.dev","password":"admin-pass"}'}

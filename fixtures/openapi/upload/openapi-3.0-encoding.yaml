@@ -1,0 +1,210 @@
+name: OpenAPI 3.0 multipart with encoding.contentType, format binary and base64, a closed schema, and a form body
+spec:
+  openapi: 3.0.3
+  info: {title: Profiles, version: "1"}
+  paths:
+    /profile:
+      post:
+        requestBody:
+          required: true
+          content:
+            multipart/form-data:
+              schema: {$ref: "#/components/schemas/ProfileUpload"}
+              encoding:
+                profileImage: {contentType: "image/png, image/jpeg"}
+                address: {contentType: application/json}
+            application/json:
+              schema: {$ref: "#/components/schemas/Profile"}
+        responses: {"204": {description: saved}}
+    /contact:
+      post:
+        requestBody:
+          content:
+            application/x-www-form-urlencoded:
+              schema:
+                type: object
+                required: [email]
+                properties:
+                  email: {type: string, format: email}
+                  photo: {type: string, format: binary}
+        responses: {"204": {description: sent}}
+  components:
+    schemas:
+      ProfileUpload:
+        type: object
+        additionalProperties: false
+        required: [id, profileImage]
+        properties:
+          id: {type: string, format: uuid}
+          createdAt: {type: string, format: date-time, readOnly: true}
+          address: {$ref: "#/components/schemas/Address"}
+          profileImage: {type: string, description: a string that encoding turns into a file}
+          avatar: {type: string, format: base64}
+          thumbnail: {type: string, format: binary}
+          nickname: {type: string, example: rex}
+      Address:
+        type: object
+        properties:
+          street: {type: string}
+          city: {type: string, example: Hanoi}
+      Profile:
+        type: object
+        properties:
+          id: {type: string}
+operations:
+  - method: post
+    path: /profile
+    templates:
+      - {mediaType: application/json, kind: json, required: true, parts: [], example: "{\n  \"id\": \"string\"\n}"}
+      - mediaType: multipart/form-data
+        kind: multipart
+        required: true
+        additionalParts: false
+        parts:
+          - {name: id, kind: text, required: true, value: 00000000-0000-4000-8000-000000000000, contentType: null}
+          - {name: address, kind: text, required: false, value: '{"street":"string","city":"Hanoi"}', contentType: application/json}
+          - {name: profileImage, kind: file, required: true, value: null, contentType: null,
+             allowedContentTypes: [image/png, image/jpeg], transferEncoding: null,
+             description: a string that encoding turns into a file}
+          - {name: avatar, kind: file, required: false, allowedContentTypes: [], transferEncoding: base64}
+          - {name: thumbnail, kind: file, required: false, allowedContentTypes: [], transferEncoding: null}
+          - {name: nickname, kind: text, required: false, value: rex}
+    body: {type: json, content: "{\n  \"id\": \"string\"\n}"}
+    checks:
+      - name: a filled body fits
+        mediaType: multipart/form-data
+        body:
+          type: multipart
+          parts:
+            - {name: id, value: 7c1d}
+            - {name: address, value: "{}", contentType: application/json}
+            - {name: profileImage, file: files/pixel.png}
+        expect: []
+      - name: required parts missing
+        mediaType: multipart/form-data
+        body: {type: multipart, parts: [{name: nickname, value: rex}]}
+        expect:
+          - {code: missingPart, part: id, message: "missing required part `id`"}
+          - {code: missingPart, part: profileImage, message: "missing required part `profileImage`"}
+      - name: a part that is off counts as missing
+        mediaType: multipart/form-data
+        body:
+          type: multipart
+          parts:
+            - {name: id, value: 7c1d, enabled: false}
+            - {name: profileImage, file: files/pixel.png}
+        expect:
+          - {code: missingPart, part: id, message: "missing required part `id`"}
+      - name: required file part with no file chosen
+        mediaType: multipart/form-data
+        body:
+          type: multipart
+          parts:
+            - {name: id, value: 7c1d}
+            - {name: profileImage, file: ""}
+        expect:
+          - {code: missingFile, part: profileImage, message: "choose a file for required part `profileImage`"}
+      - name: a GIF where PNG or JPEG is allowed (type guessed from the name)
+        mediaType: multipart/form-data
+        body:
+          type: multipart
+          parts:
+            - {name: id, value: 7c1d}
+            - {name: profileImage, file: files/cat.gif}
+        expect:
+          - code: contentTypeNotAllowed
+            part: profileImage
+            expected: [image/png, image/jpeg]
+            actual: image/gif
+            message: "`cat.gif` is image/gif, the spec accepts image/png or image/jpeg"
+      - name: the part's own content type wins over the name
+        mediaType: multipart/form-data
+        body:
+          type: multipart
+          parts:
+            - {name: id, value: 7c1d}
+            - {name: profileImage, file: files/pixel.png, contentType: "image/webp; q=1"}
+        expect:
+          - {code: contentTypeNotAllowed, part: profileImage, actual: image/webp,
+             message: "`pixel.png` is image/webp, the spec accepts image/png or image/jpeg"}
+      - name: the type is guessed from the real path (case-insensitive), not the announced file name
+        mediaType: multipart/form-data
+        body:
+          type: multipart
+          parts:
+            - {name: id, value: 7c1d}
+            - {name: profileImage, file: files/CAT.GIF, filename: photo.png}
+        expect:
+          - {code: contentTypeNotAllowed, part: profileImage, actual: image/gif,
+             message: "`CAT.GIF` is image/gif, the spec accepts image/png or image/jpeg"}
+      - name: an upper-case extension still fits
+        mediaType: multipart/form-data
+        body:
+          type: multipart
+          parts:
+            - {name: id, value: 7c1d}
+            - {name: profileImage, file: files/PHOTO.JPG}
+        expect: []
+      - name: an unknown extension with no declared type is not checked
+        mediaType: multipart/form-data
+        body:
+          type: multipart
+          parts:
+            - {name: id, value: 7c1d}
+            - {name: profileImage, file: files/blob}
+        expect: []
+      - name: a file in a text part and text in a file part
+        mediaType: multipart/form-data
+        body:
+          type: multipart
+          parts:
+            - {name: id, file: files/note.txt}
+            - {name: profileImage, value: pixel.png}
+        expect:
+          - {code: fileInTextPart, part: id, expected: [text], actual: file, message: "part `id` expects text, got a file"}
+          - {code: textInFilePart, part: profileImage, expected: [file], actual: text, message: "part `profileImage` expects a file, got text"}
+      - name: parts the closed schema does not name, each reported once
+        mediaType: multipart/form-data
+        body:
+          type: multipart
+          parts:
+            - {name: id, value: 7c1d}
+            - {name: profileImage, file: files/pixel.png}
+            - {name: extra, value: a}
+            - {name: extra, value: b}
+            - {name: createdAt, value: "2026-01-01T00:00:00Z"}
+        expect:
+          - {code: unknownPart, part: extra, message: "part `extra` is not in the spec"}
+          - {code: unknownPart, part: createdAt, message: "part `createdAt` is not in the spec"}
+      - name: no body where a body is required
+        mediaType: multipart/form-data
+        body: {type: none}
+        expect:
+          - {code: wrongBodyType, expected: [multipart], actual: none, message: "the spec requires a multipart body, got no body"}
+      - name: text fits a JSON template
+        body: {type: raw, content: "{}", contentType: application/json}
+        expect: []
+      - name: multipart against the JSON template
+        body: {type: multipart, parts: []}
+        expect:
+          - {code: wrongBodyType, expected: [json], actual: multipart, message: "the spec expects a JSON body, got a multipart body"}
+  - method: post
+    path: /contact
+    templates:
+      - mediaType: application/x-www-form-urlencoded
+        kind: form
+        required: false
+        additionalParts: true
+        parts:
+          - {name: email, kind: text, required: true, value: user@example.com}
+          - {name: photo, kind: text, required: false, value: ""}
+    body:
+      type: form
+      fields:
+        - {name: email, value: user@example.com, enabled: true}
+        - {name: photo, value: "", enabled: false}
+    checks:
+      - name: a missing required field
+        body: {type: form, fields: [{name: photo, value: x}]}
+        expect:
+          - {code: missingPart, part: email, message: "missing required field `email`"}

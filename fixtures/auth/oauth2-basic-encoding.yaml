@@ -1,0 +1,27 @@
+description: |
+  RFC 6749 section 2.3.1: client id and secret are URL-encoded before Basic. Specly percent-encodes everything outside
+  A-Z a-z 0-9 - . _ ~ (a space is %20), so "ci bot" and "s:c" become ci%20bot:s%3Ac.
+environment:
+  name: dev
+  variables: [{name: baseUrl, value: "http://api.test"}]
+now: 1000
+flow:
+  type: oauth2
+  grantType: client_credentials
+  tokenUrl: "{{baseUrl}}/oauth/token"
+  clientId: ci bot
+  clientSecret: "s:c"
+routes:
+  "POST /oauth/token":
+    - {status: 200, json: {access_token: cc-1}}
+  "GET /api/items":
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200}
+expectRequests:
+  - method: POST
+    url: http://api.test/oauth/token
+    headers: [{name: Accept, value: application/json}, {name: Authorization, value: "Basic Y2klMjBib3Q6cyUzQWM="}]
+    body: {type: form, fields: [{name: grant_type, value: client_credentials}]}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer cc-1}]}

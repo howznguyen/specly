@@ -1,0 +1,32 @@
+name: A partial document keeps what is usable and lists every problem
+input: https://id.example.com
+server:
+  https://id.example.com/.well-known/openid-configuration:
+    body:
+      issuer: https://other.example.com
+      authorization_endpoint: https://id.example.com/authorize
+      userinfo_endpoint: http://id.example.com/userinfo
+      jwks_uri: /keys
+      scopes_supported: openid profile
+      grant_types_supported: [client_credentials, 7]
+      device_authorization_endpoint: 42
+expect:
+  outcome: partial
+  configuration:
+    issuer: https://other.example.com
+    authorizationEndpoint: https://id.example.com/authorize
+    tokenEndpoint: null
+    userinfoEndpoint: null
+    jwksURI: null
+    deviceAuthorizationEndpoint: null
+    grantTypesSupported: [authorization_code, implicit]
+    grantTypesDeclared: false
+    scopesSupported: []
+  problems:
+    - {code: wrongType, field: device_authorization_endpoint}
+    - {code: invalidURL, field: userinfo_endpoint}
+    - {code: invalidURL, field: jwks_uri}
+    - {code: wrongType, field: grant_types_supported}
+    - {code: wrongType, field: scopes_supported}
+    - {code: issuerMismatch, field: issuer}
+    - {code: missingTokenEndpoint, field: token_endpoint}

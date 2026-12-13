@@ -1,0 +1,9 @@
+method: POST
+url: "{{baseUrl}}/pets"
+auth:
+  type: basic
+  username: alice
+  password: basic-pass-not-real
+body:
+  type: json
+  content: "{\"name\":\"Milo\",\"kind\":\"cat\"}"

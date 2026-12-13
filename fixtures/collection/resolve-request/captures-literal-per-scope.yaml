@@ -1,0 +1,26 @@
+description: |
+  Captured values are literal in every scope, so a response that returns "{{session}}" or "{{owner}}" can never
+  make the next request expand another variable or a secret. Run values are always literal; environment and
+  identity values marked `literal: true` (as captures write them) are too. A plain environment value with the same
+  text (envTemplate) is still expanded, as before.
+collection: read/captures/collection
+request: pets/echo
+environment: dev
+identity: alice
+secretKeyCollection: 3b0d6c1e-8f0a-4d2b-9c6e-1a2b3c4d5e6f
+secrets:
+  "@identity.alice.session": store-session
+run:
+  runCaptured: "{{session}}"
+dynamic:
+  now: 0
+  uuids: []
+expect:
+  method: GET
+  url: "http://localhost:18090/echo"
+  headers:
+    - {name: X-Run, value: "{{session}}"}
+    - {name: X-Environment, value: "{{owner}}"}
+    - {name: X-Identity, value: "{{session}}"}
+    - {name: X-Template, value: identity-owner}
+  body: {type: none}

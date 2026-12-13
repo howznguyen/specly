@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1400" height="760">
+<rect width="700" height="760" fill="#F6F7F9"/><rect x="700" width="700" height="760" fill="#15171C"/>
+<image x="40" y="40" width="160" height="160" xlink:href="mark-light.svg"/><image x="240" y="40" width="160" height="160" xlink:href="tile.svg"/><image x="440" y="40" width="160" height="160" xlink:href="mark-mono-black.svg"/>
+<image x="740" y="40" width="160" height="160" xlink:href="mark-dark.svg"/><image x="940" y="40" width="160" height="160" xlink:href="tile.svg"/><image x="1140" y="40" width="160" height="160" xlink:href="mark-mono-white.svg"/>
+<image x="40" y="250" width="600" height="193" xlink:href="wordmark-light.svg"/><image x="740" y="250" width="600" height="193" xlink:href="wordmark-dark.svg"/>
+<image x="40" y="480" width="300" height="97" xlink:href="wordmark-mono-black.svg"/><image x="740" y="480" width="300" height="97" xlink:href="wordmark-mono-white.svg"/>
+<image x="40" y="620" width="16" height="16" xlink:href="tile.svg"/><image x="70" y="616" width="24" height="24" xlink:href="tile.svg"/><image x="110" y="612" width="32" height="32" xlink:href="tile.svg"/><image x="160" y="620" width="16" height="16" xlink:href="mark-light.svg"/><image x="190" y="612" width="100" height="32" xlink:href="wordmark-light.svg"/>
+<image x="740" y="620" width="16" height="16" xlink:href="tile.svg"/><image x="770" y="616" width="24" height="24" xlink:href="tile.svg"/><image x="810" y="612" width="32" height="32" xlink:href="tile.svg"/><image x="860" y="620" width="16" height="16" xlink:href="mark-dark.svg"/><image x="890" y="612" width="100" height="32" xlink:href="wordmark-dark.svg"/>
+</svg>

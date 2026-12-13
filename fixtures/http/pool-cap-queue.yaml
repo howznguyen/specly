@@ -1,0 +1,23 @@
+description: |
+  At most maxConnectionsPerKey HTTP/1.1 connections per key (here 2; the default is 6). Five sends at once
+  open two connections; the other three wait for a returned connection, and their timings carry a `dequeued` mark.
+options:
+  maxConnectionsPerKey: 2
+server:
+  routes:
+    - path: /slow
+      delayMs: 200
+      headers:
+        - {name: Content-Length, value: "1"}
+      body: s
+steps:
+  - request: {method: GET, url: "{{server}}/slow"}
+    concurrent: 5
+    expect:
+      status: 200
+      serverConnections: 2
+      dequeuedCount: 3
+      reusedCount: 3
+      minQueueMs: 150
+      poolWaiting: 0
+      poolIdle: 2

@@ -1,0 +1,9 @@
+format: 1
+id: "11111111-2222-4333-8444-555555555555"
+name: Shop
+variables:
+  - name: baseUrl
+    value: https://shop.example.com/v2
+order:
+  - Pets
+  - Health.yaml

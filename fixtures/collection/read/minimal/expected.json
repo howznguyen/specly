@@ -1,0 +1,41 @@
+{
+  "auth" : {
+    "type" : "none"
+  },
+  "environments" : [
+
+  ],
+  "format" : 1,
+  "items" : [
+    {
+      "request" : {
+        "auth" : {
+          "type" : "inherit"
+        },
+        "body" : {
+          "type" : "none"
+        },
+        "headers" : [
+
+        ],
+        "method" : "GET",
+        "name" : "ping",
+        "query" : [
+
+        ],
+        "url" : "https://example.com/",
+        "variables" : [
+
+        ]
+      },
+      "type" : "request"
+    }
+  ],
+  "name" : "Minimal",
+  "order" : [
+
+  ],
+  "variables" : [
+
+  ]
+}

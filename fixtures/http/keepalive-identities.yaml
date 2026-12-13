@@ -1,0 +1,27 @@
+description: Connections are never shared across identities; each identity reuses its own.
+server:
+  routes:
+    - path: /me
+      headers:
+        - {name: Content-Length, value: "2"}
+      body: me
+steps:
+  - request: {method: GET, url: "{{server}}/me"}
+    options: {identity: alice}
+    expect:
+      reused: false
+  - request: {method: GET, url: "{{server}}/me"}
+    options: {identity: bob}
+    expect:
+      reused: false
+      serverConnections: 2
+  - request: {method: GET, url: "{{server}}/me"}
+    options: {identity: alice}
+    expect:
+      reused: true
+  - request: {method: GET, url: "{{server}}/me"}
+    options: {identity: bob}
+    expect:
+      reused: true
+      serverConnections: 2
+      poolIdle: 2

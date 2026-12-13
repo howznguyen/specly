@@ -1,0 +1,43 @@
+# Architecture
+
+Specly is one Swift package (core, CLI, MCP) plus a Mac app in `App/` that uses it.
+The package builds and tests on macOS 14+ and Linux. Decision record: Knowns decision
+"Lõi Swift cho MVP, giữ đường lên Windows bằng ranh giới nền tảng và fixtures trung lập ngôn ngữ".
+
+## Targets
+
+| Target | Holds | Depends on |
+|---|---|---|
+| `SpeclyCore` | Domain model, YAML collection format (`format: 1`, schema in `schemas/collection.v1.json`), environments and variable resolution, `SecretStore` / `FileWatcher` / `SyncProvider` protocols (plus `EnvironmentSecretStore` for CI, which maps reserved identity secret names to `SPECLY_IDENTITY_<ID>__<VAR>`), the content type table for file uploads (`ContentTypes`), the key/value core of the request tables (`KeyValue/`: `URLQuery` rows and URL text both ways, OpenAPI serialization styles in `ParameterSerializer`, `BulkEdit`, `HeaderValidation`), exchange types (`ResolvedRequest`, `ResponseRecord`, `Timings`) so core API events can carry a response without depending on HTTP, the `Codable` commands and events of the core API, and types more than one target needs: `JSONNode` (ordered JSON with its JSON and YAML 1.2 readers), `Pointer` (RFC 6901), `HTTPMethod`, `ParameterLocation`, and the `SpecFetcher` protocol with `FetchRequest` / `FetchResponse`; `JSONQuery` (RFC 9535 JSONPath, matches with pointer and normalized path), `JSONText` (format and minify JSON text without parsing it, number text and `{{var}}` kept), and `DocumentReadError` with line, column and offset; `ReloadDiffer` compares the loaded collection, the user's unsaved version and the folder read again from disk (added, removed, changed fields, conflicts) and gives a merged collection that keeps every unsaved edit; response captures (`CaptureRule` on a request, `Captures.apply` taking values from the body by JSONPath, a header, the status or a cookie, `CaptureStore` routing them to run memory, the environment or the identity, secrets only to the `SecretStore`) and `RunVariables`, the in-memory scope that comes first in `VariableResolver` (run > request > folders > identity > environment > collection), and `Script` (pre-request and post-response scripts stored as `scripts:` on a collection, folder or request; Postman imports default to `enabled: false` until enabled) | no Specly target (Yams only) |
+| `SpeclyHTTP` | `HTTPTransport` protocol and the SwiftNIO implementation: phase timing marks, exact bytes on the wire, HTTP/1.1, TLS, HTTP/2 by ALPN, every resolved address raced (Happy Eyeballs, RFC 8305), gzip/deflate, redirects (off by default), per-identity cookie jars, body encoders. File and multipart bodies are planned up front (files checked and measured, exact `Content-Length`) and streamed from disk in chunks with write backpressure, so memory stays flat; upload progress is a `TransportEvent`. WebSocket and SSE come later | `SpeclyCore`, SwiftNIO |
+| `SpeclyOpenAPI` | OpenAPI 3.0/3.1 and Swagger 2.0 parsing, spec discovery (standard paths, parent paths, docs pages and their scripts) through `SpecFetcher` (defined in `SpeclyCore`), spec diff, response validation with our own finding messages, example generation, auth suggestions and proposals from securitySchemes (login guess), OpenID Connect discovery, WWW-Authenticate parsing and spec fetch with per-origin credentials, request body templates for uploads (multipart parts with file slots, file bodies, form fields) and checks of a body against them, `ParameterChecker` (parameter values against their schema, with suggestions), and discovery of inline specs in docs pages and scripts (NestJS `swaggerDoc`) plus NestJS `<docs>-json` / `-yaml` siblings and common docs pages, `SpecRefetcher` (conditional GET with ETag / Last-Modified, SHA-256 content hash, unchanged / changed with diff / failed), and `RequestRebaser` (three-way rebase of a saved request onto a changed operation, with changes and conflicts) | `SpeclyCore`, Yams, swift-json-schema, swift-crypto (SHA-256) |
+| `SpeclyAuth` | `RequestPreview`: the effective URL and headers of a request (source and control of each) without sending, from the transport's own header planner. Auth sessions per (collection or spec source, environment, identity): login flows (`Auth.login`) and OAuth 2 client credentials / refresh token, token extraction and placement, refresh before expiry, one resend after a 401, one cookie jar per identity, shared in-flight logins, token state cached through `SecretStore`. The model (`Identity`, `LoginFlow`, `OAuth2Settings`, `JSONPath`) is in `SpeclyCore`. OAuth 2 authorization code with PKCE: a loopback listener on 127.0.0.1 (SwiftNIO) takes the redirect, the browser is opened by the caller through `AuthSessionOptions.openURL`, and endpoints can come from OIDC discovery (`issuer`) | `SpeclyCore`, `SpeclyHTTP`, SwiftNIO, swift-crypto (SHA-256 for PKCE) |
+| `SpeclyImport` | Import into the collection model, with an `ImportReport` (each request, folder, environment and variable mapped, changed or dropped, with the reason and its place in the source, plus secret candidates) that is shown before anything is written: Postman v2.1 (and v2.0) collections and environments (secret values go to the caller's `SecretStore`, never into files), simple Postman test-script lines turned into captures by pattern matching, never run (`PostmanScripts`; status-only tests reported as covered, the rest kept as disabled `scripts:`), Paw / RapidAPI `.paw` Core Data binary documents (pure-Swift reader for model versions 2–11, `PawImport`), cURL commands (`CurlImport`, POSIX and `$'...'` quoting), and "Copy as cURL" (`CurlExport`, secrets shown as `{{name}}` unless revealed, re-imports to the same request). `ImportResult.write` writes only into an empty folder. Each import is remembered in `.specly/import-source.json` (source and item ids, and the imported base), so a re-import merges three ways with the user's edits (`PostmanImport.reimport`) | `SpeclyCore` |
+| `CQuickJS` | Vendored QuickJS-NG 0.18.0 C engine + minimal sandbox shim (`qjs_shim.c`) with hard memory limit, CPU timeout interrupt handler, and ES intrinsics only (no filesystem, network or OS bindings) | nothing |
+| `SpeclyScript` | Sandboxed `ScriptRunner` actor wrapping `CQuickJS` + Chai BDD (`pm.*` and `specly.*` APIs), structured test results, variable change tracking, pre-request header/URL/body mutations, and console log capture | `CQuickJS`, `SpeclyCore` |
+| `specly` | The CLI, including the hidden `dev-auth-server` subcommand (a loopback server with every supported auth kind and an upload echo, for live checks) | the targets above, SwiftNIO, swift-crypto (SHA-256 for the upload echo) |
+| `SpeclyTestSupport` | Test-only fixture locator | nothing |
+
+Planned: `SpeclyMCP`. Insomnia, Bruno and HAR import join `SpeclyImport` later. Each gets a row here when it lands.
+
+## App
+
+`App/` is the Mac app (XcodeGen `project.yml`, the `.xcodeproj` is generated and not committed). It links the package targets above.
+
+| Folder | Holds |
+|---|---|
+| `Specly/App`, `Specly/Shell` | App lifecycle, menus, AppKit window, split view and toolbar |
+| `Specly/DesignSystem` | Colour, type, spacing tokens; Liquid Glass with material and solid fallbacks |
+| `Specly/Features/*` | One folder per screen (sidebar, request, response, JSON viewer, open server, drift, timeline, ...) |
+| `Specly/Live` | Glue between the UI and the core, e.g. `NIOSpecFetcher` (the `SpecFetcher` protocol implemented over `HTTPTransport`), `KeychainSecretStore` (the `SecretStore` protocol over the macOS Keychain) and the live-mode auth settings |
+| `Specly/MockData`, `Specly/Snapshot` | Mock mode (`--mock`) and the screenshot runners (`--snapshot`, `--live-snapshot`) |
+
+## Rules (checked in review)
+
+1. `SpeclyCore` depends on no other Specly target.
+2. No target in this package imports AppKit, SwiftUI, CloudKit, Security (Keychain) or CoreServices (FSEvents).
+   Those live in `App/` and reach the core through the protocols in `SpeclyCore`.
+3. `SpeclyHTTP` and `SpeclyOpenAPI` do not depend on each other. Code that needs both (fetch a spec over HTTP, validate a live response) lives in the app (`App/Specly/Live`), the CLI, or a later orchestration target.
+4. The core API the app, CLI and MCP call is `Codable` commands and events, so a UI in another language can drive the core over a process boundary.
+5. Behaviour is pinned by language-neutral cases in `fixtures/` (see `fixtures/README.md`). Tests that need the network are opt-in through environment variables.
+6. Do not copy code from reference apps (TablePro, Snapzy, Yaak). Learn the idea and write it for Specly.

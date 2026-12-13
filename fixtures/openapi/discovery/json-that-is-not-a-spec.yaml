@@ -1,0 +1,81 @@
+name: JSON or YAML that is not a spec is rejected with the reason
+base: http://localhost:3000
+options:
+  includeLocalDevPorts: false
+server:
+  http://localhost:3000/openapi.json:
+    status: 200
+    headers:
+      Content-Type: application/json
+    body:
+      status: ok
+  http://localhost:3000/openapi.yaml:
+    status: 200
+    bodyText: ''
+  http://localhost:3000/swagger.json:
+    status: 200
+    body:
+      swagger: '1.2'
+      apis: []
+  http://localhost:3000/v3/api-docs:
+    status: 500
+  http://localhost:3000/docs/openapi.json:
+    status: 200
+    bodyFile: specs/real-world/oai-petstore-2.0.json
+expect:
+  outcome: found
+  specURL: http://localhost:3000/docs/openapi.json
+  title: Swagger Petstore
+  attempts:
+  - url: http://localhost:3000/
+    result: notFound
+  - url: http://localhost:3000/openapi.json
+    result: notASpec
+    detail: 'notASpec: No `openapi` or `swagger` field at the top level'
+  - url: http://localhost:3000/openapi.yaml
+    result: notASpec
+    detail: empty body
+  - url: http://localhost:3000/swagger.json
+    result: notASpec
+    detail: 'unsupportedVersion: Swagger 1.2 is not supported'
+  - url: http://localhost:3000/v3/api-docs
+    result: httpError
+    status: 500
+  - url: http://localhost:3000/docs/openapi.json
+    result: found
+  - url: http://localhost:3000/api-json
+    result: notNeeded
+  - url: http://localhost:3000/api-docs
+    result: notNeeded
+  - url: http://localhost:3000/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/v2/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v2/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/v3/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v3/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/api/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/api/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/api/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/api/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/docs-json
+    result: notNeeded
+  - url: http://localhost:3000/api/docs-json
+    result: notNeeded
+  - url: http://localhost:3000/docs
+    result: notNeeded
+  - url: http://localhost:3000/api/docs
+    result: notNeeded
+  - url: http://localhost:3000/swagger
+    result: notNeeded
+  - url: http://localhost:3000/api
+    result: notNeeded

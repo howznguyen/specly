@@ -1,0 +1,20 @@
+format: 1
+name: OAuth code
+auth:
+  type: oauth2
+  grantType: authorization_code
+  authorizationUrl: https://id.example.com/authorize
+  tokenUrl: https://id.example.com/token
+  clientId: specly-desktop
+  clientSecret: "{{clientSecret}}"
+  scope: openid items:read
+  audience: https://api.example.com
+  clientAuthentication: body
+  redirectUri: http://127.0.0.1:47913/callback
+  pkce: false
+  authorizationParameters:
+    - name: prompt
+      value: consent
+    - name: login_hint
+      value: "{{username}}"
+      enabled: false

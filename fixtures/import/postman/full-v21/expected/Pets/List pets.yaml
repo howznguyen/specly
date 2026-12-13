@@ -1,0 +1,12 @@
+method: GET
+url: "{{baseUrl}}/pets?limit={{pageSize}}&tag=a,b"
+query:
+  - name: sort
+    value: name desc
+    enabled: false
+headers:
+  - name: Accept
+    value: application/json
+  - name: X-Debug
+    value: "1"
+    enabled: false

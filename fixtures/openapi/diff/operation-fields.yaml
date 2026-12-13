@@ -1,0 +1,49 @@
+name: operationId, deprecated, request body removed, and a oneOf that gained a branch
+before:
+  openapi: 3.1.0
+  info: {title: T, version: "1"}
+  paths:
+    /pets:
+      put:
+        operationId: replacePets
+        requestBody:
+          content: {application/json: {schema: {type: array}}}
+        responses:
+          "200":
+            description: ok
+            content:
+              application/json:
+                schema:
+                  oneOf: [{$ref: "#/components/schemas/Cat"}, {$ref: "#/components/schemas/Dog"}]
+  components:
+    schemas:
+      Cat: {type: object, properties: {lives: {type: integer, maximum: 9}}}
+      Dog: {type: object}
+after:
+  openapi: 3.1.0
+  info: {title: T, version: "2"}
+  paths:
+    /pets:
+      put:
+        operationId: putPets
+        deprecated: true
+        responses:
+          "200":
+            description: ok
+            content:
+              application/json:
+                schema:
+                  oneOf: [{$ref: "#/components/schemas/Cat"}, {$ref: "#/components/schemas/Dog"}, {type: "null"}]
+  components:
+    schemas:
+      Cat: {type: object, properties: {lives: {type: integer, maximum: 7}}}
+      Dog: {type: object}
+expect:
+  changed:
+    - path: /pets
+      operationId: putPets
+      changes:
+        - {kind: operationIdChanged, area: operation, before: replacePets, after: putPets}
+        - {kind: deprecatedChanged, area: operation, before: false, after: true}
+        - {kind: requestBodyRemoved, area: requestBody, before: [application/json]}
+        - {kind: compositionChanged, area: response, status: "200", pointer: /oneOf, keyword: oneOf, before: 2, after: 3}

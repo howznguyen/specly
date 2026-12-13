@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-linux:
+    name: Core Tests (Linux)
+    runs-on: ubuntu-latest
+    container:
+      image: swift:6.0-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Swift package tests
+        run: swift test
+
+  core-macos:
+    name: Core Tests & Mac App Build (macOS)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Swift package tests
+        run: swift test
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project and build Specly.app
+        working-directory: App
+        run: |
+          xcodegen generate
+          xcodebuild \
+            -project Specly.xcodeproj \
+            -scheme Specly \
+            -configuration Debug \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build

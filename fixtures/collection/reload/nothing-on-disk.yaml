@@ -1,0 +1,17 @@
+description: |
+  The folder event changed nothing the model reads (a file touched, a non-YAML file added): the diff is empty and the
+  user's edits stay as they are.
+loaded: collections/base
+disk: collections/base
+edits:
+  - set: "collection:"
+    fields: {description: Draft}
+expect:
+  isEmpty: true
+  added: []
+  removed: []
+  changed: []
+  conflicts: []
+  keptEdits: ["collection:"]
+  merged:
+    "collection:": {description: Draft, name: Shop}

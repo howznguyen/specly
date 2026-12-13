@@ -1,0 +1,10 @@
+format: 1
+id: "0e9d8c7b-6a5f-4e3d-2c1b-a09876543210"
+name: Old format
+auth:
+  type: basic
+  username: "{{user}}"
+  password: "{{pass}}"
+order:
+  - Key in header.yaml
+  - Token.yaml

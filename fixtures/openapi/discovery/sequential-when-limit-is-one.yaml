@@ -1,0 +1,61 @@
+name: With maxConcurrentProbes 1 discovery is sequential and the report is the same shape
+base: http://localhost:3000
+options:
+  includeLocalDevPorts: false
+  maxConcurrentProbes: 1
+server:
+  http://localhost:3000/swagger.json:
+    delayMs: 5
+    bodyFile: specs/acme-3.1.yaml
+expect:
+  outcome: found
+  peakConcurrency: 1
+  attempts:
+  - url: http://localhost:3000/
+    result: notFound
+  - url: http://localhost:3000/openapi.json
+    result: notFound
+  - url: http://localhost:3000/openapi.yaml
+    result: notFound
+  - url: http://localhost:3000/swagger.json
+    result: found
+  - url: http://localhost:3000/v3/api-docs
+    result: notNeeded
+  - url: http://localhost:3000/docs/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/api-json
+    result: notNeeded
+  - url: http://localhost:3000/api-docs
+    result: notNeeded
+  - url: http://localhost:3000/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/v2/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v2/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/v3/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v3/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/api/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/api/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/api/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/api/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/docs-json
+    result: notNeeded
+  - url: http://localhost:3000/api/docs-json
+    result: notNeeded
+  - url: http://localhost:3000/docs
+    result: notNeeded
+  - url: http://localhost:3000/api/docs
+    result: notNeeded
+  - url: http://localhost:3000/swagger
+    result: notNeeded
+  - url: http://localhost:3000/api
+    result: notNeeded

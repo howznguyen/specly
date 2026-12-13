@@ -1,0 +1,83 @@
+name: Formatting and minifying JSON text (JSONText)
+# Each case: `input`; `format` is the expected pretty text (indent 2 unless `indent` is given), `minify` the expected
+# minified text, `bom: true` puts a UTF-8 byte order mark before the input, `valid` whether the input is valid JSON. The runner also checks that formatting and minifying are
+# idempotent and that each gives the same text from the other's output.
+cases:
+  - name: an object and an array, key order kept
+    input: '{"z":1,"a":[1,2,{"b":null}],"m":{}}'
+    format: "{\n  \"z\": 1,\n  \"a\": [\n    1,\n    2,\n    {\n      \"b\": null\n    }\n  ],\n  \"m\": {}\n}"
+    minify: '{"z":1,"a":[1,2,{"b":null}],"m":{}}'
+    valid: true
+  - name: number text stays exactly as written
+    input: '[1.0, 1e3, -0, 0.10, 12345678901234567890123, 1E-7]'
+    format: "[\n  1.0,\n  1e3,\n  -0,\n  0.10,\n  12345678901234567890123,\n  1E-7\n]"
+    minify: '[1.0,1e3,-0,0.10,12345678901234567890123,1E-7]'
+    valid: true
+  - name: strings are copied byte for byte, escapes and all
+    input: "{ \"a b\" : \"x\\\"y\\\\ {{z}} \\u00e9 [ , ] é\" }"
+    format: "{\n  \"a b\": \"x\\\"y\\\\ {{z}} \\u00e9 [ , ] é\"\n}"
+    minify: "{\"a b\":\"x\\\"y\\\\ {{z}} \\u00e9 [ , ] é\"}"
+    valid: true
+  - name: templates outside strings stay as they are
+    input: '{"id": {{id}}, "tags": [{{tag}}, {{$uuid}}], "n": {{count}}0}'
+    format: "{\n  \"id\": {{id}},\n  \"tags\": [\n    {{tag}},\n    {{$uuid}}\n  ],\n  \"n\": {{count}}0\n}"
+    minify: '{"id":{{id}},"tags":[{{tag}},{{$uuid}}],"n":{{count}}0}'
+    valid: false
+  - name: a template as the whole body, and one with dots and an at sign
+    input: '  {{@identity.admin.body}}  '
+    format: '{{@identity.admin.body}}'
+    minify: '{{@identity.admin.body}}'
+    valid: false
+  - name: a nested object that looks like a template opening is not one
+    input: '[{"a":{"b":1}}]'
+    format: "[\n  {\n    \"a\": {\n      \"b\": 1\n    }\n  }\n]"
+    minify: '[{"a":{"b":1}}]'
+    valid: true
+  - name: indent 4
+    indent: 4
+    input: '{"a":[1]}'
+    format: "{\n    \"a\": [\n        1\n    ]\n}"
+    minify: '{"a":[1]}'
+    valid: true
+  - name: indent 0 puts each item on its own line with no indent
+    indent: 0
+    input: '{"a":1,"b":2}'
+    format: "{\n\"a\": 1,\n\"b\": 2\n}"
+    minify: '{"a":1,"b":2}'
+    valid: true
+  - name: whitespace of every kind between tokens goes
+    input: "\t{\r\n \"a\" :\n\n 1 }\n"
+    format: "{\n  \"a\": 1\n}"
+    minify: '{"a":1}'
+    valid: true
+  - name: empty containers with whitespace inside become {} and []
+    input: '{ "a": [ ], "b": { } }'
+    format: "{\n  \"a\": [],\n  \"b\": {}\n}"
+    minify: '{"a":[],"b":{}}'
+    valid: true
+  - name: a scalar body
+    input: ' "just text" '
+    format: '"just text"'
+    minify: '"just text"'
+    valid: true
+  - name: empty text
+    input: ''
+    format: ''
+    minify: ''
+    valid: false
+  - name: a byte order mark is dropped
+    bom: true
+    input: '{"a":1}'
+    format: "{\n  \"a\": 1\n}"
+    minify: '{"a":1}'
+    valid: true
+  - name: broken text still formats as far as it goes (missing comma, stray closer, unterminated string)
+    input: '{"a": 1 "b": 2}} ["x'
+    format: "{\n  \"a\": 1 \"b\": 2\n}\n} [\n  \"x"
+    minify: '{"a":1 "b":2}} ["x'
+    valid: false
+  - name: two values that touch keep one space
+    input: '[true  false, null]'
+    format: "[\n  true false,\n  null\n]"
+    minify: '[true false,null]'
+    valid: false

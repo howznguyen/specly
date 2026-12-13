@@ -1,0 +1,103 @@
+name: OpenAPI 3.1 file parts from contentMediaType and contentEncoding, and a whole-body file with contentMediaType
+spec:
+  openapi: 3.1.0
+  info: {title: Avatars, version: "1"}
+  paths:
+    /avatar:
+      post:
+        requestBody:
+          content:
+            multipart/form-data:
+              schema:
+                type: object
+                required: [avatar]
+                properties:
+                  name: {type: string}
+                  avatar: {type: string, contentMediaType: image/png}
+                  document: {type: string, contentMediaType: application/pdf, contentEncoding: base64}
+                  meta:
+                    type: object
+                    properties:
+                      size: {type: integer}
+        responses: {"204": {description: saved}}
+    /raw:
+      put:
+        requestBody:
+          required: true
+          content:
+            application/octet-stream:
+              schema: {type: string, contentMediaType: image/png}
+        responses: {"204": {description: saved}}
+    /people/{id}:
+      put:
+        requestBody:
+          content:
+            multipart/form-data:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Person"
+                  - type: object
+                    required: [photo]
+                    properties:
+                      photo: {contentMediaType: image/jpeg}
+        responses: {"204": {description: saved}}
+  components:
+    schemas:
+      Person:
+        type: object
+        required: [name]
+        properties:
+          id: {type: string, readOnly: true}
+          name: {type: string, example: Lan}
+operations:
+  - method: put
+    path: /people/{id}
+    templates:
+      - mediaType: multipart/form-data
+        kind: multipart
+        parts:
+          - {name: name, kind: text, required: true, value: Lan}
+          - {name: photo, kind: file, required: true, allowedContentTypes: [image/jpeg], contentType: image/jpeg}
+  - method: post
+    path: /avatar
+    templates:
+      - mediaType: multipart/form-data
+        kind: multipart
+        required: false
+        additionalParts: true
+        parts:
+          - {name: name, kind: text, required: false, value: string, contentType: null}
+          - {name: avatar, kind: file, required: true, allowedContentTypes: [image/png], contentType: image/png, transferEncoding: null}
+          - {name: document, kind: file, required: false, allowedContentTypes: [application/pdf], contentType: application/pdf,
+             transferEncoding: base64}
+          - {name: meta, kind: text, required: false, value: '{"size":0}', contentType: application/json}
+    body:
+      type: multipart
+      parts:
+        - {name: name, value: string, enabled: false}
+        - {name: avatar, file: "", contentType: image/png, enabled: true}
+        - {name: document, file: "", contentType: application/pdf, enabled: false}
+        - {name: meta, value: '{"size":0}', contentType: application/json, enabled: false}
+    checks:
+      - name: a PNG avatar fits
+        body: {type: multipart, parts: [{name: avatar, file: files/pixel.png}]}
+        expect: []
+      - name: a PDF where a PNG is expected
+        body: {type: multipart, parts: [{name: avatar, file: files/report.pdf}]}
+        expect:
+          - {code: contentTypeNotAllowed, part: avatar, expected: [image/png], actual: application/pdf,
+             message: "`report.pdf` is application/pdf, the spec accepts image/png"}
+  - method: put
+    path: /raw
+    templates:
+      - {mediaType: application/octet-stream, kind: file, required: true, parts: [], allowedContentTypes: [image/png]}
+    body: {type: file, path: "", contentType: image/png}
+    checks:
+      - name: a PNG fits
+        body: {type: file, path: files/pixel.png}
+        expect: []
+      - name: a text file does not
+        body: {type: file, path: files/note.txt}
+        expect:
+          - {code: contentTypeNotAllowed, part: null, expected: [image/png], actual: text/plain,
+             message: "`note.txt` is text/plain, the spec accepts image/png"}

@@ -1,0 +1,21 @@
+description: Cancelling a queued send removes it from the queue without touching the others; the server never sees it.
+options:
+  maxConnectionsPerKey: 1
+server:
+  routes:
+    - path: /q
+      delayMs: 300
+      headers:
+        - {name: Content-Length, value: "1"}
+      body: q
+steps:
+  - request: {method: GET, url: "{{server}}/q?n={{index}}"}
+    concurrent: 4
+    staggerMs: 20
+    cancelAfterMs: 150
+    cancelIndices: [2]
+    expect:
+      status: 200
+      serverConnections: 1
+      serverOrder: [/q?n=0, /q?n=1, /q?n=3]
+      poolWaiting: 0

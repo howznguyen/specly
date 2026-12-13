@@ -1,0 +1,7 @@
+variables:
+  - name: flag
+    value: "yes"
+  - name: token
+    secret: true
+  - name: empty
+    value: ""

@@ -1,0 +1,33 @@
+description: reuseConnections false opens a fresh connection and closes it afterwards; closeAll empties the pool.
+server:
+  routes:
+    - path: /a
+      headers:
+        - {name: Content-Length, value: "1"}
+      body: a
+steps:
+  - request: {method: GET, url: "{{server}}/a"}
+    options: {reuseConnections: false}
+    expect:
+      reused: false
+      timings: [dnsResolved, connected, requestSent, firstByte, completed]
+      poolIdle: 0
+  - request: {method: GET, url: "{{server}}/a"}
+    expect:
+      reused: false
+      serverConnections: 2
+      poolIdle: 1
+  - request: {method: GET, url: "{{server}}/a"}
+    options: {reuseConnections: false}
+    expect:
+      reused: false
+      serverConnections: 3
+      poolIdle: 1
+  - request: {method: GET, url: "{{server}}/a"}
+    expect:
+      reused: true
+  - request: {method: GET, url: "{{server}}/a"}
+    closeAllBefore: true
+    expect:
+      reused: false
+      serverConnections: 4

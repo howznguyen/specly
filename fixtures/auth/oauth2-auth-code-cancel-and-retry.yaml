@@ -1,0 +1,26 @@
+description: |
+  cancelAuthorization ends a waiting sign-in with cancelled. When openURL throws (no browser could be opened) the
+  send fails with browserUnavailable. Neither leaves a token; the next sign-in works.
+now: 1000
+flow:
+  type: oauth2
+  grantType: authorization_code
+  authorizationUrl: https://id.test/authorize
+  tokenUrl: https://id.test/token
+  clientId: specly-cli
+browser:
+  - cancel: true
+  - fail: true
+  - redirectQuery: "code=c-1&state={{state}}"
+routes:
+  "POST /token":
+    - {status: 200, json: {access_token: ac-1, expires_in: 60}}
+  "GET /api/items":
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {error: cancelled}
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {error: browserUnavailable}
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, authExchanges: [token]}

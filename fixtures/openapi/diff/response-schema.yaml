@@ -1,0 +1,68 @@
+name: Response schema changes (nested object, array items, format, additionalProperties) and response statuses
+before:
+  openapi: 3.1.0
+  info: {title: T, version: "1"}
+  paths:
+    /orders/{id}:
+      get:
+        responses:
+          "200":
+            description: ok
+            content:
+              application/json:
+                schema:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    createdAt: {type: string, format: date-time}
+                    customer:
+                      type: object
+                      properties:
+                        city: {type: string}
+                    lines:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          qty: {type: integer}
+          "404": {description: missing}
+after:
+  openapi: 3.1.0
+  info: {title: T, version: "2"}
+  paths:
+    /orders/{id}:
+      get:
+        responses:
+          "200":
+            description: ok
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    createdAt: {type: string, format: date}
+                    customer:
+                      type: object
+                      properties:
+                        city: {type: string}
+                        zip: {type: string}
+                    lines:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          qty: {type: [integer, "null"]}
+              application/xml:
+                schema: {type: object}
+          "410": {description: gone}
+expect:
+  changed:
+    - path: "/orders/{id}"
+      changes:
+        - {kind: formatChanged, area: response, status: "200", mediaType: application/json, pointer: /properties/createdAt, before: date-time, after: date}
+        - {kind: propertyAdded, area: response, status: "200", pointer: /properties/customer/properties/zip, after: string}
+        - {kind: typeChanged, area: response, status: "200", pointer: /properties/lines/items/properties/qty, before: integer, after: [integer, "null"]}
+        - {kind: additionalPropertiesChanged, area: response, status: "200", pointer: /additionalProperties, before: false, after: null}
+        - {kind: mediaTypeAdded, area: response, status: "200", mediaType: application/xml}
+        - {kind: responseAdded, area: response, status: "410"}
+        - {kind: responseRemoved, area: response, status: "404"}

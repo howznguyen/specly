@@ -1,0 +1,11 @@
+name: An object with an issuer but no endpoint is invalid
+input: https://id.example.com
+server:
+  https://id.example.com/.well-known/openid-configuration:
+    body: {issuer: https://id.example.com}
+expect:
+  outcome: invalid
+  configuration: null
+  problems:
+    - {code: missingTokenEndpoint, field: token_endpoint}
+    - {code: missingAuthorizationEndpoint, field: authorization_endpoint}

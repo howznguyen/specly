@@ -1,0 +1,4 @@
+{
+  "written": ["users/get.yaml", "users/list-all.yaml"],
+  "removed": ["old-folder/gone.yaml", "users/list.yaml"]
+}

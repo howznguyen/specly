@@ -1,0 +1,170 @@
+import AppKit
+
+/// Native menu bar. Window-level commands go to the first responder, so they reach the key
+/// `MainWindowController` through the responder chain.
+@MainActor
+enum MainMenu {
+    static func build(target: AppDelegate) -> NSMenu {
+        let main = NSMenu()
+        main.addItem(submenu(appMenu(target)))
+        main.addItem(submenu(fileMenu(target)))
+        main.addItem(submenu(editMenu()))
+        main.addItem(submenu(requestMenu(includePrototype: target.model.mode == .mock)))
+        main.addItem(submenu(viewMenu(target)))
+        let window = windowMenu()
+        main.addItem(submenu(window))
+        NSApp.windowsMenu = window
+        let help = NSMenu(title: String(localized: "Help"))
+        help.addItem(item("Show Welcome Tour", #selector(AppDelegate.showOnboarding(_:)), target: target))
+        help.addItem(item("Open Sample Playground (REST, GraphQL, SSE, WS)", #selector(AppDelegate.openSampleAPI(_:)), target: target))
+        main.addItem(submenu(help))
+        NSApp.helpMenu = help
+        return main
+    }
+
+    private static func submenu(_ menu: NSMenu) -> NSMenuItem {
+        let item = NSMenuItem(title: menu.title, action: nil, keyEquivalent: "")
+        item.submenu = menu
+        return item
+    }
+
+    /// Menu item whose title comes from the String Catalog.
+    private static func item(_ title: String.LocalizationValue, _ action: Selector?, _ key: String = "", _ modifiers: NSEvent.ModifierFlags = .command, target: AnyObject? = nil) -> NSMenuItem {
+        item(verbatim: String(localized: title), action, key, modifiers, target: target)
+    }
+
+    /// Menu item whose title is already localized.
+    private static func item(verbatim title: String, _ action: Selector?, _ key: String = "", _ modifiers: NSEvent.ModifierFlags = .command, target: AnyObject? = nil) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        item.keyEquivalentModifierMask = modifiers
+        item.target = target
+        return item
+    }
+
+    private static func appMenu(_ target: AppDelegate) -> NSMenu {
+        let menu = NSMenu(title: "Specly")
+        menu.addItem(item("About Specly", #selector(AppDelegate.showAbout(_:)), target: target))
+        menu.addItem(item("Check for Updates…", #selector(AppDelegate.checkForUpdates(_:)), target: target))
+        menu.addItem(.separator())
+        menu.addItem(item("Settings…", #selector(AppDelegate.showSettings(_:)), ",", target: target))
+        menu.addItem(.separator())
+        let services = NSMenuItem(title: String(localized: "Services"), action: nil, keyEquivalent: "")
+        let servicesMenu = NSMenu(title: String(localized: "Services"))
+        services.submenu = servicesMenu
+        NSApp.servicesMenu = servicesMenu
+        menu.addItem(services)
+        menu.addItem(.separator())
+        menu.addItem(item("Hide Specly", #selector(NSApplication.hide(_:)), "h"))
+        menu.addItem(item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]))
+        menu.addItem(item("Show All", #selector(NSApplication.unhideAllApplications(_:))))
+        menu.addItem(.separator())
+        menu.addItem(item("Quit Specly", #selector(NSApplication.terminate(_:)), "q"))
+        return menu
+    }
+
+    private static func fileMenu(_ target: AppDelegate) -> NSMenu {
+        let menu = NSMenu(title: String(localized: "File"))
+        menu.addItem(item("New Request…", #selector(AppDelegate.newRequestFromAnywhere(_:)), "n", target: target))
+        menu.addItem(item("New Collection…", #selector(AppDelegate.newCollectionFromAnywhere(_:)), "n", [.command, .shift], target: target))
+        menu.addItem(.separator())
+        menu.addItem(item("Open Server…", #selector(AppDelegate.openServerFromAnywhere(_:)), "o", target: target))
+        menu.addItem(item("Open Folder…", #selector(AppDelegate.openFolderFromAnywhere(_:)), "o", [.command, .shift], target: target))
+        menu.addItem(item("Import…", #selector(AppDelegate.showImportFromAnywhere(_:)), "i", [.command, .shift], target: target))
+        menu.addItem(.separator())
+        menu.addItem(item("Welcome Window", #selector(AppDelegate.showWelcome(_:)), "1", [.command, .shift], target: target))
+        menu.addItem(item("Collection Window", #selector(AppDelegate.showMainWindow(_:)), "0", [.command, .shift], target: target))
+        menu.addItem(.separator())
+        menu.addItem(item("Close", #selector(NSWindow.performClose(_:)), "w"))
+        return menu
+    }
+
+    private static func editMenu() -> NSMenu {
+        let menu = NSMenu(title: String(localized: "Edit"))
+        menu.addItem(item("Undo", Selector(("undo:")), "z"))
+        menu.addItem(item("Redo", Selector(("redo:")), "z", [.command, .shift]))
+        menu.addItem(.separator())
+        menu.addItem(item("Cut", #selector(NSText.cut(_:)), "x"))
+        menu.addItem(item("Copy", #selector(NSText.copy(_:)), "c"))
+        menu.addItem(item("Paste", #selector(NSText.paste(_:)), "v"))
+        menu.addItem(item("Select All", #selector(NSText.selectAll(_:)), "a"))
+        menu.addItem(.separator())
+        let find = item("Find…", #selector(NSTextView.performFindPanelAction(_:)), "f")
+        find.tag = Int(NSFindPanelAction.showFindPanel.rawValue)
+        menu.addItem(find)
+        let next = item("Find Next", #selector(NSTextView.performFindPanelAction(_:)), "g")
+        next.tag = Int(NSFindPanelAction.next.rawValue)
+        menu.addItem(next)
+        return menu
+    }
+
+    private static func requestMenu(includePrototype: Bool) -> NSMenu {
+        let menu = NSMenu(title: String(localized: "Request"))
+        menu.addItem(item("Send", #selector(MainWindowController.send(_:)), "\r"))
+        menu.addItem(item("Stop", #selector(MainWindowController.stop(_:)), "."))
+        menu.addItem(item("Edit Request…", #selector(MainWindowController.editRequest(_:)), "e", [.command, .option]))
+        menu.addItem(item("Quick Switch…", #selector(MainWindowController.quickSwitch(_:)), "k"))
+        menu.addItem(item("Switch Environment…", #selector(MainWindowController.switchEnvironment(_:)), "e"))
+        menu.addItem(item("Variables…", #selector(MainWindowController.showVariables(_:)), "v", [.command, .option]))
+        menu.addItem(.separator())
+        menu.addItem(item("Spec Drift for Response", #selector(MainWindowController.showDriftWindow(_:)), "d", [.command, .shift]))
+        menu.addItem(item("Show Timeline", #selector(MainWindowController.showTimelineWindow(_:)), "t", [.command, .shift]))
+        menu.addItem(item("Copy as cURL", #selector(MainWindowController.copyAsCurl(_:)), "c", [.command, .option, .shift]))
+        #if DEBUG
+        if includePrototype {
+            menu.addItem(.separator())
+            let demo = NSMenu(title: String(localized: "Prototype"))
+            demo.addItem(item("Backend Matches Spec", #selector(MainWindowController.setBackendMatching(_:)), "1", [.command, .option]))
+            demo.addItem(item("Backend Drifts From Spec", #selector(MainWindowController.setBackendDrifting(_:)), "2", [.command, .option]))
+            demo.addItem(item("Simulate Spec Change", #selector(MainWindowController.simulateSpecChange(_:)), "3", [.command, .option]))
+            demo.addItem(item("Load 5 MB Response", #selector(MainWindowController.loadLargeResponse(_:)), "4", [.command, .option]))
+            menu.addItem(submenu(demo))
+        }
+        #endif
+        return menu
+    }
+
+    private static func viewMenu(_ target: AppDelegate) -> NSMenu {
+        let menu = NSMenu(title: String(localized: "View"))
+        menu.addItem(item("Toggle Sidebar", #selector(NSSplitViewController.toggleSidebar(_:)), "s", [.command, .control]))
+        menu.addItem(item("Customize Toolbar…", #selector(NSWindow.runToolbarCustomizationPalette(_:))))
+        menu.addItem(.separator())
+        // JSON tools, through the responder chain: the response viewer folds and filters, the
+        // body editor formats. ⇧⌘F is Filter in the response and Format in the body editor
+        // (only the one under focus is enabled).
+        menu.addItem(item("Fold", #selector(JSONTextView.foldJSON(_:)), String(Character(UnicodeScalar(NSLeftArrowFunctionKey)!)), [.command, .option]))
+        menu.addItem(item("Unfold", #selector(JSONTextView.unfoldJSON(_:)), String(Character(UnicodeScalar(NSRightArrowFunctionKey)!)), [.command, .option]))
+        menu.addItem(item("Fold All", #selector(JSONTextView.foldAllJSON(_:)), String(Character(UnicodeScalar(NSLeftArrowFunctionKey)!)), [.command, .option, .shift]))
+        menu.addItem(item("Unfold All", #selector(JSONTextView.unfoldAllJSON(_:)), String(Character(UnicodeScalar(NSRightArrowFunctionKey)!)), [.command, .option, .shift]))
+        menu.addItem(item("Filter Response…", #selector(JSONTextView.filterResponse(_:)), "f", [.command, .shift]))
+        menu.addItem(item("Format JSON Body", #selector(TemplateTextView.formatJSONBody(_:)), "f", [.command, .shift]))
+        menu.addItem(.separator())
+        menu.addItem(item("Force Liquid Glass Fallback (macOS 14-15 look)", #selector(AppDelegate.toggleGlassFallback(_:)), "g", [.command, .option], target: target))
+        menu.addItem(item("Simulate Reduce Transparency", #selector(AppDelegate.toggleSimulatedSolid(_:)), target: target))
+        let accent = NSMenu(title: String(localized: "Accent"))
+        for choice in AccentChoice.allCases {
+            let entry = item(verbatim: choice.title, #selector(AppDelegate.selectAccent(_:)), target: target)
+            entry.representedObject = choice.rawValue
+            accent.addItem(entry)
+        }
+        menu.addItem(submenu(accent))
+        let appearance = NSMenu(title: String(localized: "Appearance"))
+        for (index, title) in [String(localized: "System"), String(localized: "Light"), String(localized: "Dark")].enumerated() {
+            let entry = item(verbatim: title, #selector(AppDelegate.selectAppearance(_:)), target: target)
+            entry.tag = index
+            appearance.addItem(entry)
+        }
+        menu.addItem(submenu(appearance))
+        menu.addItem(.separator())
+        menu.addItem(item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]))
+        return menu
+    }
+
+    private static func windowMenu() -> NSMenu {
+        let menu = NSMenu(title: String(localized: "Window"))
+        menu.addItem(item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"))
+        menu.addItem(item("Zoom", #selector(NSWindow.performZoom(_:))))
+        menu.addItem(.separator())
+        menu.addItem(item("Bring All to Front", #selector(NSApplication.arrangeInFront(_:))))
+        return menu
+    }
+}

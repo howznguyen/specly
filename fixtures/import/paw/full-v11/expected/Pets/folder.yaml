@@ -1,0 +1,8 @@
+description: Pet endpoints
+variables:
+  - name: baseUrl
+    value: "{{baseUrl}}/v1"
+order:
+  - Get pet.yaml
+  - Create pet.yaml
+  - Upload photo.yaml

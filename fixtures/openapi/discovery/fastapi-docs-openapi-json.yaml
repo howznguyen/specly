@@ -1,0 +1,61 @@
+name: A FastAPI app mounted under /docs serves /docs/openapi.json
+base: http://127.0.0.1:8000/
+options:
+  includeLocalDevPorts: false
+server:
+  http://127.0.0.1:8000/docs/openapi.json:
+    status: 200
+    bodyFile: specs/real-world/oai-petstore-3.0.yaml
+expect:
+  outcome: found
+  specURL: http://127.0.0.1:8000/docs/openapi.json
+  title: Swagger Petstore
+  attempts:
+  - url: http://127.0.0.1:8000/
+    result: notFound
+  - url: http://127.0.0.1:8000/openapi.json
+    result: notFound
+  - url: http://127.0.0.1:8000/openapi.yaml
+    result: notFound
+  - url: http://127.0.0.1:8000/swagger.json
+    result: notFound
+  - url: http://127.0.0.1:8000/v3/api-docs
+    result: notFound
+  - url: http://127.0.0.1:8000/docs/openapi.json
+    result: found
+  - url: http://127.0.0.1:8000/api-json
+    result: notNeeded
+  - url: http://127.0.0.1:8000/api-docs
+    result: notNeeded
+  - url: http://127.0.0.1:8000/v1/swagger.json
+    result: notNeeded
+  - url: http://127.0.0.1:8000/v1/openapi.json
+    result: notNeeded
+  - url: http://127.0.0.1:8000/v2/swagger.json
+    result: notNeeded
+  - url: http://127.0.0.1:8000/v2/openapi.json
+    result: notNeeded
+  - url: http://127.0.0.1:8000/v3/swagger.json
+    result: notNeeded
+  - url: http://127.0.0.1:8000/v3/openapi.json
+    result: notNeeded
+  - url: http://127.0.0.1:8000/api/swagger.json
+    result: notNeeded
+  - url: http://127.0.0.1:8000/api/openapi.json
+    result: notNeeded
+  - url: http://127.0.0.1:8000/api/v1/swagger.json
+    result: notNeeded
+  - url: http://127.0.0.1:8000/api/v1/openapi.json
+    result: notNeeded
+  - url: http://127.0.0.1:8000/docs-json
+    result: notNeeded
+  - url: http://127.0.0.1:8000/api/docs-json
+    result: notNeeded
+  - url: http://127.0.0.1:8000/docs
+    result: notNeeded
+  - url: http://127.0.0.1:8000/api/docs
+    result: notNeeded
+  - url: http://127.0.0.1:8000/swagger
+    result: notNeeded
+  - url: http://127.0.0.1:8000/api
+    result: notNeeded

@@ -1,0 +1,10 @@
+method: GET
+url: "{{baseUrl}}/pets/{{id}}"
+headers:
+  - name: Accept
+    value: application/json
+  - name: X-Trace
+    value: "1"
+variables:
+  - name: id
+    value: ""

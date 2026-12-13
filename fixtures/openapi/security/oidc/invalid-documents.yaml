@@ -1,0 +1,13 @@
+name: HTML is not a discovery document
+input: https://id.example.com
+server:
+  https://id.example.com/.well-known/openid-configuration:
+    headers: {Content-Type: text/html}
+    bodyText: "<html><body>Sign in</body></html>"
+expect:
+  outcome: invalid
+  documentURL: https://id.example.com/.well-known/openid-configuration
+  configuration: null
+  problems: [{code: notJSON, field: null}]
+  attempts:
+    - {url: https://id.example.com/.well-known/openid-configuration, result: notASpec, status: 200}

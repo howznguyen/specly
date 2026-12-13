@@ -1,0 +1,57 @@
+description: |
+  First send logs in (identity variables fill the body, Origin from the environment), extracts the tokens by
+  JSONPath and applies the default Authorization: Bearer header. The second send reuses the token. The token
+  state is cached under @identity.admin.auth.<flowKey>.
+source: 7d1c0b52-3f43-4d1e-9a51-0c1f3a6e2b10
+environment:
+  name: dev
+  variables:
+    - {name: baseUrl, value: "http://api.test"}
+identities:
+  - name: admin
+    variables:
+      - {name: username, value: admin@specly.dev}
+      - {name: password, secret: true}
+secrets:
+  "@identity.admin.password": admin-pass
+now: 1000
+flow:
+  type: login
+  request:
+    method: POST
+    url: "{{baseUrl}}/auth/login"
+    headers:
+      - {name: Origin, value: "{{baseUrl}}"}
+    body:
+      type: json
+      content: '{"username":"{{username}}","password":"{{password}}"}'
+flowKey: e63d0595d5185656
+routes:
+  "POST /auth/login":
+    - status: 200
+      json: {data: {}, accessToken: at-1, refreshToken: rt-1, expiresIn: 30}
+  "GET /api/items":
+    - {status: 200, body: "[]"}
+    - {status: 200, body: "[]"}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, resent: false, authExchanges: [login]}
+  - advance: 10
+    request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, resent: false, authExchanges: []}
+expectRequests:
+  - method: POST
+    url: http://api.test/auth/login
+    headers: [{name: Origin, value: "http://api.test"}]
+    body: {type: json, content: '{"username":"admin@specly.dev","password":"admin-pass"}'}
+  - method: GET
+    url: http://api.test/api/items
+    headers: [{name: Authorization, value: Bearer at-1}]
+  - method: GET
+    url: http://api.test/api/items
+    headers: [{name: Authorization, value: Bearer at-1}]
+expectState:
+  admin: {accessToken: at-1, refreshToken: rt-1, expiresAt: 1030}
+expectCache:
+  - key: {collection: 7d1c0b52-3f43-4d1e-9a51-0c1f3a6e2b10, environment: dev, name: "@identity.admin.auth.e63d0595d5185656"}
+    state: {accessToken: at-1, refreshToken: rt-1, expiresAt: 1030}

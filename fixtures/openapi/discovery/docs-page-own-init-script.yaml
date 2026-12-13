@@ -1,0 +1,125 @@
+name: A Swagger UI page whose own init.js sets the spec URL (modelled on a real team API at /api/reference); bundles, minified and cross-origin scripts are not fetched
+base: http://team.example.test:18082/api/reference
+server:
+  http://team.example.test:18082/api/reference:
+    headers:
+      Content-Type: text/html; charset=utf-8
+    bodyFile: specs/docs-pages/team-api-reference.html
+  http://team.example.test:18082/api/reference/init.js:
+    headers:
+      Content-Type: application/javascript
+    bodyFile: specs/docs-pages/team-api-init.js
+  http://team.example.test:18082/api/openapi.json:
+    headers:
+      Content-Type: application/json
+    bodyFile: specs/acme-3.1.yaml
+expect:
+  outcome: found
+  specURL: http://team.example.test:18082/api/openapi.json
+  title: Acme API
+  attempts:
+  - url: http://team.example.test:18082/api/reference
+    result: docsPage
+    status: 200
+    detail: Swagger UI
+  - url: http://team.example.test:18082/api/reference/init.js
+    result: docsConfig
+    status: 200
+    detail: '1'
+  - url: http://team.example.test:18082/api/openapi.json
+    result: found
+    via: http://team.example.test:18082/api/reference
+  - url: http://team.example.test:18082/api/reference-json
+    result: notNeeded
+    via: http://team.example.test:18082/api/reference
+  - url: http://team.example.test:18082/api/reference-yaml
+    result: notNeeded
+    via: http://team.example.test:18082/api/reference
+  - url: http://team.example.test:18082/api/reference/openapi.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/reference/openapi.yaml
+    result: notNeeded
+  - url: http://team.example.test:18082/api/reference/swagger.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/reference/v3/api-docs
+    result: notNeeded
+  - url: http://team.example.test:18082/api/reference/docs/openapi.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/reference/api-json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/reference/api-docs
+    result: notNeeded
+  - url: http://team.example.test:18082/api/openapi.yaml
+    result: notNeeded
+  - url: http://team.example.test:18082/api/swagger.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/v3/api-docs
+    result: notNeeded
+  - url: http://team.example.test:18082/api/docs/openapi.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/api-json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/api-docs
+    result: notNeeded
+  - url: http://team.example.test:18082/openapi.json
+    result: notNeeded
+  - url: http://team.example.test:18082/openapi.yaml
+    result: notNeeded
+  - url: http://team.example.test:18082/swagger.json
+    result: notNeeded
+  - url: http://team.example.test:18082/v3/api-docs
+    result: notNeeded
+  - url: http://team.example.test:18082/docs/openapi.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api-json
+    result: notNeeded
+  - url: http://team.example.test:18082/api-docs
+    result: notNeeded
+  - url: http://team.example.test:18082/api/reference/v1/swagger.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/reference/v1/openapi.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/reference/v2/swagger.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/reference/v2/openapi.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/reference/v3/swagger.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/reference/v3/openapi.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/reference/api/swagger.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/reference/api/openapi.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/reference/api/v1/swagger.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/reference/api/v1/openapi.json
+    result: notNeeded
+  - url: http://team.example.test:18082/v1/swagger.json
+    result: notNeeded
+  - url: http://team.example.test:18082/v1/openapi.json
+    result: notNeeded
+  - url: http://team.example.test:18082/v2/swagger.json
+    result: notNeeded
+  - url: http://team.example.test:18082/v2/openapi.json
+    result: notNeeded
+  - url: http://team.example.test:18082/v3/swagger.json
+    result: notNeeded
+  - url: http://team.example.test:18082/v3/openapi.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/v1/swagger.json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/v1/openapi.json
+    result: notNeeded
+  - url: http://team.example.test:18082/docs-json
+    result: notNeeded
+  - url: http://team.example.test:18082/api/docs-json
+    result: notNeeded
+  - url: http://team.example.test:18082/docs
+    result: notNeeded
+  - url: http://team.example.test:18082/api/docs
+    result: notNeeded
+  - url: http://team.example.test:18082/swagger
+    result: notNeeded
+  - url: http://team.example.test:18082/api
+    result: notNeeded

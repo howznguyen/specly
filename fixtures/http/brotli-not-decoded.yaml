@@ -1,0 +1,22 @@
+description: |
+  Brotli is not decoded (no brotli decoder in the dependencies). The body comes back exactly as received,
+  decodedContentEncoding stays none, and the headers say what it is. The bytes are opaque to the transport.
+server:
+  routes:
+    - path: /br
+      headers:
+        - {name: Content-Type, value: text/plain}
+        - {name: Content-Encoding, value: br}
+        - {name: Content-Length, value: "6"}
+      bodyBase64: CwKAaGkD
+steps:
+  - request: {method: GET, url: "{{server}}/br", body: {type: none}}
+    expect:
+      status: 200
+      headers:
+        - {name: Content-Type, value: text/plain}
+        - {name: Content-Encoding, value: br}
+        - {name: Content-Length, value: "6"}
+      bodyBase64: CwKAaGkD
+      decodedContentEncoding: none
+      wireBodySize: 6

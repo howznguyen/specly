@@ -1,0 +1,15 @@
+description: |
+  The inherited login flow is not applied by the resolver; it is handed back for an auth session.
+  Without deferring, the same request fails with unsupportedAuth (see login-not-deferred.yaml).
+collection: read/identities-and-login/collection
+request: session
+environment: dev
+identity: admin
+deferSessionAuth: true
+expectSessionAuth: login
+dynamic:
+  now: 0
+  uuids: []
+expect:
+  method: GET
+  url: "http://localhost:18090/api/me"

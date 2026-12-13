@@ -1,0 +1,6 @@
+method: POST
+url: "{{baseUrl}}/store/notes"
+body:
+  type: raw
+  content: <note>hi</note>
+  contentType: application/xml

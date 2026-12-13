@@ -1,0 +1,37 @@
+description: Headers the request sets itself (any case) replace the defaults and keep their position; addDefaultHeaders off adds only Host.
+server:
+  routes:
+    - path: /h
+      headers:
+        - {name: Content-Length, value: "0"}
+steps:
+  - request:
+      method: GET
+      url: "{{server}}/h"
+      headers:
+        - {name: accept, value: application/json}
+        - {name: user-agent, value: custom/1}
+        - {name: X-Dup, value: one}
+        - {name: X-Dup, value: two}
+      body: {type: none}
+    expect:
+      sentHead:
+        - "GET /h HTTP/1.1"
+        - "Host: {{authority}}"
+        - "accept: application/json"
+        - "user-agent: custom/1"
+        - "X-Dup: one"
+        - "X-Dup: two"
+        - "Accept-Encoding: gzip, deflate"
+      status: 200
+  - request:
+      method: GET
+      url: "{{server}}/h"
+      body: {type: none}
+    options:
+      addDefaultHeaders: false
+    expect:
+      sentHead:
+        - "GET /h HTTP/1.1"
+        - "Host: {{authority}}"
+      status: 200

@@ -1,0 +1,24 @@
+description: A followed 307 sends the file body again from disk; progress starts over at 0 for the second hop.
+options:
+  followRedirects: true
+server:
+  routes:
+    - path: /old
+      status: 307
+      headers:
+        - {name: Location, value: /new}
+        - {name: Content-Length, value: "0"}
+    - path: /new
+      headers:
+        - {name: Content-Length, value: "0"}
+steps:
+  - request:
+      method: POST
+      url: "{{server}}/old"
+      body: {type: file, path: users.csv}
+    expect:
+      redirects: [{status: 307, url: "{{server}}/old"}]
+      sentBody: "id,name\n1,Ann\n"
+      serverBodySize: 14
+      uploadProgress: {total: 14, first: 0, last: 14, restarts: 2}
+      status: 200

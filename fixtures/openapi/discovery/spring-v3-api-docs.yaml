@@ -1,0 +1,67 @@
+name: Spring springdoc serves /v3/api-docs; earlier paths are 404
+base: http://localhost:8080
+options:
+  includeLocalDevPorts: false
+server:
+  http://localhost:8080/v3/api-docs:
+    status: 200
+    headers:
+      Content-Type: application/json
+    bodyFile: specs/real-world/swagger-petstore-3.0.json
+expect:
+  outcome: found
+  specURL: http://localhost:8080/v3/api-docs
+  title: Swagger Petstore - OpenAPI 3.0
+  attempts:
+  - url: http://localhost:8080/
+    result: notFound
+  - url: http://localhost:8080/openapi.json
+    result: notFound
+    status: 404
+  - url: http://localhost:8080/openapi.yaml
+    result: notFound
+    status: 404
+  - url: http://localhost:8080/swagger.json
+    result: notFound
+    status: 404
+  - url: http://localhost:8080/v3/api-docs
+    result: found
+    status: 200
+  - url: http://localhost:8080/docs/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/api-json
+    result: notNeeded
+  - url: http://localhost:8080/api-docs
+    result: notNeeded
+  - url: http://localhost:8080/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/v2/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/v2/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/v3/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/v3/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/api/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/api/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/api/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/api/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/docs-json
+    result: notNeeded
+  - url: http://localhost:8080/api/docs-json
+    result: notNeeded
+  - url: http://localhost:8080/docs
+    result: notNeeded
+  - url: http://localhost:8080/api/docs
+    result: notNeeded
+  - url: http://localhost:8080/swagger
+    result: notNeeded
+  - url: http://localhost:8080/api
+    result: notNeeded

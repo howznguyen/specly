@@ -1,0 +1,29 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "Spike", "version": "1"},
+  "paths": {
+    "/users/{id}": {"get": {"responses": {"200": {"description": "ok",
+      "content": {"application/json": {"schema": {"$ref": "#/components/schemas/User"}}}}}}}
+  },
+  "components": {"schemas": {
+    "User": {
+      "type": "object",
+      "required": ["id", "email", "address"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "integer", "minimum": 1},
+        "email": {"type": "string", "format": "email"},
+        "nickname": {"type": ["string", "null"]},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "roles": {"type": "array", "items": {"enum": ["admin", "dev", "viewer"]}},
+        "address": {"$ref": "#/components/schemas/Address"},
+        "pet": {"$ref": "#/components/schemas/Pet"}
+      }
+    },
+    "Address": {"type": "object", "required": ["city"], "properties": {"city": {"type": "string"}, "zip": {"type": "string", "pattern": "^[0-9]{5}$"}}},
+    "Pet": {"oneOf": [{"$ref": "#/components/schemas/Cat"}, {"$ref": "#/components/schemas/Dog"}],
+            "discriminator": {"propertyName": "petType"}},
+    "Cat": {"type": "object", "required": ["petType", "lives"], "properties": {"petType": {"const": "cat"}, "lives": {"type": "integer", "maximum": 9}}},
+    "Dog": {"type": "object", "required": ["petType", "bark"], "properties": {"petType": {"const": "dog"}, "bark": {"type": "boolean"}}}
+  }}
+}

@@ -1,0 +1,4 @@
+variables:
+  - name: token
+    value: abc
+    secret: true

@@ -1,0 +1,8 @@
+description: OAuth 2 is stored but cannot be sent yet.
+collection: read/full/collection
+request: users/admin/oauth-placeholder
+dynamic:
+  now: 0
+  uuids: []
+error:
+  - {kind: unsupportedAuth, name: oauth2, location: auth}

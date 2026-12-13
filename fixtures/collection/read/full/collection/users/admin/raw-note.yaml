@@ -1,0 +1,8 @@
+method: PATCH
+url: "{{baseUrl}}/admin/notes/1"
+body:
+  type: raw
+  content: |-
+    line one
+    line two
+  contentType: text/plain

@@ -1,0 +1,23 @@
+description: |
+  The redirect's state is checked before anything else: a wrong or missing state is stateMismatch and no code is
+  exchanged, even when the redirect carries an error (a forged error cannot end a sign-in either).
+now: 1000
+flow:
+  type: oauth2
+  grantType: authorization_code
+  authorizationUrl: https://id.test/authorize
+  tokenUrl: https://id.test/token
+  clientId: specly-cli
+browser:
+  - redirectQuery: "code=c-1&state=forged"
+  - redirectQuery: "error=access_denied&state=forged"
+  - redirectQuery: "code=c-1"
+routes: {}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {error: stateMismatch}
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {error: stateMismatch}
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {error: stateMismatch}
+expectRequests: []

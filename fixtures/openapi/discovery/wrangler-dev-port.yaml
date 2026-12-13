@@ -1,0 +1,85 @@
+name: Nothing on the pasted port; `wrangler dev` on 8787 has the spec
+base: http://localhost:3000
+unreachable:
+- http://localhost:3000
+server:
+  http://localhost:8787/openapi.json:
+    status: 404
+  http://localhost:8787/openapi.yaml:
+    status: 200
+    bodyFile: specs/acme-3.1.yaml
+expect:
+  outcome: found
+  specURL: http://localhost:8787/openapi.yaml
+  attempts:
+  - url: http://localhost:3000/
+    result: networkError
+    detail: connection refused
+  - url: http://localhost:3000/openapi.json
+    result: skipped
+  - url: http://localhost:3000/openapi.yaml
+    result: skipped
+  - url: http://localhost:3000/swagger.json
+    result: skipped
+  - url: http://localhost:3000/v3/api-docs
+    result: skipped
+  - url: http://localhost:3000/docs/openapi.json
+    result: skipped
+  - url: http://localhost:3000/api-json
+    result: skipped
+  - url: http://localhost:3000/api-docs
+    result: skipped
+  - url: http://localhost:3000/v1/swagger.json
+    result: skipped
+  - url: http://localhost:3000/v1/openapi.json
+    result: skipped
+  - url: http://localhost:3000/v2/swagger.json
+    result: skipped
+  - url: http://localhost:3000/v2/openapi.json
+    result: skipped
+  - url: http://localhost:3000/v3/swagger.json
+    result: skipped
+  - url: http://localhost:3000/v3/openapi.json
+    result: skipped
+  - url: http://localhost:3000/api/swagger.json
+    result: skipped
+  - url: http://localhost:3000/api/openapi.json
+    result: skipped
+  - url: http://localhost:3000/api/v1/swagger.json
+    result: skipped
+  - url: http://localhost:3000/api/v1/openapi.json
+    result: skipped
+  - url: http://localhost:3000/docs-json
+    result: skipped
+    detail: origin unreachable
+  - url: http://localhost:3000/api/docs-json
+    result: skipped
+    detail: origin unreachable
+  - url: http://localhost:3000/docs
+    result: skipped
+    detail: origin unreachable
+  - url: http://localhost:3000/api/docs
+    result: skipped
+    detail: origin unreachable
+  - url: http://localhost:3000/swagger
+    result: skipped
+    detail: origin unreachable
+  - url: http://localhost:3000/api
+    result: skipped
+    detail: origin unreachable
+  - url: http://localhost:8787/openapi.json
+    result: notFound
+  - url: http://localhost:8787/openapi.yaml
+    result: found
+  - url: http://localhost:8787/swagger.json
+    result: notNeeded
+  - url: http://localhost:8787/v3/api-docs
+    result: notNeeded
+  - url: http://localhost:8787/docs/openapi.json
+    result: notNeeded
+  - url: http://localhost:8787/api-json
+    result: notNeeded
+  - url: http://localhost:8787/api-docs
+    result: notNeeded
+  - url: http://localhost:54321/rest/v1/
+    result: notNeeded

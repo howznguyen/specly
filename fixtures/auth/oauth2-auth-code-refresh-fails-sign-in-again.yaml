@@ -1,0 +1,53 @@
+description: |
+  A cached token has expired and its refresh token is refused (invalid_grant): the session signs in in the browser
+  again. With pkce false the authorize URL has no code challenge and the exchange no code verifier.
+  clientAuthentication body sends client_id and client_secret as form fields.
+now: 5000
+random: [000102030405060708090a0b0c0d0e0f]
+flow:
+  type: oauth2
+  grantType: authorization_code
+  authorizationUrl: https://id.test/authorize
+  tokenUrl: https://id.test/token
+  clientId: specly-cli
+  clientSecret: cli-secret
+  clientAuthentication: body
+  pkce: false
+cache: {accessToken: old, refreshToken: rt-old, expiresAt: 4000, obtainedAt: 1000, cookies: []}
+browser:
+  - expectAuthorizeUrl: "https://id.test/authorize?response_type=code&client_id=specly-cli&redirect_uri=http%3A%2F%2F127.0.0.1%3A{{port}}%2Fcallback&state=AAECAwQFBgcICQoLDA0ODw"
+    redirectQuery: "code=c-2&state={{state}}"
+routes:
+  "POST /token":
+    - {status: 400, json: {error: invalid_grant, error_description: refresh token revoked}}
+    - {status: 200, json: {access_token: ac-new, expires_in: 60, refresh_token: rt-new}}
+  "GET /api/items":
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, authExchanges: [refresh, token]}
+expectRequests:
+  - method: POST
+    url: https://id.test/token
+    headers: [{name: Accept, value: application/json}]
+    body:
+      type: form
+      fields:
+        - {name: grant_type, value: refresh_token}
+        - {name: refresh_token, value: rt-old}
+        - {name: client_id, value: specly-cli}
+        - {name: client_secret, value: cli-secret}
+  - method: POST
+    url: https://id.test/token
+    headers: [{name: Accept, value: application/json}]
+    body:
+      type: form
+      fields:
+        - {name: grant_type, value: authorization_code}
+        - {name: code, value: c-2}
+        - {name: redirect_uri, value: "http://127.0.0.1:{{port}}/callback"}
+        - {name: client_id, value: specly-cli}
+        - {name: client_secret, value: cli-secret}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer ac-new}]}
+expectState:
+  "-": {accessToken: ac-new, refreshToken: rt-new, expiresAt: 5060}

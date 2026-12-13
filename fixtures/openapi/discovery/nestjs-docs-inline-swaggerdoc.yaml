@@ -1,0 +1,103 @@
+name: 'A NestJS docs page (/docs) whose swagger-ui-init.js holds the spec inline as swaggerDoc: found in the script, no other request'
+base: http://localhost:3000/docs
+options: {includeLocalDevPorts: false}
+server:
+  http://localhost:3000/docs:
+    headers: {Content-Type: text/html; charset=utf-8}
+    bodyFile: specs/docs-pages/nestjs-swagger-ui.html
+  http://localhost:3000/docs/swagger-ui-init.js:
+    headers: {Content-Type: application/javascript; charset=utf-8}
+    bodyFile: specs/docs-pages/nestjs-swagger-ui-init.js
+  http://localhost:3000/docs-json:
+    headers: {Content-Type: application/json}
+    body: {openapi: 3.0.0, info: {title: Gallery API (docs-json), version: "1.0"}, paths: {}}
+expect:
+  outcome: found
+  specURL: http://localhost:3000/docs/swagger-ui-init.js
+  pageURL: http://localhost:3000/docs
+  title: Gallery API
+  attempts:
+  - url: http://localhost:3000/docs
+    result: docsPage
+    status: 200
+    detail: Swagger UI
+  - url: http://localhost:3000/docs/swagger-ui-init.js
+    result: found
+    status: 200
+    detail: inline spec
+  - url: http://localhost:3000/docs/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/docs/openapi.yaml
+    result: notNeeded
+  - url: http://localhost:3000/docs/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/docs/v3/api-docs
+    result: notNeeded
+  - url: http://localhost:3000/docs/docs/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/docs/api-json
+    result: notNeeded
+  - url: http://localhost:3000/docs/api-docs
+    result: notNeeded
+  - url: http://localhost:3000/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/openapi.yaml
+    result: notNeeded
+  - url: http://localhost:3000/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v3/api-docs
+    result: notNeeded
+  - url: http://localhost:3000/api-json
+    result: notNeeded
+  - url: http://localhost:3000/api-docs
+    result: notNeeded
+  - url: http://localhost:3000/docs/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/docs/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/docs/v2/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/docs/v2/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/docs/v3/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/docs/v3/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/docs/api/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/docs/api/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/docs/api/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/docs/api/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/v2/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v2/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/v3/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v3/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/api/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/api/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/api/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/api/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/docs-json
+    result: notNeeded
+  - url: http://localhost:3000/api/docs-json
+    result: notNeeded
+  - url: http://localhost:3000/api/docs
+    result: notNeeded
+  - url: http://localhost:3000/swagger
+    result: notNeeded
+  - url: http://localhost:3000/api
+    result: notNeeded

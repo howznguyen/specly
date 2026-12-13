@@ -1,0 +1,11 @@
+method: GET
+url: "{{baseUrl}}/echo"
+headers:
+  - name: X-Run
+    value: "{{runCaptured}}"
+  - name: X-Environment
+    value: "{{envCaptured}}"
+  - name: X-Identity
+    value: "{{idCaptured}}"
+  - name: X-Template
+    value: "{{envTemplate}}"

@@ -1,0 +1,126 @@
+{
+  "auth" : {
+    "type" : "none"
+  },
+  "environments" : [
+    {
+      "fileExtension" : "yml",
+      "name" : "ci",
+      "variables" : [
+        {
+          "name" : "token",
+          "secret" : true
+        }
+      ]
+    },
+    {
+      "name" : "local",
+      "variables" : [
+        {
+          "name" : "baseUrl",
+          "secret" : false,
+          "value" : "http://localhost:3000"
+        }
+      ]
+    }
+  ],
+  "format" : 1,
+  "items" : [
+    {
+      "folder" : {
+        "auth" : {
+          "type" : "inherit"
+        },
+        "items" : [
+          {
+            "request" : {
+              "auth" : {
+                "type" : "inherit"
+              },
+              "body" : {
+                "type" : "none"
+              },
+              "headers" : [
+
+              ],
+              "method" : "POST",
+              "name" : "create",
+              "query" : [
+
+              ],
+              "url" : "https://example.com/api/items",
+              "variables" : [
+
+              ]
+            },
+            "type" : "request"
+          },
+          {
+            "request" : {
+              "auth" : {
+                "type" : "inherit"
+              },
+              "body" : {
+                "type" : "none"
+              },
+              "fileExtension" : "yml",
+              "headers" : [
+
+              ],
+              "method" : "GET",
+              "name" : "list",
+              "query" : [
+
+              ],
+              "url" : "https://example.com/api/items",
+              "variables" : [
+
+              ]
+            },
+            "type" : "request"
+          }
+        ],
+        "name" : "api",
+        "order" : [
+
+        ],
+        "variables" : [
+
+        ]
+      },
+      "type" : "folder"
+    },
+    {
+      "request" : {
+        "auth" : {
+          "type" : "inherit"
+        },
+        "body" : {
+          "type" : "none"
+        },
+        "fileExtension" : "yml",
+        "headers" : [
+
+        ],
+        "method" : "GET",
+        "name" : "ping",
+        "query" : [
+
+        ],
+        "url" : "https://example.com/ping",
+        "variables" : [
+
+        ]
+      },
+      "type" : "request"
+    }
+  ],
+  "name" : "Mixed Extensions",
+  "order" : [
+    "ping.yml",
+    "api"
+  ],
+  "variables" : [
+
+  ]
+}

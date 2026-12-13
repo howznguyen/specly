@@ -1,0 +1,15 @@
+description: Everything about pets.
+variables:
+  - name: species
+    value: cat
+auth:
+  type: apiKey
+  name: X-Shop-Key
+  value: "{{shopKey}}"
+  in: header
+order:
+  - List pets.yaml
+  - Get pet.yaml
+  - Create pet.yaml
+  - Upload photo.yaml
+  - Pets.yaml

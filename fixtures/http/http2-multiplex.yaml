@@ -1,0 +1,43 @@
+description: |
+  HTTP/2: one connection per key carries many requests at once. Three concurrent requests that each wait
+  300 ms on the server finish in about 300 ms on the existing connection, not 900 ms.
+server:
+  tls: true
+  http2: true
+  routes:
+    - path: /fast
+      body: fast
+    - path: /slow
+      delayMs: 300
+      body: slow
+options:
+  allowInsecureTLS: true
+steps:
+  - request: {method: GET, url: "{{server}}/fast"}
+    expect:
+      httpVersion: HTTP/2
+      reused: false
+      timings: [dnsResolved, connected, tlsHandshakeDone, requestSent, firstByte, completed]
+      poolHTTP2: 1
+  - request: {method: GET, url: "{{server}}/slow"}
+    concurrent: 3
+    expect:
+      httpVersion: HTTP/2
+      alpn: h2
+      body: slow
+      reusedCount: 3
+      minWaitMs: 300
+      maxElapsedMs: 800
+      serverConnections: 1
+  - request: {method: GET, url: "{{server}}/fast"}
+    options: {identity: other}
+    expect:
+      reused: false
+      serverConnections: 2
+      poolHTTP2: 2
+  - request: {method: GET, url: "{{server}}/fast"}
+    options: {reuseConnections: false}
+    expect:
+      reused: false
+      serverConnections: 3
+      poolHTTP2: 2

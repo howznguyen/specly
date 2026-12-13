@@ -1,0 +1,105 @@
+name: A Scalar page names its spec in data-url (another host, entities decoded)
+base: https://docs.example.com/reference
+server:
+  https://docs.example.com/reference:
+    headers:
+      Content-Type: text/html
+    bodyFile: specs/docs-pages/scalar.html
+  https://api.example.com/openapi.json?v=2&lang=en:
+    bodyFile: specs/acme-3.1.yaml
+expect:
+  outcome: found
+  specURL: https://api.example.com/openapi.json?v=2&lang=en
+  attempts:
+  - url: https://docs.example.com/reference
+    result: docsPage
+    detail: Scalar
+  - url: https://api.example.com/openapi.json?v=2&lang=en
+    result: found
+    via: https://docs.example.com/reference
+  - url: https://docs.example.com/reference-json
+    result: notNeeded
+    via: https://docs.example.com/reference
+  - url: https://docs.example.com/reference-yaml
+    result: notNeeded
+    via: https://docs.example.com/reference
+  - url: https://docs.example.com/reference/openapi.json
+    result: notNeeded
+  - url: https://docs.example.com/reference/openapi.yaml
+    result: notNeeded
+  - url: https://docs.example.com/reference/swagger.json
+    result: notNeeded
+  - url: https://docs.example.com/reference/v3/api-docs
+    result: notNeeded
+  - url: https://docs.example.com/reference/docs/openapi.json
+    result: notNeeded
+  - url: https://docs.example.com/reference/api-json
+    result: notNeeded
+  - url: https://docs.example.com/reference/api-docs
+    result: notNeeded
+  - url: https://docs.example.com/openapi.json
+    result: notNeeded
+  - url: https://docs.example.com/openapi.yaml
+    result: notNeeded
+  - url: https://docs.example.com/swagger.json
+    result: notNeeded
+  - url: https://docs.example.com/v3/api-docs
+    result: notNeeded
+  - url: https://docs.example.com/docs/openapi.json
+    result: notNeeded
+  - url: https://docs.example.com/api-json
+    result: notNeeded
+  - url: https://docs.example.com/api-docs
+    result: notNeeded
+  - url: https://docs.example.com/reference/v1/swagger.json
+    result: notNeeded
+  - url: https://docs.example.com/reference/v1/openapi.json
+    result: notNeeded
+  - url: https://docs.example.com/reference/v2/swagger.json
+    result: notNeeded
+  - url: https://docs.example.com/reference/v2/openapi.json
+    result: notNeeded
+  - url: https://docs.example.com/reference/v3/swagger.json
+    result: notNeeded
+  - url: https://docs.example.com/reference/v3/openapi.json
+    result: notNeeded
+  - url: https://docs.example.com/reference/api/swagger.json
+    result: notNeeded
+  - url: https://docs.example.com/reference/api/openapi.json
+    result: notNeeded
+  - url: https://docs.example.com/reference/api/v1/swagger.json
+    result: notNeeded
+  - url: https://docs.example.com/reference/api/v1/openapi.json
+    result: notNeeded
+  - url: https://docs.example.com/v1/swagger.json
+    result: notNeeded
+  - url: https://docs.example.com/v1/openapi.json
+    result: notNeeded
+  - url: https://docs.example.com/v2/swagger.json
+    result: notNeeded
+  - url: https://docs.example.com/v2/openapi.json
+    result: notNeeded
+  - url: https://docs.example.com/v3/swagger.json
+    result: notNeeded
+  - url: https://docs.example.com/v3/openapi.json
+    result: notNeeded
+  - url: https://docs.example.com/api/swagger.json
+    result: notNeeded
+  - url: https://docs.example.com/api/openapi.json
+    result: notNeeded
+  - url: https://docs.example.com/api/v1/swagger.json
+    result: notNeeded
+  - url: https://docs.example.com/api/v1/openapi.json
+    result: notNeeded
+  - url: https://docs.example.com/docs-json
+    result: notNeeded
+  - url: https://docs.example.com/api/docs-json
+    result: notNeeded
+  - url: https://docs.example.com/docs
+    result: notNeeded
+  - url: https://docs.example.com/api/docs
+    result: notNeeded
+  - url: https://docs.example.com/swagger
+    result: notNeeded
+  - url: https://docs.example.com/api
+    result: notNeeded

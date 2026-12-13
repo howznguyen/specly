@@ -1,0 +1,111 @@
+name: Login guess with token, refresh token and lifetime paths; the refresh call is found; non-logins are skipped
+spec:
+  openapi: 3.0.3
+  info: {title: Login, version: "1"}
+  components:
+    securitySchemes:
+      bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+    schemas:
+      Credentials:
+        type: object
+        required: [email, password]
+        properties:
+          email: {type: string, format: email}
+          password: {type: string, format: password}
+      Tokens:
+        type: object
+        properties:
+          data:
+            type: object
+            properties:
+              accessToken: {type: string}
+              refreshToken: {type: string}
+              expiresIn: {type: integer}
+  security: [{bearerAuth: []}]
+  paths:
+    /users:
+      post:
+        security: []
+        requestBody:
+          content:
+            application/json:
+              schema: {type: object, properties: {username: {type: string}, password: {type: string}}}
+        responses: {"201": {description: created}}
+    /sessions:
+      post:
+        responses:
+          "201":
+            description: ok
+            content: {application/json: {schema: {type: object, properties: {token: {type: string}}}}}
+    /auth/login:
+      post:
+        security: []
+        requestBody:
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Credentials"}
+        responses:
+          "200":
+            description: ok
+            content: {application/json: {schema: {$ref: "#/components/schemas/Tokens"}}}
+    /auth/refresh:
+      post:
+        security: []
+        requestBody:
+          content:
+            application/json:
+              schema: {type: object, properties: {refresh_token: {type: string}}}
+        responses:
+          "200":
+            description: ok
+            content: {application/json: {schema: {$ref: "#/components/schemas/Tokens"}}}
+    /auth/logout:
+      post: {responses: {"204": {description: ok}}}
+    /password/reset:
+      post:
+        security: []
+        requestBody:
+          content:
+            application/json:
+              schema: {type: object, properties: {email: {type: string}, password: {type: string}}}
+        responses: {"204": {description: ok}}
+expect:
+  logins:
+    - method: post
+      path: /auth/login
+      contentType: application/json
+      credentialsIn: body
+      usernameField: email
+      passwordField: password
+      tokenPaths: ["$.data.accessToken"]
+      refreshTokenPaths: ["$.data.refreshToken"]
+      expiresInPaths: ["$.data.expiresIn"]
+      reasons: [path, credentials, token]
+    - method: post
+      path: /sessions
+      credentialsIn: null
+      usernameField: null
+      passwordField: null
+      tokenPaths: ["$.token"]
+      reasons: [path, token]
+  proposals:
+    - id: login:POST /auth/login
+      schemeKey: bearerAuth
+      ready: true
+      variables: [{name: username, secret: false}, {name: password, secret: true}]
+      auth:
+        type: login
+        request:
+          method: POST
+          url: "{{baseUrl}}/auth/login"
+          headers: []
+          body: {type: json, content: '{"email":"{{username}}","password":"{{password}}"}'}
+        extract: {accessToken: "$.data.accessToken", refreshToken: "$.data.refreshToken", expiresIn: "$.data.expiresIn"}
+        apply: {in: header, name: Authorization, value: "Bearer {{accessToken}}"}
+        refresh:
+          method: POST
+          url: "{{baseUrl}}/auth/refresh"
+          headers: []
+          body: {type: json, content: '{"refresh_token":"{{refreshToken}}"}'}
+    - id: scheme:bearerAuth
+      auth: {type: bearer, token: "{{token}}"}

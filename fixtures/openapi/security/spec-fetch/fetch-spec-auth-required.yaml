@@ -1,0 +1,16 @@
+name: Auto-sync fetches the one spec URL; a 401 is authRequired with its challenge and no other URL is tried
+mode: fetchSpec
+base: http://localhost:18090/private/openapi.json
+server:
+  http://localhost:18090/private/openapi.json:
+    requires: {Authorization: "Basic c3BlYzpzcGVjLXBhc3M="}
+    challenge: 'Basic realm="specly"'
+    body: {openapi: 3.1.0, info: {title: Private, version: "1"}, paths: {}}
+expect:
+  outcome: authRequired
+  authURL: http://localhost:18090/private/openapi.json
+  challenges: [{scheme: Basic, kind: basic, realm: specly}]
+  credentialsRejected: false
+  attempts:
+    - {url: http://localhost:18090/private/openapi.json, result: needsAuth, status: 401, detail: Basic}
+  requestAuthorization: {http://localhost:18090/private/openapi.json: null}

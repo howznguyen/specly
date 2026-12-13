@@ -1,0 +1,16 @@
+<!-- Written for Specly's discovery cases: Swagger UI started inline with the spec itself (`spec: {...}`, a JSON
+     object literal), so no other request is needed. -->
+<!DOCTYPE html>
+<html>
+  <head><title>Inline spec</title></head>
+  <body>
+    <div id="swagger-ui"></div>
+    <script src="/swagger-ui-bundle.js"></script>
+    <script>
+      window.ui = SwaggerUIBundle({
+        dom_id: '#swagger-ui',
+        spec: {"openapi": "3.1.0", "info": {"title": "Inline Notes", "version": "2"}, "paths": {"/notes": {"get": {"responses": {"200": {"description": "ok"}}}}}}
+      });
+    </script>
+  </body>
+</html>

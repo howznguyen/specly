@@ -1,0 +1,15 @@
+description: HTTP/1.1 first byte is the first byte read after the request; the server waits 300 ms before answering.
+server:
+  routes:
+    - path: /slow
+      delayMs: 300
+      headers:
+        - {name: Content-Length, value: "4"}
+      body: late
+steps:
+  - request: {method: GET, url: "{{server}}/slow"}
+    expect:
+      httpVersion: HTTP/1.1
+      body: late
+      timings: [dnsResolved, connected, requestSent, firstByte, completed]
+      minWaitMs: 300

@@ -1,0 +1,15 @@
+method: GET
+url: "{{baseUrl}}/v{{apiVersion}}/users"
+query:
+  - name: limit
+    value: "{{pageSize}}"
+  - name: q
+    value: a b&c=é
+  - name: trace
+    value: "1"
+    enabled: false
+headers:
+  - name: Accept
+    value: application/json
+  - name: X-Request-Id
+    value: "{{$uuid}}"

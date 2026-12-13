@@ -1,0 +1,27 @@
+description: User and spec rows in order, a bearer token from the collection auth, then the transport defaults.
+server:
+  routes:
+    - {path: /items, headers: [{name: Content-Length, value: "0"}]}
+collectionAuth: {type: bearer, token: "{{token}}"}
+environment:
+  name: dev
+  variables:
+    - {name: token, secret: true}
+secrets: {token: t-123}
+specHeaders: [x-api-version]
+request:
+  url: "{{server}}/items?page=1"
+  headers:
+    - {name: X-Trace, value: abc}
+    - {name: X-Off, value: "1", enabled: false}
+    - {name: X-Api-Version, value: "2"}
+preview:
+  url: "{{server}}/items?page=1"
+  headers:
+    - {name: Host, value: "{{authority}}", source: transport, control: override, detail: from the URL}
+    - {name: X-Trace, value: abc, source: user, control: row}
+    - {name: X-Api-Version, value: "2", source: spec, control: row}
+    - {name: Authorization, value: Bearer t-123, source: auth, control: override}
+    - {name: User-Agent, value: specly-fixtures, source: transport, control: override}
+    - {name: Accept, value: "*/*", source: transport, control: override}
+    - {name: Accept-Encoding, value: "gzip, deflate", source: transport, control: override}

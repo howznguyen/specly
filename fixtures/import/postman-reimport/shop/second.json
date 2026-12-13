@@ -1,0 +1,24 @@
+{
+  "info": {
+    "_postman_id": "11111111-2222-4333-8444-555555555555",
+    "name": "Shop",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [{"key": "baseUrl", "value": "https://shop.example.com/v2"}],
+  "item": [
+    {
+      "id": "f-pets",
+      "name": "Pets",
+      "item": [
+        {"id": "r-list", "name": "List pets", "request": {"method": "GET", "url": "{{baseUrl}}/pets?limit=50"}},
+        {"id": "r-get", "name": "Fetch pet", "request": {"method": "GET", "url": "{{baseUrl}}/pets/:id",
+          "header": [{"key": "Accept", "value": "application/json"}]}},
+        {"id": "r-update", "name": "Update pet", "request": {"method": "PATCH", "url": "{{baseUrl}}/pets/1",
+          "description": "Partial update.",
+          "body": {"mode": "raw", "raw": "{\"name\": \"Tom\"}", "options": {"raw": {"language": "json"}}}}},
+        {"id": "r-new", "name": "Delete pet", "request": {"method": "DELETE", "url": "{{baseUrl}}/pets/:id"}}
+      ]
+    },
+    {"id": "r-health", "name": "Health", "request": {"method": "GET", "url": "{{baseUrl}}/health"}}
+  ]
+}

@@ -1,0 +1,12 @@
+auth:
+  type: oauth2
+  grantType: client_credentials
+  tokenUrl: "{{baseUrl}}/oauth/token"
+  clientId: specly-cli
+  clientSecret: "{{clientSecret}}"
+  scope: items:read
+  clientAuthentication: body
+  apply:
+    in: header
+    name: X-Access-Token
+    value: "{{accessToken}}"

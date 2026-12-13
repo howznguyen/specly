@@ -1,0 +1,19 @@
+description: Without a fixed boundary each send picks a new one, so the multipart Content-Type is a placeholder (its length, and so Content-Length, is the same for every boundary).
+server:
+  routes:
+    - {path: /upload, headers: [{name: Content-Length, value: "0"}]}
+request:
+  method: POST
+  url: "{{server}}/upload"
+  body:
+    type: multipart
+    parts:
+      - {name: title, value: hi}
+preview:
+  headers:
+    - {name: Host, value: "{{authority}}", source: transport, control: override, detail: from the URL}
+    - {name: User-Agent, value: specly-fixtures, source: transport, control: override}
+    - {name: Accept, value: "*/*", source: transport, control: override}
+    - {name: Accept-Encoding, value: "gzip, deflate", source: transport, control: override}
+    - {name: Content-Type, value: "multipart/form-data; boundary=<random>", source: body, control: override, placeholder: true, detail: a new boundary is chosen for each send}
+    - {name: Content-Length, value: "130", source: body, control: fixed, detail: "Computed from the body. A row is sent as written and the connection is not reused."}

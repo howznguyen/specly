@@ -1,0 +1,25 @@
+# Inputs the Paw importer refuses, with the expected ImportError kind and message substring.
+- description: plain JSON file (missing CoreData magic)
+  file: errors/not-coredata.paw
+  kind: notPaw
+  messageContains: missing CoreData
+- description: truncated CoreData header
+  file: errors/truncated-header.paw
+  kind: invalidPaw
+  messageContains: truncated
+- description: corrupt binary property list inside CoreData container
+  file: errors/corrupt-bplist.paw
+  kind: invalidPaw
+  messageContains: could not read Paw metadata archive
+- description: Core Data store from another app (not LMDocument)
+  file: errors/other-coredata-model.paw
+  kind: notPaw
+  messageContains: not a Paw document
+- description: unsupported Paw model version v1
+  file: errors/unsupported-v1.paw
+  kind: unsupportedVersion
+  messageContains: LMDocumentVersion1
+- description: unsupported future Paw model version v99
+  file: errors/unsupported-v99.paw
+  kind: unsupportedVersion
+  messageContains: LMDocumentVersion99

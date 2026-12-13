@@ -1,0 +1,263 @@
+name: "Refetching a spec: conditional GET, content hash, failures"
+previous:
+  openapi: 3.1.0
+  info: {title: Shop, version: "1"}
+  paths:
+    /items:
+      get:
+        operationId: listItems
+        responses: {"200": {description: ok}}
+cases:
+  - name: "ETag: If-None-Match is sent with the caller's headers; 304 is unchanged and keeps a newer ETag"
+    url: "http://127.0.0.1:18200/openapi.json"
+    headers: [{name: X-API-Key, value: k1}]
+    validators: {etag: "\"v1\"", contentHash: previous}
+    replies:
+      - {status: 304, headers: [{name: ETag, value: "\"v1b\""}]}
+    expect:
+      result: unchanged
+      validators: {etag: "\"v1b\"", lastModified: null, contentHash: previous}
+      sent:
+        - url: "http://127.0.0.1:18200/openapi.json"
+          headers:
+            - {name: X-API-Key, value: k1}
+            - {name: Accept, value: "application/openapi+json, application/json;q=0.9, application/yaml;q=0.8, application/x-yaml;q=0.8, text/yaml;q=0.8, */*;q=0.5"}
+            - {name: If-None-Match, value: "\"v1\""}
+
+  - name: "Last-Modified: If-Modified-Since is sent; the caller's own Accept and stale conditional headers are replaced"
+    headers:
+      - {name: Accept, value: application/yaml}
+      - {name: if-none-match, value: stale}
+    validators: {lastModified: "Tue, 01 Dec 2026 10:00:00 GMT", contentHash: previous}
+    replies:
+      - {status: 304}
+    expect:
+      result: unchanged
+      validators: {etag: null, lastModified: "Tue, 01 Dec 2026 10:00:00 GMT"}
+      sent:
+        - headers:
+            - {name: Accept, value: application/yaml}
+            - {name: If-Modified-Since, value: "Tue, 01 Dec 2026 10:00:00 GMT"}
+
+  - name: "No validators from the server: the same bytes are unchanged by hash, and a new ETag is remembered"
+    validators: {contentHash: previous}
+    replies:
+      - {status: 200, headers: [{name: ETag, value: "\"v2\""}], body: previous}
+    expect:
+      result: unchanged
+      validators: {etag: "\"v2\"", contentHash: previous}
+      sent:
+        - headers:
+            - {name: Accept}
+
+  - name: "The hash is SHA-256 of the bytes, lower-case hex"
+    validators: {contentHash: 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824}
+    replies:
+      - {status: 200, body: {text: hello}}
+    expect:
+      result: unchanged
+      validators: {contentHash: 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824}
+
+  - name: "A new copy with a new endpoint is changed, with its diff and new validators"
+    validators: {etag: "\"v1\"", contentHash: previous}
+    replies:
+      - status: 200
+        headers: [{name: ETag, value: "\"v3\""}, {name: Last-Modified, value: "Wed, 02 Dec 2026 08:00:00 GMT"}]
+        body:
+          openapi: 3.1.0
+          info: {title: Shop, version: "2"}
+          paths:
+            /items:
+              get:
+                operationId: listItems
+                responses: {"200": {description: ok}}
+            /items/{id}:
+              delete:
+                operationId: deleteItem
+                parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+                responses: {"204": {description: gone}}
+    expect:
+      result: changed
+      diffIsEmpty: false
+      diff:
+        added: [{method: delete, path: "/items/{id}", operationId: deleteItem}]
+        removed: []
+        changed: []
+      validators:
+        etag: "\"v3\""
+        lastModified: "Wed, 02 Dec 2026 08:00:00 GMT"
+
+  - name: "Only a description changed: changed with an empty diff (the app stores it quietly and shows In sync)"
+    validators: {contentHash: previous}
+    replies:
+      - status: 200
+        body:
+          openapi: 3.1.0
+          info: {title: Shop, version: "1", description: "Now with a description"}
+          paths:
+            /items:
+              get:
+                operationId: listItems
+                description: "Lists items."
+                responses: {"200": {description: ok}}
+    expect:
+      result: changed
+      diffIsEmpty: true
+      diff: {added: [], removed: [], changed: []}
+
+  - name: "Without stored validators, the same document is unchanged"
+    replies:
+      - {status: 200, body: previous}
+    expect:
+      result: unchanged
+      validators: {etag: null, lastModified: null, contentHash: previous}
+
+  - name: "A same-origin redirect keeps the caller's headers"
+    url: "http://127.0.0.1:18200/spec"
+    headers: [{name: Authorization, value: Bearer t}]
+    replies:
+      - {status: 302, headers: [{name: Location, value: /v2/openapi.json}]}
+      - {status: 200, body: previous}
+    expect:
+      result: unchanged
+      sent:
+        - url: "http://127.0.0.1:18200/spec"
+          headers: [{name: Authorization, value: Bearer t}, {name: Accept}]
+        - url: "http://127.0.0.1:18200/v2/openapi.json"
+          headers: [{name: Authorization, value: Bearer t}, {name: Accept}]
+
+  - name: "A cross-origin redirect drops every caller header; Accept and the conditional headers stay"
+    url: "https://specs.example.test/openapi.json"
+    headers:
+      - {name: Authorization, value: Bearer t}
+      - {name: Cookie, value: sid=1}
+      - {name: X-API-Key, value: k1}
+      - {name: Accept, value: application/yaml}
+    validators: {etag: "\"v1\"", contentHash: previous}
+    replies:
+      - {status: 302, headers: [{name: Location, value: "https://cdn.example.test/openapi.json"}]}
+      - {status: 307, headers: [{name: Location, value: "https://specs.example.test:443/v2.json"}]}
+      - {status: 304}
+    expect:
+      result: unchanged
+      sent:
+        - url: "https://specs.example.test/openapi.json"
+          headers:
+            - {name: Authorization, value: Bearer t}
+            - {name: Cookie, value: sid=1}
+            - {name: X-API-Key, value: k1}
+            - {name: Accept, value: application/yaml}
+            - {name: If-None-Match, value: "\"v1\""}
+        - url: "https://cdn.example.test/openapi.json"
+          headers:
+            - {name: Accept, value: application/yaml}
+            - {name: If-None-Match, value: "\"v1\""}
+        - url: "https://specs.example.test:443/v2.json"
+          headers:
+            - {name: Authorization, value: Bearer t}
+            - {name: Cookie, value: sid=1}
+            - {name: X-API-Key, value: k1}
+            - {name: Accept, value: application/yaml}
+            - {name: If-None-Match, value: "\"v1\""}
+
+  - name: "Another port is another origin"
+    url: "http://127.0.0.1:18200/openapi.json"
+    headers: [{name: X-API-Key, value: k1}]
+    replies:
+      - {status: 302, headers: [{name: Location, value: "http://127.0.0.1:18201/openapi.json"}]}
+      - {status: 200, body: previous}
+    expect:
+      result: unchanged
+      sent:
+        - headers: [{name: X-API-Key, value: k1}, {name: Accept}]
+        - url: "http://127.0.0.1:18201/openapi.json"
+          headers: [{name: Accept}]
+
+  - name: "A redirect from https to http is refused before anything is sent there"
+    url: "https://specs.example.test/openapi.json"
+    headers: [{name: Authorization, value: Bearer t}]
+    replies:
+      - {status: 301, headers: [{name: Location, value: "http://specs.example.test/openapi.json"}]}
+    expect:
+      result: failed
+      failure: {kind: insecureRedirect, reason: "Refused a redirect from https to http"}
+      sent:
+        - url: "https://specs.example.test/openapi.json"
+
+  - name: "A redirect without Location fails"
+    replies:
+      - {status: 301}
+    expect:
+      result: failed
+      failure: {kind: httpStatus, reason: "Server answered 301 without a Location"}
+
+  - name: "Too many redirects fail"
+    replies:
+      - {status: 307, headers: [{name: Location, value: /a}]}
+      - {status: 307, headers: [{name: Location, value: /b}]}
+      - {status: 307, headers: [{name: Location, value: /a}]}
+      - {status: 307, headers: [{name: Location, value: /b}]}
+      - {status: 307, headers: [{name: Location, value: /a}]}
+      - {status: 307, headers: [{name: Location, value: /b}]}
+    expect:
+      result: failed
+      failure: {kind: httpStatus, reason: "Too many redirects"}
+
+  - name: "A server error fails with its status"
+    validators: {etag: "\"v1\"", contentHash: previous}
+    replies:
+      - {status: 503}
+    expect:
+      result: failed
+      failure: {kind: httpStatus, reason: "Server answered 503"}
+
+  - name: "A network failure names the host"
+    url: "http://127.0.0.1:18200/openapi.json"
+    replies:
+      - {fail: true}
+    expect:
+      result: failed
+      failure: {kind: network, reason: "Could not reach 127.0.0.1"}
+
+  - name: "304 to a request without validators is a failure, not unchanged"
+    replies:
+      - {status: 304}
+    expect:
+      result: failed
+      failure: {kind: notModifiedWithoutCopy, reason: "Server answered 304 to a plain request"}
+
+  - name: "A body that is not a spec fails"
+    validators: {contentHash: previous}
+    replies:
+      - {status: 200, body: {text: "<html>login</html>"}}
+    expect:
+      result: failed
+      failure: {kind: parse}
+
+  - name: "File: the same bytes are unchanged and nothing is fetched"
+    file: previous
+    validators: {contentHash: previous}
+    expect:
+      result: unchanged
+      sent: []
+
+  - name: "File: new bytes are changed"
+    file:
+      openapi: 3.1.0
+      info: {title: Shop 2, version: "1"}
+      paths: {}
+    validators: {contentHash: previous}
+    expect:
+      result: changed
+      title: Shop 2
+      diff:
+        removed: [{method: get, path: /items}]
+      validators: {etag: null, lastModified: null}
+
+  - name: "File: a missing file fails with its name"
+    file: null
+    fileName: gone.yaml
+    validators: {contentHash: previous}
+    expect:
+      result: failed
+      failure: {kind: fileUnreadable, reason: "Could not read gone.yaml"}

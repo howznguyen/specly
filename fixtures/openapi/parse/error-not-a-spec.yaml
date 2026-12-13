@@ -1,0 +1,3 @@
+name: JSON that is not a spec
+spec: {"hello": "world", "paths": {}}
+expectError: notASpec

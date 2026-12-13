@@ -1,0 +1,9 @@
+format: 1
+name: Bad redirect
+auth:
+  type: oauth2
+  grantType: authorization_code
+  authorizationUrl: https://id.example.com/authorize
+  tokenUrl: https://id.example.com/token
+  clientId: specly-desktop
+  redirectUri: https://app.example.com/callback

@@ -1,0 +1,8 @@
+format: 1
+name: Bad
+auth:
+  type: login
+  request:
+    url: http://x/login
+  apply:
+    in: query

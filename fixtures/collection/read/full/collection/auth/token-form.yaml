@@ -1,0 +1,12 @@
+method: POST
+url: "{{baseUrl}}/oauth/token"
+body:
+  type: form
+  fields:
+    - name: grant_type
+      value: client_credentials
+    - name: scope
+      value: read write
+    - name: debug
+      value: "true"
+      enabled: false

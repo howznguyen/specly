@@ -1,0 +1,5 @@
+description: NULL
+variables:
+  - {name: flag, value: yes}
+  - {name: token, secret: True}
+  - {name: empty, value: ''}

@@ -1,0 +1,6 @@
+method: GET
+url: https://x.test/
+captures:
+  - name: id
+    status: true
+    when: never

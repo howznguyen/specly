@@ -1,0 +1,15 @@
+method: PUT
+url: "{{baseUrl}}/invoices/1"
+headers:
+  - name: X-Request-Id
+    value: "{{$uuid}}"
+  - name: X-Timestamp
+    value: "{{$isoTimestamp}}"
+  - name: X-JWT
+    value: "{{dyn:JWTDynamicValue}}"
+auth:
+  type: none
+body:
+  type: file
+  path: /tmp/invoice.pdf
+  contentType: application/pdf

@@ -1,0 +1,14 @@
+method: GET
+url: "{{baseUrl}}/api/items"
+auth:
+  type: login
+  request:
+    method: PUT
+    url: "{{baseUrl}}/auth/login"
+  extract:
+    accessToken: $.data['access-token']
+    expiresIn: header:X-Expires-In
+  apply:
+    in: query
+    name: access_token
+    value: "{{accessToken}}"

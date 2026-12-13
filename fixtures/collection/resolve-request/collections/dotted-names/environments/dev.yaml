@@ -1,0 +1,8 @@
+variables:
+  - name: identity.admin.password
+    secret: true
+identities:
+  - name: admin
+    variables:
+      - name: password
+        secret: true

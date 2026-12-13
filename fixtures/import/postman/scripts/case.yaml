@@ -1,0 +1,3 @@
+description: Request test scripts converted to captures (every target and source, an alias), status tests covered, the rest kept as disabled scripts on the request, folder and collection; a script disabled in Postman and one given as a single string.
+collection: collection.json
+collectionID: scripts-collection

@@ -1,0 +1,13 @@
+name: An API key header is sent; a 401 without WWW-Authenticate has no challenges
+base: http://localhost:18090/
+options: {includeLocalDevPorts: false}
+credentials:
+  http://localhost:18090: {type: apiKey, header: X-API-Key, value: k1}
+server:
+  http://localhost:18090/openapi.json:
+    requires: {X-API-Key: k1}
+    body: {openapi: 3.1.0, info: {title: Private, version: "1"}, paths: {}}
+expect:
+  outcome: found
+  specURL: http://localhost:18090/openapi.json
+  challenges: []

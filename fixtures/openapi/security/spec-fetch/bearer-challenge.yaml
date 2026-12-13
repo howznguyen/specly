@@ -1,0 +1,17 @@
+name: A Bearer challenge with error parameters; an expired token is reported as refused
+base: https://docs.example.com/openapi.json
+options: {includeLocalDevPorts: false}
+credentials:
+  https://docs.example.com: {type: bearer, token: old}
+server:
+  https://docs.example.com/openapi.json:
+    requires: {Authorization: Bearer fresh}
+    challenge: 'Bearer realm="docs", error="invalid_token", error_description="expired"'
+    body: {openapi: 3.1.0, info: {title: Private, version: "1"}, paths: {}}
+expect:
+  outcome: needsAuth
+  authScheme: Bearer
+  challenges:
+    - {scheme: Bearer, kind: bearer, realm: docs, parameters: {realm: docs, error: invalid_token, error_description: expired}}
+  credentialsRejected: true
+  requestAuthorization: {https://docs.example.com/openapi.json: Bearer old}

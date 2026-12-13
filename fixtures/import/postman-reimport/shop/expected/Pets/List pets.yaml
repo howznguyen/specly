@@ -1,0 +1,2 @@
+method: GET
+url: "{{baseUrl}}/pets?limit=50"

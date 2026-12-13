@@ -1,0 +1,183 @@
+{
+  "info": {
+    "_postman_id": "7C1D2E3F-0000-4A5B-8C9D-ABCDEF012345",
+    "name": "Pet Shop",
+    "description": "A synthetic collection that uses every Postman feature the importer reads.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{"key": "token", "value": "{{token}}", "type": "string"}]
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "https://petshop.example.com/v1", "type": "string"},
+    {"key": "pageSize", "value": 20, "type": "number"},
+    {"key": "legacy", "value": "old", "disabled": true},
+    {"key": "adminPassword", "value": "hunter2", "type": "secret"},
+    {"key": "baseUrl", "value": "https://duplicate.example.com"}
+  ],
+  "event": [
+    {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["pm.variables.set('t', Date.now());"]}}
+  ],
+  "item": [
+    {
+      "name": "Pets",
+      "description": {"content": "Everything about pets.", "type": "text/markdown"},
+      "variable": [{"key": "species", "value": "cat"}],
+      "auth": {"type": "apikey", "apikey": [
+        {"key": "key", "value": "X-Shop-Key"}, {"key": "value", "value": "{{shopKey}}"}, {"key": "in", "value": "header"}
+      ]},
+      "item": [
+        {
+          "name": "List pets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Accept", "value": "application/json"},
+              {"key": "X-Debug", "value": "1", "disabled": true}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pets?limit={{pageSize}}&tag=a,b",
+              "host": ["{{baseUrl}}"],
+              "path": ["pets"],
+              "query": [
+                {"key": "limit", "value": "{{pageSize}}"},
+                {"key": "tag", "value": "a,b"},
+                {"key": "sort", "value": "name desc", "disabled": true}
+              ]
+            }
+          },
+          "response": [{"name": "ok", "code": 200, "body": "[]"}]
+        },
+        {
+          "name": "Get pet",
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('ok', () => {", "  pm.response.to.have.status(200);", "});"]}}],
+          "request": {
+            "auth": {"type": "noauth"},
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/pets/:petId/photos/:photoId",
+              "host": ["{{baseUrl}}"],
+              "path": ["pets", ":petId", "photos", ":photoId"],
+              "variable": [{"key": "petId", "value": "42"}]
+            }
+          }
+        },
+        {
+          "name": "Create pet",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "X-Request-Id", "value": "{{$guid}}"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Tom\",\n  \"species\": \"{{species}}\",\n  \"at\": {{$timestamp}},\n  \"n\": {{$randomInt}}\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/pets"
+          }
+        },
+        {
+          "name": "Upload photo",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {"key": "caption", "value": "On the sofa", "type": "text"},
+                {"key": "meta", "value": "{\"w\":1}", "type": "text", "contentType": "application/json"},
+                {"key": "photo", "type": "file", "src": "/Users/someone/pictures/tom.png"},
+                {"key": "extra", "type": "file", "src": ["/tmp/a.txt", "/tmp/b.txt"]},
+                {"key": "empty", "type": "file", "src": null},
+                {"key": "old", "value": "x", "type": "text", "disabled": true}
+              ]
+            },
+            "url": {"raw": "{{baseUrl}}/pets/:petId/photo", "variable": [{"key": "petId", "value": ""}]}
+          }
+        },
+        {
+          "name": "Pets",
+          "request": {"method": "HEAD", "url": "{{baseUrl}}/pets"}
+        }
+      ]
+    },
+    {
+      "name": "Store / Orders",
+      "item": [
+        {
+          "name": "Place order",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/x-www-form-urlencoded"}],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {"key": "petId", "value": "42"},
+                {"key": "note", "value": "leave at door"},
+                {"key": "gift", "value": "true", "disabled": true}
+              ]
+            },
+            "url": "{{baseUrl}}/store/orders"
+          }
+        },
+        {
+          "name": "Upload invoice",
+          "request": {
+            "method": "PUT",
+            "body": {"mode": "file", "file": {"src": "invoices/march.pdf"}},
+            "url": "{{baseUrl}}/store/invoices/3"
+          }
+        },
+        {
+          "name": "Search",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "graphql",
+              "graphql": {"query": "query ($q: String) {\n  orders(q: $q) { id }\n}", "variables": "{\"q\": \"{{query}}\"}"}
+            },
+            "url": "{{baseUrl}}/graphql"
+          }
+        },
+        {
+          "name": "Notes",
+          "request": {
+            "method": "POST",
+            "body": {"mode": "raw", "raw": "<note>hi</note>", "options": {"raw": {"language": "xml"}}},
+            "url": "{{baseUrl}}/store/notes"
+          }
+        },
+        {
+          "name": "Empty body",
+          "request": {
+            "method": "DELETE",
+            "body": {"mode": "raw", "raw": "ignored", "disabled": true},
+            "url": "{{baseUrl}}/store/orders/1"
+          },
+          "protocolProfileBehavior": {"followRedirects": false}
+        }
+      ]
+    },
+    {
+      "name": "collection",
+      "request": {"method": "GET", "url": "{{baseUrl}}/health"}
+    },
+    {
+      "name": "",
+      "request": "https://petshop.example.com/ping"
+    },
+    {
+      "name": "Built URL",
+      "request": {
+        "method": "get",
+        "url": {
+          "protocol": "https",
+          "host": ["api", "example", "com"],
+          "port": "8443",
+          "path": ["v2", "items"],
+          "query": [{"key": "q", "value": "x y"}, {"key": "flag", "value": null}, {"key": "off", "value": "1", "disabled": true}],
+          "hash": "top"
+        }
+      }
+    }
+  ]
+}

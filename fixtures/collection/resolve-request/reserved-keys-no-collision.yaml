@@ -1,0 +1,21 @@
+description: |
+  An environment secret may be called identity.admin.password (dots are allowed, Postman imports use them). It is
+  stored under that plain name, while identity admin's own password is stored under the reserved name
+  @identity.admin.password. Variable names cannot start with @, so the two keys never meet.
+collection: resolve-request/collections/dotted-names
+request: whoami
+environment: dev
+identity: admin
+secretKeyCollection: Dotted
+secrets:
+  identity.admin.password: plain-variable
+  "@identity.admin.password": identity-secret
+dynamic:
+  now: 0
+  uuids: []
+expect:
+  method: GET
+  url: "http://api.test/me"
+  headers:
+    - {name: X-Dotted, value: plain-variable}
+    - {name: X-Password, value: identity-secret}

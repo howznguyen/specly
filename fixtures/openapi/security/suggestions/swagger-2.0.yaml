@@ -1,0 +1,110 @@
+name: Swagger 2.0 securityDefinitions, top-level security, security [] and a formData login
+spec:
+  swagger: "2.0"
+  info: {title: S2, version: "1"}
+  host: api.example.com
+  basePath: /v1
+  securityDefinitions:
+    basicAuth: {type: basic}
+    key: {type: apiKey, in: query, name: api_key}
+    partner:
+      type: oauth2
+      flow: application
+      tokenUrl: https://auth.example.com/token
+      scopes: {read: read data, write: write data}
+    user:
+      type: oauth2
+      flow: accessCode
+      authorizationUrl: https://auth.example.com/authorize
+      tokenUrl: https://auth.example.com/token
+      scopes: {profile: your profile}
+  security: [{basicAuth: []}]
+  paths:
+    /health:
+      get: {security: [], responses: {"200": {description: ok}}}
+    /items:
+      get: {responses: {"200": {description: ok}}}
+    /reports:
+      get:
+        security: [{partner: [read]}, {key: []}]
+        responses: {"200": {description: ok}}
+    /login:
+      post:
+        security: []
+        consumes: [application/x-www-form-urlencoded]
+        parameters:
+          - {in: formData, name: email, type: string}
+          - {in: formData, name: password, type: string}
+        responses:
+          "200":
+            description: ok
+            schema: {type: object, properties: {token: {type: string}}}
+expect:
+  schemes:
+    - {schemeKey: basicAuth, kind: basic}
+    - {schemeKey: key, kind: apiKey, apiKeyName: api_key, apiKeyLocation: query}
+    - schemeKey: partner
+      kind: oauth2
+      flows: [{type: clientCredentials, tokenUrl: https://auth.example.com/token, scopes: [read, write]}]
+    - schemeKey: user
+      kind: oauth2
+      flows: [{type: authorizationCode, authorizationUrl: https://auth.example.com/authorize, tokenUrl: https://auth.example.com/token, scopes: [profile]}]
+  operations:
+    - {method: get, path: /health, access: none, inherited: false, alternatives: []}
+    - method: get
+      path: /items
+      access: required
+      inherited: true
+      alternatives: [[{schemeKey: basicAuth, kind: basic, scopes: []}]]
+    - method: get
+      path: /reports
+      access: required
+      inherited: false
+      alternatives:
+        - [{schemeKey: partner, scopes: [read]}]
+        - [{schemeKey: key, scopes: []}]
+    - {method: post, path: /login, access: none, inherited: false, alternatives: []}
+  logins:
+    - method: post
+      path: /login
+      contentType: application/x-www-form-urlencoded
+      credentialsIn: body
+      usernameField: email
+      passwordField: password
+      tokenPaths: ["$.token"]
+      reasons: [path, credentials, token]
+  proposals:
+    - id: scheme:basicAuth
+      ready: true
+      variables: [{name: username, secret: false}, {name: password, secret: true}]
+      auth: {type: basic, username: "{{username}}", password: "{{password}}"}
+    - id: scheme:key
+      variables: [{name: key, secret: true}]
+      auth: {type: apiKey, name: api_key, value: "{{key}}", in: query}
+    - id: scheme:partner:clientCredentials
+      ready: true
+      variables: [{name: clientId, secret: false}, {name: clientSecret, secret: true}]
+      auth:
+        type: oauth2
+        grantType: client_credentials
+        tokenUrl: https://auth.example.com/token
+        clientId: "{{clientId}}"
+        clientSecret: "{{clientSecret}}"
+        scope: read
+        clientAuthentication: basic
+    - id: scheme:user:authorizationCode
+      ready: true
+      auth: {type: oauth2, grantType: authorization_code, authorizationUrl: https://auth.example.com/authorize,
+             tokenUrl: https://auth.example.com/token, scope: null}
+    - id: login:POST /login
+      schemeKey: null
+      auth:
+        type: login
+        request:
+          method: POST
+          url: "{{baseUrl}}/login"
+          body:
+            type: form
+            fields: [{name: email, value: "{{username}}"}, {name: password, value: "{{password}}"}]
+        extract: {accessToken: "$.token", refreshToken: null, expiresIn: null}
+        refresh: null

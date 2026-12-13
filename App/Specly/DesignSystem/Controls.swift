@@ -1,0 +1,335 @@
+import SwiftUI
+
+// MARK: - Buttons
+
+/// Specly button styles. Primary is the single filled accent action in a view.
+struct SpeclyButtonStyle: ButtonStyle {
+    enum Kind { case primary, secondary, ghost, destructive }
+    enum Size { case small, regular, large }
+
+    var kind: Kind = .secondary
+    var size: Size = .regular
+
+    @Environment(Theme.self) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: size == .large ? Radius.m : Radius.s, style: .continuous)
+        configuration.label
+            .font(size == .small ? Typo.callout.weight(.medium) : Typo.body.weight(.medium))
+            .padding(.horizontal, size == .small ? Space.s : size == .large ? Space.l : Space.m)
+            .frame(minHeight: size == .small ? 24 : size == .large ? 36 : 28)
+            .foregroundStyle(foreground)
+            .background(background(pressed: configuration.isPressed), in: shape)
+            .overlay {
+                if kind == .secondary || contrast == .increased {
+                    shape.strokeBorder(Palette.line.color, lineWidth: contrast == .increased ? 1.5 : 1)
+                }
+            }
+            .contentShape(shape)
+            .opacity(isEnabled ? 1 : 0.45)
+            // Filled and outlined buttons press to 0.97; a ghost button does not scale (kn-motion).
+            .scaleEffect(configuration.isPressed && kind != .ghost ? 0.97 : 1)
+            .motion(configuration.isPressed ? Motion.fast : Motion.land, value: configuration.isPressed)
+    }
+
+    private var foreground: Color {
+        switch kind {
+        case .primary: theme.accent.onAccent.color
+        case .secondary: Palette.ink.color
+        case .ghost: theme.accent.base.color
+        case .destructive: Palette.bad.color
+        }
+    }
+
+    private func background(pressed: Bool) -> Color {
+        switch kind {
+        case .primary: theme.accent.base.color.opacity(pressed ? 0.85 : 1)
+        case .secondary: Palette.raised.color.opacity(pressed ? 0.7 : 1)
+        case .ghost: theme.accent.soft.color.opacity(pressed ? 1 : 0.0001)
+        case .destructive: Palette.badSoft.color.opacity(pressed ? 1 : 0.6)
+        }
+    }
+}
+
+extension ButtonStyle where Self == SpeclyButtonStyle {
+    static var speclyPrimary: SpeclyButtonStyle { SpeclyButtonStyle(kind: .primary) }
+    static var speclySecondary: SpeclyButtonStyle { SpeclyButtonStyle(kind: .secondary) }
+    static var speclyGhost: SpeclyButtonStyle { SpeclyButtonStyle(kind: .ghost, size: .small) }
+    static func specly(_ kind: SpeclyButtonStyle.Kind, size: SpeclyButtonStyle.Size = .regular) -> SpeclyButtonStyle {
+        SpeclyButtonStyle(kind: kind, size: size)
+    }
+}
+
+// MARK: - Segmented control
+
+/// A segmented control with a sliding indicator. Used for pane tabs and drift filters.
+struct SpeclySegmented<Value: Hashable>: View {
+    struct Item: Identifiable {
+        let value: Value
+        let title: String
+        var count: Int?
+        var tone: Tone = .neutral
+        /// The item carries a native menu (a chevron after its title): clicking it while it is
+        /// selected, the chevron, or Down / Space on it opens the menu.
+        var hasMenu = false
+        var accessibilityLabel: String?
+        var id: Value { value }
+    }
+
+    @Binding var selection: Value
+    let items: [Item]
+    var compact = false
+    @Environment(\.colorScheme) private var colorScheme
+    /// Builds the menu for an item with `hasMenu`.
+    var menu: ((Value) -> NSMenu)?
+
+    @Namespace private var indicator
+    @State private var anchors: [Value: MenuAnchorBox] = [:]
+    @Environment(Theme.self) private var theme
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(items) { item in
+                let selected = item.value == selection
+                Button {
+                    if selected && item.hasMenu {
+                        openMenu(item.value)
+                    } else {
+                        withMotion(Motion.fast) { selection = item.value }
+                    }
+                } label: {
+                    HStack(spacing: Space.xs) {
+                        Text(item.title)
+                        if item.hasMenu {
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 8, weight: .semibold))
+                                .foregroundStyle(Palette.faint.color)
+                                .accessibilityHidden(true)
+                        }
+                        if let count = item.count {
+                            Text(verbatim: "\(count)")
+                                .font(Typo.digits(10.5, weight: .semibold))
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1)
+                                .foregroundStyle(item.tone == .neutral ? Palette.muted.color : item.tone.foreground)
+                                .background(item.tone == .neutral ? Palette.selection.color : item.tone.soft, in: Capsule())
+                        }
+                    }
+                    .font(compact ? Typo.callout.weight(selected ? .semibold : .regular) : Typo.callout.weight(selected ? .semibold : .medium))
+                    .foregroundStyle(selected ? Palette.ink.color : Palette.muted.color)
+                    .padding(.horizontal, Space.s + 2)
+                    // Items 20 and 24 inside 2pt padding: the control is 24 (compact) or 28.
+                    .frame(height: compact ? 20 : 24)
+                    .background {
+                        if selected {
+                            RoundedRectangle(cornerRadius: Radius.s - 2, style: .continuous)
+                                .fill(Palette.segmentSelected.color)
+                                .overlay {
+                                    if colorScheme == .dark {
+                                        RoundedRectangle(cornerRadius: Radius.s - 2, style: .continuous)
+                                            .strokeBorder(Palette.segmentSelectedLine.color, lineWidth: 1)
+                                    }
+                                }
+                                .shadow(color: .black.opacity(colorScheme == .dark ? 0 : 0.08), radius: 1, y: 0.5)
+                                .matchedGeometryEffect(id: "indicator", in: indicator)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .background { if item.hasMenu { MenuAnchor(box: anchor(item.value)) } }
+                }
+                .buttonStyle(.plain)
+                .onKeyPress(.downArrow) {
+                    guard item.hasMenu else { return .ignored }
+                    selection = item.value
+                    openMenu(item.value)
+                    return .handled
+                }
+                .accessibilityLabel(item.accessibilityLabel ?? item.title)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(Palette.selection.color.opacity(0.8), in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
+    }
+
+    private func anchor(_ value: Value) -> MenuAnchorBox {
+        if let box = anchors[value] { return box }
+        let box = MenuAnchorBox()
+        DispatchQueue.main.async { anchors[value] = box }
+        return box
+    }
+
+    private func openMenu(_ value: Value) {
+        guard let menu else { return }
+        anchors[value]?.popUp(menu(value))
+    }
+}
+
+// MARK: - Tone
+
+/// Semantic tone shared by pills, dots and strips.
+enum Tone: Sendable, Equatable {
+    case ok, warn, bad, accent, neutral
+
+    @MainActor var foreground: Color {
+        switch self {
+        case .ok: Palette.ok.color
+        case .warn: Palette.warn.color
+        case .bad: Palette.bad.color
+        case .accent: Theme.shared.accent.base.color
+        case .neutral: Palette.muted.color
+        }
+    }
+
+    @MainActor var soft: Color {
+        switch self {
+        case .ok: Palette.okSoft.color
+        case .warn: Palette.warnSoft.color
+        case .bad: Palette.badSoft.color
+        case .accent: Theme.shared.accent.soft.color
+        case .neutral: Palette.selection.color
+        }
+    }
+}
+
+// MARK: - Status pill
+
+/// Rounded pill with a dot and a label: the spec sync pill, status codes, run results.
+struct StatusPill: View {
+    let tone: Tone
+    let text: String
+    var systemImage: String?
+    var showsDot = true
+    var monospacedDigits = false
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let systemImage {
+                Image(systemName: systemImage).font(.system(size: 10, weight: .bold))
+            } else if showsDot {
+                Circle().fill(tone.foreground).frame(width: 7, height: 7)
+            }
+            Text(text)
+                .font(monospacedDigits ? Typo.digits(12, weight: .semibold) : Typo.callout.weight(.medium))
+                .lineLimit(1)
+        }
+        .foregroundStyle(tone.foreground)
+        .padding(.horizontal, 10)
+        .frame(height: 24)
+        .background(tone.soft, in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Badges
+
+/// Foreground for text drawn on an emphasized selection (a selected row in a key window).
+/// The fill is the user's system accent, whatever it is, so text uses the system's
+/// on-selection colour instead of semantic colours.
+enum OnSelection {
+    static let text = Color(nsColor: .alternateSelectedControlTextColor)
+}
+
+/// HTTP method label, coloured by method. `emphasized` switches to the on-selection colour.
+struct MethodBadge: View {
+    let method: HTTPMethod
+    var width: CGFloat? = 44
+    var emphasized = false
+
+    var body: some View {
+        Text(method.rawValue)
+            .font(Typo.method)
+            .foregroundStyle(emphasized ? OnSelection.text : method.color)
+            .frame(width: width, alignment: .leading)
+            .accessibilityLabel(method.rawValue)
+    }
+}
+
+/// Small filled tag: NEW, PRO, PROD. `emphasized` draws it for an accent-coloured selection.
+struct TagBadge: View {
+    let text: String
+    var tone: Tone = .ok
+    var emphasized = false
+
+    var body: some View {
+        Text(text)
+            .font(Typo.badge)
+            .tracking(0.4)
+            .foregroundStyle(emphasized ? OnSelection.text : tone.foreground)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1.5)
+            .background(emphasized ? OnSelection.text.opacity(0.22) : tone.soft,
+                        in: RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
+            .overlay {
+                if emphasized {
+                    RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
+                        .strokeBorder(OnSelection.text.opacity(0.6), lineWidth: 0.5)
+                }
+            }
+    }
+}
+
+/// The spec-check result dot in the sidebar and recents. On an emphasized selection it gets
+/// a ring in the on-selection colour, so a red dot stays visible on a red system accent.
+struct SpecDot: View {
+    let status: SpecStatus
+    var emphasized = false
+
+    var body: some View {
+        Group {
+            switch status {
+            case .none:
+                Circle().strokeBorder(emphasized ? OnSelection.text.opacity(0.8) : Palette.line.color, lineWidth: 1)
+                    .frame(width: 7, height: 7)
+            default:
+                if emphasized {
+                    Circle().fill(status.tone.foreground)
+                        .frame(width: 7, height: 7)
+                        .padding(1.5)
+                        .background(Circle().fill(OnSelection.text))
+                } else {
+                    Circle().fill(status.tone.foreground)
+                        .frame(width: 7, height: 7)
+                }
+            }
+        }
+        .frame(width: 10, height: 10)
+        .accessibilityLabel(status.accessibilityLabel)
+    }
+}
+
+/// Keyboard shortcut drawn as keycaps.
+struct Keycaps: View {
+    let keys: [String]
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(Array(keys.enumerated()), id: \.offset) { _, key in
+                Text(key)
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundStyle(Palette.muted.color)
+                    .frame(minWidth: 18, minHeight: 18)
+                    .padding(.horizontal, 3)
+                    .background(Palette.raised.color, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Palette.line.color, lineWidth: 1))
+                    .shadow(color: .black.opacity(0.06), radius: 0, y: 1)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(keys.joined(separator: " "))
+    }
+}
+
+/// Uppercase small group heading, as in the sidebar.
+struct SectionLabel: View {
+    let text: String
+
+    var body: some View {
+        Text(text.uppercased())
+            .font(Typo.captionStrong)
+            .tracking(0.6)
+            .foregroundStyle(Palette.faint.color)
+    }
+}

@@ -1,0 +1,461 @@
+{
+ "components": {
+  "securitySchemes": {
+   "apiKey": {
+    "in": "header",
+    "name": "X-API-Key",
+    "type": "apiKey"
+   },
+   "basic": {
+    "scheme": "basic",
+    "type": "http"
+   },
+   "bearerLogin": {
+    "bearerFormat": "opaque",
+    "description": "Token from POST /auth/login ($.accessToken, refresh via POST /auth/refresh).",
+    "scheme": "bearer",
+    "type": "http"
+   },
+   "cookieSession": {
+    "in": "cookie",
+    "name": "specly.session_token",
+    "type": "apiKey"
+   },
+   "oauth2": {
+    "flows": {
+     "clientCredentials": {
+      "scopes": {
+       "items:read": "Read items",
+       "items:write": "Write items"
+      },
+      "tokenUrl": "http://localhost:18095/oauth/token"
+     }
+    },
+    "type": "oauth2"
+   },
+   "openId": {
+    "openIdConnectUrl": "http://localhost:18095/.well-known/openid-configuration",
+    "type": "openIdConnect"
+   }
+  }
+ },
+ "info": {
+  "description": "Local server for live auth checks. Access tokens expire quickly so refresh is visible.",
+  "title": "Specly dev auth server",
+  "version": "1.0.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/admin/stats": {
+   "get": {
+    "operationId": "getAdminStats",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "401": {
+      "description": "Not signed in"
+     }
+    },
+    "security": [
+     {
+      "bearerLogin": []
+     },
+     {
+      "apiKey": []
+     },
+     {
+      "basic": []
+     },
+     {
+      "oauth2": [
+       "items:read"
+      ]
+     },
+     {
+      "cookieSession": []
+     }
+    ],
+    "summary": "Admin only"
+   }
+  },
+  "/api/auth/sign-in/email": {
+   "post": {
+    "operationId": "signInEmail",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "email": {
+          "format": "email",
+          "type": "string"
+         },
+         "password": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "email",
+         "password"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Signed in, session cookie set"
+     },
+     "403": {
+      "description": "Wrong Origin"
+     }
+    },
+    "security": [],
+    "summary": "Cookie session sign-in (Better Auth style)"
+   }
+  },
+  "/api/items": {
+   "get": {
+    "operationId": "listItems",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "401": {
+      "description": "Not signed in"
+     }
+    },
+    "security": [
+     {
+      "bearerLogin": []
+     },
+     {
+      "apiKey": []
+     },
+     {
+      "basic": []
+     },
+     {
+      "oauth2": [
+       "items:read"
+      ]
+     },
+     {
+      "cookieSession": []
+     }
+    ],
+    "summary": "List items"
+   }
+  },
+  "/api/me": {
+   "get": {
+    "operationId": "getMe",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "401": {
+      "description": "Not signed in"
+     }
+    },
+    "security": [
+     {
+      "bearerLogin": []
+     },
+     {
+      "apiKey": []
+     },
+     {
+      "basic": []
+     },
+     {
+      "oauth2": [
+       "items:read"
+      ]
+     },
+     {
+      "cookieSession": []
+     }
+    ],
+    "summary": "Who am I"
+   }
+  },
+  "/api/upload": {
+   "post": {
+    "operationId": "upload",
+    "requestBody": {
+     "content": {
+      "application/octet-stream": {
+       "schema": {
+        "format": "binary",
+        "type": "string"
+       }
+      },
+      "multipart/form-data": {
+       "encoding": {
+        "file": {
+         "contentType": "application/octet-stream"
+        }
+       },
+       "schema": {
+        "properties": {
+         "file": {
+          "description": "A file part",
+          "format": "binary",
+          "type": "string"
+         },
+         "title": {
+          "description": "A text part",
+          "type": "string"
+         }
+        },
+        "required": [
+         "title",
+         "file"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "contentType": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "parts": {
+           "items": {
+            "properties": {
+             "contentType": {
+              "type": "string"
+             },
+             "filename": {
+              "type": "string"
+             },
+             "name": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "sha256": {
+              "type": "string"
+             },
+             "size": {
+              "type": "integer"
+             }
+            },
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "sha256": {
+           "type": "string"
+          },
+          "size": {
+           "type": "integer"
+          },
+          "user": {
+           "type": "string"
+          },
+          "via": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      },
+      "description": "What arrived"
+     },
+     "400": {
+      "description": "Malformed multipart body"
+     },
+     "401": {
+      "description": "Not signed in"
+     }
+    },
+    "security": [
+     {
+      "bearerLogin": []
+     },
+     {
+      "apiKey": []
+     },
+     {
+      "basic": []
+     },
+     {
+      "oauth2": [
+       "items:read"
+      ]
+     },
+     {
+      "cookieSession": []
+     }
+    ],
+    "summary": "Upload echo: per part name, filename, content type, size and sha256"
+   }
+  },
+  "/auth/login": {
+   "post": {
+    "operationId": "login",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "password": {
+          "format": "password",
+          "type": "string"
+         },
+         "username": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "username",
+         "password"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "accessToken": {
+           "type": "string"
+          },
+          "expiresIn": {
+           "type": "integer"
+          },
+          "refreshToken": {
+           "type": "string"
+          },
+          "tokenType": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      },
+      "description": "Tokens"
+     },
+     "401": {
+      "description": "Wrong credentials"
+     }
+    },
+    "security": [],
+    "summary": "Log in"
+   }
+  },
+  "/auth/refresh": {
+   "post": {
+    "operationId": "refresh",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "refreshToken": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "refreshToken"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "New tokens"
+     },
+     "401": {
+      "description": "Unknown or used refresh token"
+     }
+    },
+    "security": [],
+    "summary": "Refresh"
+   }
+  },
+  "/auth/revoke": {
+   "post": {
+    "operationId": "revoke",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "accessToken": {
+          "type": "string"
+         }
+        },
+        "type": "object"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "{revoked: 0 or 1}"
+     }
+    },
+    "security": [],
+    "summary": "Dev only: invalidate one access token (refresh token stays valid)"
+   }
+  },
+  "/auth/revoke-all": {
+   "post": {
+    "operationId": "revokeAll",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "user": {
+          "type": "string"
+         }
+        },
+        "type": "object"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "{revokedTokens, endedSessions}"
+     }
+    },
+    "security": [],
+    "summary": "Dev only: invalidate every access token and cookie session (optionally of one user)"
+   }
+  }
+ },
+ "servers": [
+  {
+   "url": "http://localhost:18095"
+  }
+ ]
+}

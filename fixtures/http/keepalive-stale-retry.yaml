@@ -1,0 +1,23 @@
+description: |
+  The server drops a kept-alive connection when the next request arrives (route closeOnReuse). An idempotent
+  request is sent again once on a fresh connection; a POST is not, since the server may have acted on it.
+server:
+  routes:
+    - path: /flaky
+      headers:
+        - {name: Content-Length, value: "2"}
+      body: ok
+      closeOnReuse: true
+steps:
+  - request: {method: GET, url: "{{server}}/flaky"}
+    expect:
+      status: 200
+      serverConnections: 1
+  - request: {method: GET, url: "{{server}}/flaky"}
+    expect:
+      status: 200
+      reused: false
+      serverConnections: 2
+  - request: {method: POST, url: "{{server}}/flaky", body: {type: json, content: "{}"}}
+    expect:
+      error: connectionClosed

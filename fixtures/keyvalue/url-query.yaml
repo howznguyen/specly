@@ -1,0 +1,198 @@
+# URL text <-> query rows (URLQuery). Every `split` case also checks join(split(url)) == url (byte-identical).
+split:
+  - description: plain query, order kept
+    url: "https://api.test/items?b=2&a=1"
+    base: "https://api.test/items"
+    items:
+      - {name: b, value: "2", rawName: b, rawValue: "2"}
+      - {name: a, value: "1", rawName: a, rawValue: "1"}
+  - description: duplicate names stay separate rows, in order
+    url: "/search?tag=x&tag=y&tag=x"
+    base: /search
+    items:
+      - {name: tag, value: x, rawName: tag, rawValue: x}
+      - {name: tag, value: y, rawName: tag, rawValue: y}
+      - {name: tag, value: x, rawName: tag, rawValue: x}
+  - description: "?a (no '=') has no value; ?a= has an empty one"
+    url: "/f?flag&empty=&v=1"
+    base: /f
+    items:
+      - {name: flag, value: null, rawName: flag}
+      - {name: empty, value: "", rawName: empty, rawValue: ""}
+      - {name: v, value: "1", rawName: v, rawValue: "1"}
+  - description: escapes are decoded for display, + reads as a space, raw spelling kept
+    url: "/q?name=Ann%20Lee&city=New+York&emoji=%F0%9F%99%82&lower=%c3%a9"
+    base: /q
+    items:
+      - {name: name, value: Ann Lee, rawName: name, rawValue: "Ann%20Lee"}
+      - {name: city, value: New York, rawName: city, rawValue: "New+York"}
+      - {name: emoji, value: "🙂", rawName: emoji, rawValue: "%F0%9F%99%82"}
+      - {name: lower, value: "é", rawName: lower, rawValue: "%c3%a9"}
+  - description: invalid escapes and invalid UTF-8 stay as written
+    url: "/q?a=%zz&b=%FF&c=100%"
+    base: /q
+    items:
+      - {name: a, value: "%zz", rawName: a, rawValue: "%zz"}
+      - {name: b, value: "%FF", rawName: b, rawValue: "%FF"}
+      - {name: c, value: "100%", rawName: c, rawValue: "100%"}
+  - description: templates are opaque, even when they hold ? & = # or +
+    url: "{{baseUrl}}/users/{{id}}?q={{search?x&y=z}}&{{key}}={{a+b}}#{{frag}}"
+    base: "{{baseUrl}}/users/{{id}}"
+    fragment: "{{frag}}"
+    items:
+      - {name: q, value: "{{search?x&y=z}}", rawName: q, rawValue: "{{search?x&y=z}}"}
+      - {name: "{{key}}", value: "{{a+b}}", rawName: "{{key}}", rawValue: "{{a+b}}"}
+  - description: a template inside a value next to text, with an escape around it
+    url: "/x?greeting=hi%20{{name}}%21"
+    base: /x
+    items:
+      - {name: greeting, value: "hi {{name}}!", rawName: greeting, rawValue: "hi%20{{name}}%21"}
+  - description: the fragment is not part of the query; a ? after # is fragment text
+    url: "/page?a=1#section?b=2"
+    base: /page
+    fragment: "section?b=2"
+    items:
+      - {name: a, value: "1", rawName: a, rawValue: "1"}
+  - description: no query
+    url: "https://api.test/items#top"
+    base: "https://api.test/items"
+    fragment: top
+    items: []
+  - description: a bare ? is kept
+    url: "https://api.test/items?"
+    base: "https://api.test/items"
+    emptyQueryMark: true
+    items: []
+  - description: empty segments are kept as empty rows so the text round-trips
+    url: "/x?a=1&&b=2&"
+    base: /x
+    items:
+      - {name: a, value: "1", rawName: a, rawValue: "1"}
+      - {name: "", value: null, rawName: ""}
+      - {name: b, value: "2", rawName: b, rawValue: "2"}
+      - {name: "", value: null, rawName: ""}
+  - description: only the first = splits name and value
+    url: "/x?expr=a=b"
+    base: /x
+    items:
+      - {name: expr, value: "a=b", rawName: expr, rawValue: "a=b"}
+
+# Rows -> URL text. Typed text (no raw spelling, or edited so it no longer matches) is encoded; disabled rows are left out.
+join:
+  - description: typed rows are encoded; + and & and = and # and % are escaped, query-safe punctuation is not
+    base: "https://api.test/s"
+    items:
+      - {name: q, value: "a b+c&d=e#f%g"}
+      - {name: path, value: "/a/b?c:d@e,f;g!h$i'j(k)l*m"}
+      - {name: "ü name", value: "ünï"}
+    url: "https://api.test/s?q=a%20b%2Bc%26d%3De%23f%25g&path=/a/b?c:d@e,f;g!h$i'j(k)l*m&%C3%BC%20name=%C3%BCn%C3%AF"
+  - description: an untouched raw spelling is kept; an edited value is re-encoded; a disabled row is left out
+    base: /q
+    fragment: top
+    items:
+      - {name: city, value: New York, rawName: city, rawValue: "New+York"}
+      - {name: name, value: Ann Lee, rawName: name, rawValue: "Ann%20Lee"}
+      - {name: lower, value: "é!", rawName: lower, rawValue: "%c3%a9"}
+      - {name: off, value: "1", enabled: false}
+      - {name: flag, value: null}
+      - {name: empty, value: ""}
+    url: "/q?city=New+York&name=Ann%20Lee&lower=%C3%A9!&flag&empty=#top"
+  - description: templates in typed text are kept verbatim, text around them is encoded
+    base: "{{baseUrl}}/x"
+    items:
+      - {name: "{{k}}", value: "hello {{name}} & co"}
+    url: "{{baseUrl}}/x?{{k}}=hello%20{{name}}%20%26%20co"
+  - description: no enabled rows leaves no ?
+    base: /x
+    items:
+      - {name: a, value: "1", enabled: false}
+    url: /x
+
+# After the user edits the URL text: parsed rows plus the previous disabled rows, put back after the same number of
+# enabled rows.
+merge:
+  - description: a disabled row in the middle stays in the middle
+    parsed:
+      - {name: a, value: "1", rawName: a, rawValue: "1"}
+      - {name: c, value: "3", rawName: c, rawValue: "3"}
+    previous:
+      - {name: a, value: "1"}
+      - {name: b, value: "2", enabled: false}
+      - {name: c, value: "3"}
+    expected:
+      - {name: a, value: "1", rawName: a, rawValue: "1"}
+      - {name: b, value: "2", enabled: false}
+      - {name: c, value: "3", rawName: c, rawValue: "3"}
+  - description: disabled rows at the start and end; the user removed a row from the URL
+    parsed:
+      - {name: a, value: "9", rawName: a, rawValue: "9"}
+    previous:
+      - {name: x, value: "", enabled: false}
+      - {name: a, value: "1"}
+      - {name: c, value: "3"}
+      - {name: y, value: "", enabled: false}
+    expected:
+      - {name: x, value: "", enabled: false}
+      - {name: a, value: "9", rawName: a, rawValue: "9"}
+      - {name: y, value: "", enabled: false}
+
+# Edit sequences against the URL text, as the table would do them. Each step's url is checked after the step.
+edits:
+  - description: editing one row does not touch the others' spelling or order
+    url: "/q?city=New+York&tag=a&tag=b&name=Ann%20Lee"
+    steps:
+      - {set: {index: 1, value: "a b"}, url: "/q?city=New+York&tag=a%20b&tag=b&name=Ann%20Lee"}
+      - {set: {index: 3, enabled: false}, url: "/q?city=New+York&tag=a%20b&tag=b"}
+      - {add: {name: page, value: "2"}, url: "/q?city=New+York&tag=a%20b&tag=b&page=2"}
+      - {set: {index: 3, enabled: true}, url: "/q?city=New+York&tag=a%20b&tag=b&name=Ann%20Lee&page=2"}
+      - {remove: 0, url: "/q?tag=a%20b&tag=b&name=Ann%20Lee&page=2"}
+      - {set: {index: 0, value: "a"}, url: "/q?tag=a&tag=b&name=Ann%20Lee&page=2"}
+  - description: typing in the URL keeps disabled rows (merge)
+    url: "/q?a=1&b=2"
+    steps:
+      - {set: {index: 0, enabled: false}, url: "/q?b=2"}
+      - {typeURL: "/q?b=3&c=%7E", url: "/q?b=3&c=%7E", rows: ["a=1 (off)", "b=3", "c=~"]}
+
+# The URL bar for a request's structured query list (URLQuery.barText): the URL as typed, then the enabled rows in the
+# strict spelling a send uses. The runner also resolves the request with `variables` and checks that the URL sent equals
+# the bar text with the templates replaced (so the bar never shows a spelling other than the one sent).
+structured:
+  - description: a comma, a space, a plus and a slash in structured rows are percent-encoded, as sent
+    url: "https://api.test/items"
+    query:
+      - {name: ids, value: "1,2,3"}
+      - {name: q, value: "a b+c/d"}
+      - {name: off, value: "1", enabled: false}
+    bar: "https://api.test/items?ids=1%2C2%2C3&q=a%20b%2Bc%2Fd"
+  - description: text typed in the URL keeps its spelling; structured rows follow it
+    url: "https://api.test/items?tags=a,b&city=New+York"
+    query:
+      - {name: ids, value: "1,2"}
+    bar: "https://api.test/items?tags=a,b&city=New+York&ids=1%2C2"
+  - description: templates stay as written in the bar and resolve when sent
+    url: "{{baseUrl}}/users"
+    variables: {baseUrl: "https://api.test", page: "2"}
+    query:
+      - {name: page, value: "{{page}}"}
+      - {name: "f[name]", value: "Ann Lee"}
+    bar: "{{baseUrl}}/users?page={{page}}&f%5Bname%5D=Ann%20Lee"
+  - description: a trailing & or ? of the URL is reused
+    url: "https://api.test/items?a=1&"
+    query:
+      - {name: b, value: "2"}
+    bar: "https://api.test/items?a=1&b=2"
+  - description: a bare ? is reused
+    url: "https://api.test/items?"
+    query:
+      - {name: b, value: "2"}
+    bar: "https://api.test/items?b=2"
+  - description: no enabled rows leaves the URL as typed
+    url: "https://api.test/items?x=%7e"
+    query:
+      - {name: b, value: "2", enabled: false}
+    bar: "https://api.test/items?x=%7e"
+  - description: the fragment stays at the end
+    url: "https://api.test/page#top"
+    query:
+      - {name: a, value: "1"}
+    bar: "https://api.test/page?a=1#top"

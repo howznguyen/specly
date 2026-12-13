@@ -1,0 +1,98 @@
+name: Specly
+options:
+  bundleIdPrefix: dev.specly
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+  developmentLanguage: en
+packages:
+  Specly:
+    path: ..
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+targets:
+  Specly:
+    type: application
+    platform: macOS
+    sources:
+      - path: Specly
+    info:
+      path: Specly/Info.plist
+      properties:
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: OpenAPI or Specly YAML
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.yaml
+            CFBundleTypeExtensions:
+              - yaml
+              - yml
+          - CFBundleTypeName: OpenAPI or Postman JSON
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.json
+            CFBundleTypeExtensions:
+              - json
+          - CFBundleTypeName: Paw / RapidAPI Document
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            CFBundleTypeExtensions:
+              - paw
+          - CFBundleTypeName: Specly Collection Folder
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.folder
+    dependencies:
+      - package: Specly
+        product: SpeclyCore
+      - package: Specly
+        product: SpeclyHTTP
+      - package: Specly
+        product: SpeclyOpenAPI
+      - package: Specly
+        product: SpeclyAuth
+      - package: Specly
+        product: SpeclyImport
+      - package: Specly
+        product: SpeclyScript
+    settings:
+      base:
+        PRODUCT_NAME: Specly
+        PRODUCT_BUNDLE_IDENTIFIER: dev.specly.app
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Specly
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © Specly. Dual-licensed under AGPL-3.0 and Commercial License."
+        INFOPLIST_KEY_NSPrincipalClass: NSApplication
+        # Sign to run locally: ad-hoc, no team needed.
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        ENABLE_HARDENED_RUNTIME: NO
+        COMBINE_HIDPI_IMAGES: YES
+        # English at launch; every string goes through Localizable.xcstrings so Vietnamese can follow.
+        DEVELOPMENT_LANGUAGE: en
+        SWIFT_EMIT_LOC_STRINGS: YES
+        # Green (the logo bottle, teal-leaning) for controls that follow the app accent (multicolour system accent).
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # Icon Composer file (Resources/AppIcon.icon): Liquid Glass on macOS 26, actool also writes an .icns for 14-15.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+schemes:
+  Specly:
+    build:
+      targets:
+        Specly: all
+    run:
+      config: Debug

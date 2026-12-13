@@ -1,0 +1,575 @@
+import AppKit
+import Observation
+import SwiftUI
+
+// MARK: - Production Guard
+
+/// Determines when a request requires hold-to-confirm protection (Production write methods).
+enum ProductionGuard {
+    private static let writeMethods: Set<String> = ["POST", "PUT", "PATCH", "DELETE"]
+
+    static func isWriteMethod(_ method: String) -> Bool {
+        writeMethods.contains(method.trimmingCharacters(in: .whitespacesAndNewlines).uppercased())
+    }
+
+    static func isWriteMethod(_ method: HTTPMethod) -> Bool {
+        switch method {
+        case .POST, .PUT, .PATCH, .DELETE: true
+        default: false
+        }
+    }
+
+    static func requiresHold(environment: EnvironmentKind, method: HTTPMethod) -> Bool {
+        environment == .production && isWriteMethod(method)
+    }
+
+    static func requiresHold(baseURL: String, method: String) -> Bool {
+        let trimmed = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        return EnvironmentKind(baseURL: trimmed) == .production && isWriteMethod(method)
+    }
+}
+
+// MARK: - Hold-to-confirm button
+
+/// Guarded action button for destructive or Production write operations.
+///
+/// Motion purpose & frequency (kn-motion): a few times a day / rare. Holding for
+/// `Motion.holdConfirmDuration` (~0.55 s) sweeps a leading-edge meter fill across the button
+/// without changing its layout frame (Zero-CLS). Releasing early retracts smoothly via `Motion.fill`.
+/// Keyboard focus, VoiceOver activation, `shortcut`, and Reduce Motion quick-click fall back to a
+/// safe native confirmation alert so no accidental single click or keypress fires the action.
+struct HoldToConfirmButton: View {
+    let title: String
+    var systemImage: String = "exclamationmark.shield.fill"
+    var size: SpeclyButtonStyle.Size = .regular
+    /// Soft-blocked state (keeps tooltip readable, like the regular Send button).
+    var isBlocked: Bool = false
+    var confirmDialogTitle: String = String(localized: "Send write request to Production?")
+    var confirmDialogMessage: String = String(localized: "This request modifies data in Production. Confirm to continue.")
+    var confirmActionTitle: String = String(localized: "Send to Production")
+    var helpText: String = ""
+    var accessibilityHintText: String = ""
+    var shortcut: KeyboardShortcut? = nil
+    let action: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isEnabled) private var isEnabled
+
+    @State private var isHolding = false
+    @State private var fillProgress: CGFloat = 0
+    @State private var activeHoldID: UUID?
+    @State private var holdTask: Task<Void, Never>?
+    @State private var confirmedNonce = 0
+    @State private var recentlyConfirmed = false
+    @State private var confirmResetTask: Task<Void, Never>?
+    @State private var showingConfirmAlert = false
+    @State private var controlSize: CGSize = .zero
+
+    private var canInteract: Bool { isEnabled && !isBlocked }
+
+    private var cornerRadius: CGFloat {
+        size == .large ? Radius.m : Radius.s
+    }
+
+    private var minHeight: CGFloat {
+        switch size {
+        case .small: 24
+        case .regular: 28
+        case .large: 36
+        }
+    }
+
+    private var horizontalPadding: CGFloat {
+        switch size {
+        case .small: Space.s
+        case .regular: Space.m
+        case .large: Space.l
+        }
+    }
+
+    private var labelFont: Font {
+        size == .small ? Typo.callout.weight(.medium) : Typo.body.weight(.medium)
+    }
+
+    private var iconSize: CGFloat {
+        size == .small ? 10 : 11
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        baseButton(shape: shape)
+            .highPriorityGesture(holdGesture)
+            .opacity(canInteract ? 1 : 0.45)
+            // Filled/outlined button press scale: 0.97 quick down, springy up (kn-motion rule 10).
+            .scaleEffect(isHolding ? 0.97 : 1)
+            .motion(isHolding ? Motion.fast : Motion.land, value: isHolding)
+            .help(helpText)
+            .accessibilityLabel(title)
+            .accessibilityHint(accessibilityHintText.isEmpty
+                               ? String(localized: "Protected Production write action. Press to confirm before sending.")
+                               : accessibilityHintText)
+            .alert(confirmDialogTitle, isPresented: $showingConfirmAlert) {
+                Button(confirmActionTitle, role: .destructive) { commitAction() }
+                Button(String(localized: "Cancel"), role: .cancel) {}
+            } message: {
+                Text(verbatim: confirmDialogMessage)
+            }
+            .onDisappear {
+                holdTask?.cancel()
+                confirmResetTask?.cancel()
+            }
+    }
+
+    @ViewBuilder
+    private func baseButton(shape: RoundedRectangle) -> some View {
+        let button = Button {
+            guard canInteract else { return }
+            showingConfirmAlert = true
+        } label: {
+            surface(shape: shape)
+        }
+        .buttonStyle(.plain)
+
+        if let shortcut {
+            button.keyboardShortcut(shortcut)
+        } else {
+            button
+        }
+    }
+
+    private func surface(shape: RoundedRectangle) -> some View {
+        ZStack {
+            // Base state: semantic badSoft surface with bad ink (> 4.5:1 across all four appearances).
+            labelContent(foreground: Palette.bad.color)
+                .background(Palette.badSoft.color, in: shape)
+
+            // Leading-edge progress fill: contrast-matched inverted ink swept via transform mask only.
+            // Per kn-motion section 4, a bar that grows from its leading edge is a meter, not a surface.
+            labelContent(foreground: Palette.pane.color)
+                .background(Palette.bad.color, in: shape)
+                .mask {
+                    Rectangle()
+                        .scaleEffect(x: max(0.0001, fillProgress), y: 1, anchor: .leading)
+                }
+                .opacity(fillProgress > 0.001 ? 1 : 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .clipShape(shape)
+        .overlay {
+            shape.strokeBorder(
+                Palette.bad.color.opacity(contrast == .increased ? 0.8 : 0.35),
+                lineWidth: contrast == .increased ? 1.5 : 1
+            )
+        }
+        .contentShape(shape)
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { controlSize = proxy.size }
+                    .onChange(of: proxy.size) { _, newSize in controlSize = newSize }
+            }
+        }
+    }
+
+    private func labelContent(foreground: Color) -> some View {
+        HStack(spacing: Space.xs + Space.xxs) {
+            iconView
+                .frame(width: 12, height: 12)
+            Text(verbatim: title)
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .font(labelFont)
+        .foregroundStyle(foreground)
+        .padding(.horizontal, horizontalPadding)
+        .frame(minHeight: minHeight)
+    }
+
+    @ViewBuilder
+    private var iconView: some View {
+        let symbolName = recentlyConfirmed ? "checkmark" : systemImage
+        if reduceMotion {
+            Image(systemName: symbolName)
+                .font(.system(size: iconSize, weight: .semibold))
+        } else {
+            Image(systemName: symbolName)
+                .font(.system(size: iconSize, weight: .semibold))
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, value: confirmedNonce)
+        }
+    }
+
+    private var holdGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                guard canInteract else { return }
+                let inside = isInsideBounds(value.location)
+                if activeHoldID == nil {
+                    guard inside else { return }
+                    beginHold()
+                } else if !inside {
+                    cancelHold()
+                }
+            }
+            .onEnded { value in
+                guard activeHoldID != nil else { return }
+                let inside = isInsideBounds(value.location)
+                cancelHold()
+                // Under Reduce Motion, a quick click opens the safe confirmation dialog instead
+                // of requiring a silent blind hold.
+                if reduceMotion && inside && canInteract {
+                    showingConfirmAlert = true
+                }
+            }
+    }
+
+    private func isInsideBounds(_ point: CGPoint) -> Bool {
+        guard controlSize.width > 0, controlSize.height > 0 else { return true }
+        let tolerance: CGFloat = 12
+        let rect = CGRect(origin: .zero, size: controlSize).insetBy(dx: -tolerance, dy: -tolerance)
+        return rect.contains(point)
+    }
+
+    private func beginHold() {
+        holdTask?.cancel()
+        let id = UUID()
+        activeHoldID = id
+        withMotion(Motion.fast) { isHolding = true }
+        if !reduceMotion {
+            withMotion(Motion.holdProgress) { fillProgress = 1 }
+        }
+        holdTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Motion.holdConfirmDuration))
+            guard !Task.isCancelled, activeHoldID == id else { return }
+            activeHoldID = nil
+            holdTask = nil
+            withMotion(Motion.fast) { fillProgress = 0 }
+            withMotion(Motion.land) { isHolding = false }
+            commitAction()
+        }
+    }
+
+    private func cancelHold() {
+        activeHoldID = nil
+        holdTask?.cancel()
+        holdTask = nil
+        withMotion(Motion.fill) { fillProgress = 0 }
+        withMotion(Motion.land) { isHolding = false }
+    }
+
+    private func commitAction() {
+        action()
+        confirmedNonce += 1
+        confirmResetTask?.cancel()
+        withMotion(Motion.fast) { recentlyConfirmed = true }
+        AccessibilityNotification.Announcement(String(localized: "Production request sent")).post()
+        confirmResetTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Motion.copyFeedbackDwell))
+            guard !Task.isCancelled else { return }
+            withMotion(Motion.fast) { recentlyConfirmed = false }
+        }
+    }
+}
+
+// MARK: - Copy action button
+
+/// Spam-safe copy button that swaps its SF Symbol to a checkmark with a subtle bounce.
+///
+/// Motion purpose & frequency (kn-motion): rare confirm. Repeated clicks cancel and restart the
+/// reset timer cleanly without getting stuck, and invoke `action` immediately at frame 0.
+/// Width is locked across `title` and `copiedTitle` so neighboring toolbar controls never shift (Zero-CLS).
+struct CopyActionButton: View {
+    var title: String? = nil
+    var copiedTitle: String = String(localized: "Copied")
+    var symbol: String = "doc.on.doc"
+    var kind: SpeclyButtonStyle.Kind = .ghost
+    var size: SpeclyButtonStyle.Size = .small
+    var helpText: String = ""
+    var accessibilityLabelText: String
+    var copiedAnnouncement: String = String(localized: "Copied")
+    let action: () -> Bool
+
+    init(
+        title: String? = nil,
+        copiedTitle: String = String(localized: "Copied"),
+        symbol: String = "doc.on.doc",
+        kind: SpeclyButtonStyle.Kind = .ghost,
+        size: SpeclyButtonStyle.Size = .small,
+        helpText: String = "",
+        accessibilityLabel: String,
+        copiedAnnouncement: String = String(localized: "Copied"),
+        action: @escaping () -> Bool
+    ) {
+        self.title = title
+        self.copiedTitle = copiedTitle
+        self.symbol = symbol
+        self.kind = kind
+        self.size = size
+        self.helpText = helpText
+        self.accessibilityLabelText = accessibilityLabel
+        self.copiedAnnouncement = copiedAnnouncement
+        self.action = action
+    }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var copied = false
+    @State private var copyNonce = 0
+    @State private var resetTask: Task<Void, Never>?
+
+    private var iconSize: CGFloat {
+        size == .small ? 11 : 12
+    }
+
+    var body: some View {
+        Button {
+            triggerCopy()
+        } label: {
+            HStack(spacing: Space.xs + Space.xxs) {
+                symbolView
+                    .frame(width: 12, height: 12)
+                if let title {
+                    // Both labels stay in the same ZStack so the button width never shifts.
+                    ZStack {
+                        Text(verbatim: title)
+                            .opacity(copied ? 0 : 1)
+                        Text(verbatim: copiedTitle)
+                            .opacity(copied ? 1 : 0)
+                    }
+                    .lineLimit(1)
+                    .fixedSize()
+                    .motion(Motion.fast, value: copied)
+                }
+            }
+        }
+        .buttonStyle(.specly(kind, size: size))
+        .help(helpText)
+        .accessibilityLabel(copied ? copiedAnnouncement : accessibilityLabelText)
+        .onDisappear { resetTask?.cancel() }
+    }
+
+    @ViewBuilder
+    private var symbolView: some View {
+        let name = copied ? "checkmark" : symbol
+        if reduceMotion {
+            iconImage(name: name)
+        } else {
+            iconImage(name: name)
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, value: copyNonce)
+        }
+    }
+
+    @ViewBuilder
+    private func iconImage(name: String) -> some View {
+        let image = Image(systemName: name)
+            .font(.system(size: iconSize, weight: .medium))
+        if copied {
+            image.foregroundStyle(Palette.ok.color)
+        } else {
+            image
+        }
+    }
+
+    private func triggerCopy() {
+        // State and clipboard update immediately at frame 0 (kn-motion rule 11).
+        guard action() else { return }
+        resetTask?.cancel()
+        copyNonce += 1
+        withMotion(Motion.fast) { copied = true }
+        AccessibilityNotification.Announcement(copiedAnnouncement).post()
+        resetTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Motion.copyFeedbackDwell))
+            guard !Task.isCancelled else { return }
+            withMotion(Motion.fast) { copied = false }
+        }
+    }
+}
+
+// MARK: - State toast stack
+
+/// One compact status notification in ``StateToastStack``.
+struct StateToastItem: Identifiable, Equatable, Sendable {
+    let id: UUID
+    let key: String
+    var title: String
+    var detail: String?
+    var systemImage: String
+    var tone: Tone
+    var count: Int
+
+    init(
+        id: UUID = UUID(),
+        key: String? = nil,
+        title: String,
+        detail: String? = nil,
+        systemImage: String = "checkmark.circle.fill",
+        tone: Tone = .ok,
+        count: Int = 1
+    ) {
+        self.id = id
+        self.key = key ?? title
+        self.title = title
+        self.detail = detail
+        self.systemImage = systemImage
+        self.tone = tone
+        self.count = count
+    }
+
+    var accessibilityMessage: String {
+        if let detail, !detail.isEmpty {
+            return "\(title), \(detail)"
+        }
+        return title
+    }
+}
+
+/// Manages a coalescing stack of transient status toasts without blocking interaction.
+@MainActor
+@Observable
+final class StateToastCenter {
+    private(set) var items: [StateToastItem] = []
+    private var dismissTasks: [UUID: Task<Void, Never>] = [:]
+    let maxVisible: Int
+
+    init(maxVisible: Int = 3) {
+        self.maxVisible = max(1, maxVisible)
+    }
+
+    func push(
+        _ title: String,
+        detail: String? = nil,
+        symbol: String = "checkmark.circle.fill",
+        tone: Tone = .ok,
+        key: String? = nil
+    ) {
+        let dedupeKey = key ?? title
+        if let index = items.firstIndex(where: { $0.key == dedupeKey }) {
+            let existingID = items[index].id
+            items[index].title = title
+            items[index].detail = detail
+            items[index].systemImage = symbol
+            items[index].tone = tone
+            items[index].count += 1
+            scheduleDismiss(for: existingID)
+            AccessibilityNotification.Announcement(items[index].accessibilityMessage).post()
+            return
+        }
+
+        let item = StateToastItem(key: dedupeKey, title: title, detail: detail, systemImage: symbol, tone: tone)
+        withMotion(Motion.base) {
+            items.append(item)
+            while items.count > maxVisible {
+                let removed = items.removeFirst()
+                dismissTasks.removeValue(forKey: removed.id)?.cancel()
+            }
+        }
+        scheduleDismiss(for: item.id)
+        AccessibilityNotification.Announcement(item.accessibilityMessage).post()
+    }
+
+    func dismiss(_ id: UUID) {
+        dismissTasks.removeValue(forKey: id)?.cancel()
+        withMotion(Motion.fast) {
+            items.removeAll { $0.id == id }
+        }
+    }
+
+    func clearAll() {
+        for task in dismissTasks.values { task.cancel() }
+        dismissTasks.removeAll()
+        withMotion(Motion.fast) {
+            items.removeAll()
+        }
+    }
+
+    private func scheduleDismiss(for id: UUID) {
+        dismissTasks[id]?.cancel()
+        dismissTasks[id] = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(Motion.toastDwell))
+            guard !Task.isCancelled else { return }
+            self?.dismiss(id)
+        }
+    }
+}
+
+/// Compact bottom-corner toast stack for transient confirmations ("Copied for AI", "Copied cURL",
+/// "Reloaded from Git").
+///
+/// Motion purpose & frequency (kn-motion): rare confirm. Enters from the bottom (`Motion.base`)
+/// and exits in the same direction (`Motion.fast`, shorter than enter). Never scales from zero,
+/// and renders as an overlay so pane content never shifts (Zero-CLS).
+struct StateToastStack: View {
+    let items: [StateToastItem]
+    var onDismiss: (UUID) -> Void = { _ in }
+
+    init(items: [StateToastItem], onDismiss: @escaping (UUID) -> Void = { _ in }) {
+        self.items = items
+        self.onDismiss = onDismiss
+    }
+
+    @MainActor
+    init(center: StateToastCenter) {
+        self.items = center.items
+        self.onDismiss = { center.dismiss($0) }
+    }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var toastTransition: AnyTransition {
+        if reduceMotion { return .identity }
+        return .asymmetric(
+            insertion: .move(edge: .bottom).combined(with: .opacity),
+            removal: .move(edge: .bottom).combined(with: .opacity)
+        )
+    }
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: Space.xs) {
+            ForEach(items) { item in
+                Button {
+                    onDismiss(item.id)
+                } label: {
+                    HStack(spacing: Space.s) {
+                        Image(systemName: item.systemImage)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(item.tone.foreground)
+                            .frame(width: 12, height: 12)
+                            .accessibilityHidden(true)
+                        Text(verbatim: item.title)
+                            .font(Typo.callout.weight(.medium))
+                            .foregroundStyle(Palette.ink.color)
+                            .lineLimit(1)
+                        if let detail = item.detail, !detail.isEmpty {
+                            Text(verbatim: detail)
+                                .font(Typo.caption)
+                                .foregroundStyle(Palette.muted.color)
+                                .lineLimit(1)
+                        }
+                        if item.count > 1 {
+                            Text(verbatim: "×\(item.count)")
+                                .font(Typo.digits(10.5, weight: .semibold))
+                                .foregroundStyle(Palette.muted.color)
+                                .padding(.horizontal, Space.xs + 1)
+                                .padding(.vertical, 1)
+                                .background(Palette.selection.color, in: Capsule())
+                        }
+                    }
+                    .padding(.horizontal, Space.m)
+                    .frame(minHeight: 28)
+                    .speclySurface(.bar, radius: Radius.l)
+                    .contentShape(RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .transition(toastTransition)
+                .help(String(localized: "Click to dismiss"))
+                .accessibilityLabel(item.accessibilityMessage)
+            }
+        }
+        .motion(Motion.base, value: items)
+        .padding(Space.m)
+        .allowsHitTesting(!items.isEmpty)
+    }
+}

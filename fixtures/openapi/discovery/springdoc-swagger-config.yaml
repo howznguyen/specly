@@ -1,0 +1,118 @@
+name: springdoc's Swagger UI names a configUrl; its JSON names the spec
+base: http://localhost:8080/swagger-ui/index.html
+options:
+  includeLocalDevPorts: false
+server:
+  http://localhost:8080/swagger-ui/index.html:
+    headers:
+      Content-Type: text/html
+    bodyFile: specs/docs-pages/springdoc-index.html
+  http://localhost:8080/swagger-ui/swagger-initializer.js:
+    bodyFile: specs/docs-pages/springdoc-initializer.js
+  http://localhost:8080/v3/api-docs/swagger-config:
+    headers:
+      Content-Type: application/json
+    body:
+      configUrl: /v3/api-docs/swagger-config
+      urls:
+      - url: /v3/api-docs/public
+        name: public
+      validatorUrl: ''
+  http://localhost:8080/v3/api-docs/public:
+    bodyFile: specs/real-world/swagger-petstore-3.0.json
+expect:
+  outcome: found
+  specURL: http://localhost:8080/v3/api-docs/public
+  attempts:
+  - url: http://localhost:8080/swagger-ui/index.html
+    result: docsPage
+    detail: Swagger UI
+  - url: http://localhost:8080/swagger-ui/swagger-initializer.js
+    result: docsConfig
+    detail: '0'
+  - url: http://localhost:8080/v3/api-docs/swagger-config
+    result: docsConfig
+    detail: '1'
+  - url: http://localhost:8080/v3/api-docs/public
+    result: found
+    via: http://localhost:8080/swagger-ui/index.html
+  - url: http://localhost:8080/swagger-ui/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/swagger-ui/openapi.yaml
+    result: notNeeded
+  - url: http://localhost:8080/swagger-ui/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/swagger-ui/v3/api-docs
+    result: notNeeded
+  - url: http://localhost:8080/swagger-ui/docs/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/swagger-ui/api-json
+    result: notNeeded
+  - url: http://localhost:8080/swagger-ui/api-docs
+    result: notNeeded
+  - url: http://localhost:8080/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/openapi.yaml
+    result: notNeeded
+  - url: http://localhost:8080/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/v3/api-docs
+    result: notNeeded
+  - url: http://localhost:8080/docs/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/api-json
+    result: notNeeded
+  - url: http://localhost:8080/api-docs
+    result: notNeeded
+  - url: http://localhost:8080/swagger-ui/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/swagger-ui/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/swagger-ui/v2/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/swagger-ui/v2/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/swagger-ui/v3/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/swagger-ui/v3/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/swagger-ui/api/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/swagger-ui/api/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/swagger-ui/api/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/swagger-ui/api/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/v2/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/v2/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/v3/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/v3/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/api/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/api/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/api/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/api/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/docs-json
+    result: notNeeded
+  - url: http://localhost:8080/api/docs-json
+    result: notNeeded
+  - url: http://localhost:8080/docs
+    result: notNeeded
+  - url: http://localhost:8080/api/docs
+    result: notNeeded
+  - url: http://localhost:8080/swagger
+    result: notNeeded
+  - url: http://localhost:8080/api
+    result: notNeeded

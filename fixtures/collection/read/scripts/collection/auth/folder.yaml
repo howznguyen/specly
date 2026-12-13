@@ -1,0 +1,9 @@
+description: Login and logout.
+scripts:
+  - listen: prerequest
+    enabled: false
+    exec:
+      - "// a comment: with a colon # and a hash"
+      - ""
+      - "null"
+      - "  'quoted' and \"double\""

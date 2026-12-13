@@ -1,0 +1,62 @@
+name: "{} makes auth optional; AND inside one requirement, OR across them; undeclared schemes are reported"
+spec:
+  openapi: 3.0.3
+  info: {title: Combos, version: "1"}
+  components:
+    securitySchemes:
+      appId: {type: apiKey, in: header, name: X-App-Id}
+      appKey: {type: apiKey, in: header, name: X-App-Key}
+      oauth:
+        type: oauth2
+        flows: {clientCredentials: {tokenUrl: https://auth.example.com/token, scopes: {read: r}}}
+  security: [{}, {oauth: [read]}]
+  paths:
+    /public:
+      get: {responses: {"200": {description: ok}}}
+    /both:
+      get:
+        security: [{appId: [], appKey: []}, {oauth: [read]}]
+        responses: {"200": {description: ok}}
+    /ghost:
+      get:
+        security: [{ghost: []}, {appId: [], ghost2: []}, {appId: []}]
+        responses: {"200": {description: ok}}
+    /optional-last:
+      get:
+        security: [{appId: []}, {}]
+        responses: {"200": {description: ok}}
+    /none:
+      get:
+        security: []
+        responses: {"200": {description: ok}}
+expect:
+  operations:
+    - method: get
+      path: /public
+      access: optional
+      inherited: true
+      alternatives: [[{schemeKey: oauth, scopes: [read]}]]
+      undeclaredSchemes: []
+    - method: get
+      path: /both
+      access: required
+      inherited: false
+      alternatives:
+        - - {schemeKey: appId, apiKeyName: X-App-Id}
+          - {schemeKey: appKey, apiKeyName: X-App-Key}
+        - [{schemeKey: oauth, scopes: [read]}]
+    - method: get
+      path: /ghost
+      access: required
+      alternatives: [[{schemeKey: appId}]]
+      undeclaredSchemes: [ghost, ghost2]
+    - method: get
+      path: /optional-last
+      access: optional
+      alternatives: [[{schemeKey: appId}]]
+    - {method: get, path: /none, access: none, inherited: false, alternatives: []}
+  logins: []
+  proposals:
+    - {id: scheme:appId, auth: {type: apiKey, name: X-App-Id, value: "{{appId}}", in: header}}
+    - {id: scheme:appKey, auth: {type: apiKey, name: X-App-Key, value: "{{appKey}}", in: header}}
+    - {id: scheme:oauth:clientCredentials, ready: true, auth: {type: oauth2, scope: read}}

@@ -1,0 +1,2 @@
+method: HEAD
+url: "{{baseUrl}}/pets"

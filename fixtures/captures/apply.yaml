@@ -1,0 +1,190 @@
+cases:
+  - name: "Body values: scalars as text, null as null, objects and arrays as compact JSON"
+    response:
+      status: 201
+      bodyText: |
+        {"id": 12, "name": "Rex", "price": 1.5, "big": 12345678901234, "active": true, "nothing": null,
+         "owner": {"id": 3, "name": "Ann"}, "tags": ["a", "b"], "data": {"items": [{"id": "x1"}]}}
+    rules:
+      - {name: id, body: $.id}
+      - {name: name, body: $.name}
+      - {name: price, body: $.price}
+      - {name: big, body: $.big}
+      - {name: active, body: $.active}
+      - {name: nothing, body: $.nothing}
+      - {name: owner, body: $.owner}
+      - {name: tags, body: $.tags}
+      - {name: firstItem, body: "$.data.items[0].id"}
+      - {name: quoted, body: "$['owner']['name']"}
+    expect:
+      values:
+        - {name: id, value: "12", scope: run, secret: false}
+        - {name: name, value: Rex, scope: run, secret: false}
+        - {name: price, value: "1.5", scope: run, secret: false}
+        - {name: big, value: "12345678901234", scope: run, secret: false}
+        - {name: active, value: "true", scope: run, secret: false}
+        - {name: nothing, value: "null", scope: run, secret: false}
+        - {name: owner, value: '{"id":3,"name":"Ann"}', scope: run, secret: false}
+        - {name: tags, value: '["a","b"]', scope: run, secret: false}
+        - {name: firstItem, value: x1, scope: run, secret: false}
+        - {name: quoted, value: Ann, scope: run, secret: false}
+      outcomes:
+        - {name: id, kind: set, value: "12"}
+        - {name: name, kind: set, value: Rex}
+        - {name: price, kind: set, value: "1.5"}
+        - {name: big, kind: set, value: "12345678901234"}
+        - {name: active, kind: set, value: "true"}
+        - {name: nothing, kind: set, value: "null"}
+        - {name: owner, kind: set, value: '{"id":3,"name":"Ann"}'}
+        - {name: tags, kind: set, value: '["a","b"]'}
+        - {name: firstItem, kind: set, value: x1}
+        - {name: quoted, kind: set, value: Ann}
+
+  - name: "Misses never throw: no match, several matches (first taken), a bad path"
+    response:
+      status: 200
+      bodyText: '{"items": [{"id": 1, "type": "dog"}, {"id": 2, "type": "cat"}, {"id": 3, "type": "dog"}]}'
+    rules:
+      - {name: missing, body: $.missing.id}
+      - {name: anyId, body: "$.items[*].id"}
+      - {name: dogId, body: "$.items[?@.type == 'dog'].id"}
+      - {name: catId, body: "$.items[?@.type == 'cat'].id"}
+      - {name: broken, body: "$.items["}
+    expect:
+      values:
+        - {name: anyId, value: "1", scope: run, secret: false}
+        - {name: dogId, value: "1", scope: run, secret: false}
+        - {name: catId, value: "2", scope: run, secret: false}
+      outcomes:
+        - {name: missing, kind: notFound}
+        - {name: anyId, kind: multipleMatches, value: "1", count: 3}
+        - {name: dogId, kind: multipleMatches, value: "1", count: 2}
+        - {name: catId, kind: set, value: "2"}
+        - {name: broken, kind: invalidPath, message: "`[` is not closed at offset 7"}
+
+  - name: "A body that is not JSON (or empty) is notJSON for body rules only"
+    response:
+      status: 200
+      headers: [{name: Content-Type, value: text/html}]
+      bodyText: "<html>ok</html>"
+    rules:
+      - {name: id, body: $.id}
+      - {name: type, header: content-type}
+    expect:
+      values:
+        - {name: type, value: text/html, scope: run, secret: false}
+      outcomes:
+        - {name: id, kind: notJSON}
+        - {name: type, kind: set, value: text/html}
+
+  - name: "An empty body is notJSON"
+    response: {status: 204}
+    rules:
+      - {name: id, body: $.id}
+    expect:
+      values: []
+      outcomes:
+        - {name: id, kind: notJSON}
+
+  - name: "Headers match case-insensitively; a repeated header takes the first; status is text"
+    response:
+      status: 201
+      headers:
+        - {name: Location, value: /pets/12}
+        - {name: X-Request-Id, value: r1}
+        - {name: x-request-id, value: r2}
+    rules:
+      - {name: next, header: location}
+      - {name: requestId, header: X-Request-Id}
+      - {name: etag, header: ETag}
+      - {name: code, status: true}
+    expect:
+      values:
+        - {name: next, value: /pets/12, scope: run, secret: false}
+        - {name: requestId, value: r1, scope: run, secret: false}
+        - {name: code, value: "201", scope: run, secret: false}
+      outcomes:
+        - {name: next, kind: set, value: /pets/12}
+        - {name: requestId, kind: multipleMatches, value: r1, count: 2}
+        - {name: etag, kind: notFound}
+        - {name: code, kind: set, value: "201"}
+
+  - name: "Cookies come from Set-Cookie, without attributes; names are exact"
+    response:
+      status: 200
+      headers:
+        - {name: Set-Cookie, value: "sid=abc123; Path=/; HttpOnly"}
+        - {name: set-cookie, value: "theme = dark"}
+        - {name: Set-Cookie, value: "csrf=t1"}
+        - {name: Set-Cookie, value: "csrf=t2; Secure"}
+    rules:
+      - {name: session, cookie: sid, scope: identity, secret: true}
+      - {name: theme, cookie: theme}
+      - {name: csrf, cookie: csrf}
+      - {name: upper, cookie: SID}
+    expect:
+      values:
+        - {name: session, value: abc123, scope: identity, secret: true}
+        - {name: theme, value: dark, scope: run, secret: false}
+        - {name: csrf, value: t1, scope: run, secret: false}
+      outcomes:
+        - {name: session, kind: set, value: abc123}
+        - {name: theme, kind: set, value: dark}
+        - {name: csrf, kind: multipleMatches, value: t1, count: 2}
+        - {name: upper, kind: notFound}
+
+  - name: "when: success (the default) skips a non-2xx response, so a 404 never overwrites a good id; when: always runs"
+    response:
+      status: 404
+      bodyText: '{"id": null, "error": "no such pet"}'
+    rules:
+      - {name: petId, body: $.id}
+      - {name: lastError, body: $.error, when: always}
+      - {name: lastStatus, status: true, when: always}
+    expect:
+      values:
+        - {name: lastError, value: no such pet, scope: run, secret: false}
+        - {name: lastStatus, value: "404", scope: run, secret: false}
+      outcomes:
+        - {name: petId, kind: skipped, status: 404}
+        - {name: lastError, kind: set, value: no such pet}
+        - {name: lastStatus, kind: set, value: "404"}
+
+  - name: "A 3xx is not success"
+    response: {status: 302, headers: [{name: Location, value: /login}]}
+    rules:
+      - {name: next, header: Location}
+    expect:
+      values: []
+      outcomes:
+        - {name: next, kind: skipped, status: 302}
+
+  - name: "Status 299 counts as success"
+    response: {status: 299}
+    rules:
+      - {name: code, status: true}
+    expect:
+      values:
+        - {name: code, value: "299", scope: run, secret: false}
+      outcomes:
+        - {name: code, kind: set, value: "299"}
+
+  - name: "A disabled rule does nothing; scope and secret pass through; two rules may set one name (in order)"
+    response:
+      status: 200
+      bodyText: '{"token": "t-1", "refresh": "r-1", "id": 5}'
+    rules:
+      - {name: token, body: $.token, scope: environment, secret: true}
+      - {name: refresh, body: $.refresh, enabled: false}
+      - {name: id, body: $.id, scope: environment}
+      - {name: id, status: true}
+    expect:
+      values:
+        - {name: token, value: t-1, scope: environment, secret: true}
+        - {name: id, value: "5", scope: environment, secret: false}
+        - {name: id, value: "200", scope: run, secret: false}
+      outcomes:
+        - {name: token, kind: set, value: t-1}
+        - {name: refresh, kind: disabled}
+        - {name: id, kind: set, value: "5"}
+        - {name: id, kind: set, value: "200"}

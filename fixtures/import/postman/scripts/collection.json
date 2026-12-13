@@ -1,0 +1,64 @@
+{
+  "info": {
+    "_postman_id": "5c0a1b2c-0000-4d4e-9f00-000000000001",
+    "name": "Scripts",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test(\"Status code is 200\", function () {",
+      "    pm.response.to.have.status(200);",
+      "});",
+      "pm.environment.set(\"last\", pm.response.code);"
+    ]}}
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "event": [
+        {"listen": "prerequest", "script": {"exec": ["pm.variables.set('nonce', Math.random());"]}},
+        {"listen": "test", "script": {"exec": ["pm.environment.set(\"folderStatus\", pm.response.code);"]}}
+      ],
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {"listen": "test", "script": {"exec": [
+              "const json = pm.response.json();",
+              "pm.environment.set(\"token\", json.access_token);",
+              "pm.collectionVariables.set(\"userId\", json.user.id);",
+              "pm.environment.set(\"session\", pm.cookies.get(\"sid\"));",
+              "console.log(json.user.name);",
+              "pm.test(\"ok\", () => pm.response.to.have.status(200));"
+            ]}}
+          ],
+          "request": {"method": "POST", "url": "{{baseUrl}}/login"}
+        }
+      ]
+    },
+    {
+      "name": "Create pet",
+      "event": [
+        {"listen": "test", "script": {"exec": [
+          "var data = pm.response.json();",
+          "pm.globals.set(\"petId\", data.id);",
+          "pm.variables.set(\"location\", pm.response.headers.get(\"Location\"));",
+          "pm.environment.set(\"created\", pm.response.code);",
+          "pm.environment.set(\"firstTag\", data.tags[0][\"name\"]);"
+        ]}}
+      ],
+      "request": {"method": "POST", "url": "{{baseUrl}}/pets"}
+    },
+    {
+      "name": "Get pet",
+      "event": [
+        {"listen": "test", "disabled": true, "script": {"exec": [
+          "pm.environment.set(\"name\", pm.response.json().name);"
+        ]}},
+        {"listen": "prerequest", "script": {"exec": "pm.environment.set(\"id\", pm.response.json().id);\nconsole.log('before');"}},
+        {"listen": "test", "script": {"exec": ["", "  "]}}
+      ],
+      "request": {"method": "GET", "url": "{{baseUrl}}/pets/{{petId}}"}
+    }
+  ]
+}

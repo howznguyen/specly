@@ -1,0 +1,100 @@
+source: postmanCollection
+counts:
+  folders: 1
+  requests: 5
+  environments: 0
+  variables: 1
+  secrets: 0
+  mapped: 8
+  changed: 3
+  dropped: 0
+items:
+- outcome: mapped
+  path: ''
+  location: /info
+  what: collection
+- outcome: mapped
+  path: ''
+  location: /variable/0
+  what: variable baseUrl
+- outcome: mapped
+  path: Pets
+  location: /item/0
+  what: folder
+- outcome: mapped
+  path: Pets/List pets
+  location: /item/0/item/0
+  what: request
+- outcome: mapped
+  path: Pets/Get pet
+  location: /item/0/item/1
+  what: request
+- outcome: changed
+  path: Pets/Get pet
+  location: /item/0/item/1/name
+  what: name
+  why: kept the name 'Get pet' from the earlier import; Postman now calls it 'Fetch
+    pet'
+- outcome: changed
+  path: Pets/Get pet
+  location: /item/0/item/1/request/url
+  what: URL
+  why: path variables :id became {{id}} with request variables
+- outcome: mapped
+  path: Pets/Update pet
+  location: /item/0/item/2
+  what: request
+- outcome: mapped
+  path: Pets/Delete pet
+  location: /item/0/item/3
+  what: request
+- outcome: changed
+  path: Pets/Delete pet
+  location: /item/0/item/3/request/url
+  what: URL
+  why: path variables :id became {{id}} with request variables
+- outcome: mapped
+  path: Health
+  location: /item/1
+  what: request
+secretKeys: []
+secretCandidates: []
+merge:
+  added:
+  - request:Pets/Delete pet
+  removed:
+  - request:Pets/Old search
+  updated:
+  - item: 'collection:'
+    fields:
+    - variables
+  - item: folder:Pets
+    fields:
+    - order
+  - item: request:Pets/List pets
+    fields:
+    - url
+  conflicts:
+  - item: request:Pets/Legacy
+    kind: editedRemovedInImport
+    yourFields:
+    - url
+    importFields:
+    - auth
+    - body
+    - headers
+    - method
+    - name
+    - query
+    - url
+    - variables
+  - item: request:Pets/Update pet
+    kind: bothChanged
+    yourFields:
+    - method
+    importFields:
+    - description
+    - method
+  keptEdits:
+  - request:My notes
+  - request:Pets/Get pet

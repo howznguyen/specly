@@ -1,0 +1,14 @@
+method: POST
+url: "{{baseUrl}}/pets"
+captures:
+  - name: petId
+    body: $.id
+    scope: environment
+  - name: location
+    header: Location
+  - name: created
+    status: true
+    scope: environment
+  - name: firstTag
+    body: $.tags[0]['name']
+    scope: environment

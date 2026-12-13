@@ -1,0 +1,2 @@
+description: Paw v11 document with groups, ordering, sanitized names, query params, headers, request variables, Basic/Bearer/OAuth2/unsupported auth, JSON/form/multipart/file/GraphQL bodies, dynamic values, environments, Keychain secrets and secret candidates.
+file: petstore.paw

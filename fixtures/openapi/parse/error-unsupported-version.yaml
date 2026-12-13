@@ -1,0 +1,3 @@
+name: Swagger 1.2 is refused
+spec: {"swagger": "1.2", "paths": {}}
+expectError: unsupportedVersion

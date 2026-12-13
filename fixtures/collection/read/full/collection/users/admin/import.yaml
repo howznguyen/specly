@@ -1,0 +1,9 @@
+method: POST
+url: "{{baseUrl}}/admin/import"
+headers:
+  - name: Content-Type
+    value: text/csv
+body:
+  type: file
+  path: files/users.csv
+  contentType: text/csv

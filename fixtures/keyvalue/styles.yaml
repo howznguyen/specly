@@ -1,0 +1,69 @@
+# OpenAPI parameter styles (ParameterSerializer), following the OpenAPI 3.1 style table. Values are JSON.
+# `query` is the rows joined as URL query text (URLQuery.join); `rows` (optional) the decoded rows.
+query:
+  - {description: form primitive, name: id, value: 5, query: "id=5"}
+  - {description: form explode array (default), name: id, value: [3, 4, 5], query: "id=3&id=4&id=5"}
+  - {description: form array not exploded, name: id, value: [3, 4, 5], explode: false, query: "id=3,4,5"}
+  - {description: form explode object, name: id, value: {role: admin, firstName: Alex}, query: "role=admin&firstName=Alex"}
+  - {description: form object not exploded, name: id, value: {role: admin, firstName: Alex}, explode: false, query: "id=role,admin,firstName,Alex"}
+  - {description: spaceDelimited array, name: id, value: [3, 4, 5], style: spaceDelimited, explode: false, query: "id=3%204%205"}
+  - {description: spaceDelimited exploded is form exploded, name: id, value: [3, 4], style: spaceDelimited, explode: true, query: "id=3&id=4"}
+  - {description: spaceDelimited object, name: id, value: {role: admin, firstName: Alex}, style: spaceDelimited, explode: false, query: "id=role%20admin%20firstName%20Alex"}
+  - {description: pipeDelimited array, name: id, value: [3, 4, 5], style: pipeDelimited, explode: false, query: "id=3|4|5"}
+  - {description: pipeDelimited object, name: id, value: {role: admin, firstName: Alex}, style: pipeDelimited, explode: false, query: "id=role|admin|firstName|Alex"}
+  - {description: tabDelimited (Swagger 2.0 tsv), name: id, value: [3, 4], style: tabDelimited, explode: false, query: "id=3%094"}
+  - description: deepObject
+    name: id
+    value: {role: admin, firstName: Alex}
+    style: deepObject
+    explode: true
+    query: "id[role]=admin&id[firstName]=Alex"
+    rows: ["id[role]=admin", "id[firstName]=Alex"]
+  - {description: deepObject nested object and array, name: filter, value: {price: {gte: 10, lte: 20}, tag: [a, b]}, style: deepObject, query: "filter[price][gte]=10&filter[price][lte]=20&filter[tag]=a&filter[tag]=b"}
+  - {description: item text is encoded; the comma delimiter is not, name: q, value: ["a,b", "c d", "e&f"], explode: false, query: "q=a%2Cb,c%20d,e%26f"}
+  - {description: allowReserved keeps reserved characters in values, name: next, value: "/a/b?c=d&e", allowReserved: true, query: "next=/a/b?c=d&e"}
+  - {description: without allowReserved they are encoded, name: next, value: "/a/b?c=d&e", query: "next=%2Fa%2Fb%3Fc%3Dd%26e"}
+  - {description: booleans numbers and null, name: v, value: [true, 1.5, 2.0, null], explode: false, query: "v=true,1.5,2,"}
+  - {description: a template value is kept verbatim, name: id, value: "{{userId}}", query: "id={{userId}}"}
+  - {description: an empty array writes nothing (exploded), name: id, value: [], query: ""}
+  - {description: a name with reserved characters is encoded, name: "a b[c]", value: 1, query: "a%20b%5Bc%5D=1"}
+path:
+  - {description: simple primitive, name: id, value: 5, path: "5"}
+  - {description: simple array, name: id, value: [3, 4, 5], path: "3,4,5"}
+  - {description: simple object, name: id, value: {role: admin, firstName: Alex}, path: "role,admin,firstName,Alex"}
+  - {description: simple object exploded, name: id, value: {role: admin, firstName: Alex}, explode: true, path: "role=admin,firstName=Alex"}
+  - {description: label primitive, name: id, value: 5, style: label, path: ".5"}
+  - {description: label array, name: id, value: [3, 4, 5], style: label, path: ".3,4,5"}
+  - {description: label array exploded, name: id, value: [3, 4, 5], style: label, explode: true, path: ".3.4.5"}
+  - {description: label object, name: id, value: {role: admin, firstName: Alex}, style: label, path: ".role,admin,firstName,Alex"}
+  - {description: label object exploded, name: id, value: {role: admin, firstName: Alex}, style: label, explode: true, path: ".role=admin.firstName=Alex"}
+  - {description: matrix primitive, name: id, value: 5, style: matrix, path: ";id=5"}
+  - {description: matrix empty, name: id, value: "", style: matrix, path: ";id"}
+  - {description: matrix array, name: id, value: [3, 4, 5], style: matrix, path: ";id=3,4,5"}
+  - {description: matrix array exploded, name: id, value: [3, 4, 5], style: matrix, explode: true, path: ";id=3;id=4;id=5"}
+  - {description: matrix object, name: id, value: {role: admin, firstName: Alex}, style: matrix, path: ";id=role,admin,firstName,Alex"}
+  - {description: matrix object exploded, name: id, value: {role: admin, firstName: Alex}, style: matrix, explode: true, path: ";role=admin;firstName=Alex"}
+  - {description: path values are encoded outside unreserved characters, name: id, value: "a/b c?", path: "a%2Fb%20c%3F"}
+header:
+  - {description: simple primitive, value: 5, header: "5"}
+  - {description: simple array, value: [3, 4, 5], header: "3,4,5"}
+  - {description: simple object, value: {role: admin, firstName: Alex}, header: "role,admin,firstName,Alex"}
+  - {description: simple object exploded, value: {role: admin, firstName: Alex}, explode: true, header: "role=admin,firstName=Alex"}
+  - {description: header values are not encoded, value: "a b/c", header: "a b/c"}
+# Array items from editor text, and back.
+editor:
+  - {description: form splits at commas and trims spaces, text: "3, 4 ,5", style: form, items: ["3", "4", "5"], back: "3,4,5"}
+  - {description: empty items between commas are kept, text: "a,,b", style: simple, items: [a, "", b], back: "a,,b"}
+  - {description: empty text is no items, text: "", style: form, items: [], back: ""}
+  - {description: spaceDelimited splits at runs of spaces, text: "a  b c", style: spaceDelimited, items: [a, b, c], back: "a b c"}
+  - {description: pipeDelimited, text: "a|b | c", style: pipeDelimited, items: [a, b, c], back: "a|b|c"}
+  - {description: tabDelimited, text: "a\tb", style: tabDelimited, items: [a, b], back: "a\tb"}
+# Swagger 2.0 collectionFormat to style and explode.
+swagger2:
+  - {collectionFormat: null, location: query, style: form, explode: false}
+  - {collectionFormat: csv, location: path, style: simple, explode: false}
+  - {collectionFormat: ssv, location: query, style: spaceDelimited, explode: false}
+  - {collectionFormat: tsv, location: query, style: tabDelimited, explode: false}
+  - {collectionFormat: pipes, location: query, style: pipeDelimited, explode: false}
+  - {collectionFormat: multi, location: query, style: form, explode: true}
+  - {collectionFormat: weird, location: query, style: null}

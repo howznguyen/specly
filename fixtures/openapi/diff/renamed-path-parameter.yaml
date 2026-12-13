@@ -1,0 +1,45 @@
+name: "Renaming {id} to {userId} keeps the endpoint and reports the rename"
+before:
+  openapi: 3.1.0
+  info: {title: T, version: "1"}
+  paths:
+    /users/{id}:
+      get:
+        parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+        responses: {"200": {description: ok}}
+    /teams/{teamId}/members/{id}:
+      delete:
+        parameters:
+          - {name: teamId, in: path, required: true, schema: {type: string}}
+          - {name: id, in: path, required: true, schema: {type: string}}
+        responses: {"204": {description: gone}}
+after:
+  openapi: 3.1.0
+  info: {title: T, version: "2"}
+  paths:
+    /users/{userId}:
+      get:
+        parameters: [{name: userId, in: path, required: true, schema: {type: string, format: uuid}}]
+        responses: {"200": {description: ok}}
+    /teams/{teamId}/members/{memberId}:
+      delete:
+        parameters:
+          - {name: teamId, in: path, required: true, schema: {type: string}}
+          - {name: memberId, in: path, required: true, schema: {type: string}}
+        responses: {"204": {description: gone}}
+expect:
+  added: []
+  removed: []
+  changed:
+    - method: get
+      path: "/users/{userId}"
+      previousPath: "/users/{id}"
+      changes:
+        - {kind: parameterRenamed, area: parameter, name: userId, location: path, before: id, after: userId}
+        - {kind: typeChanged, area: parameter, name: userId, pointer: "", before: integer, after: string}
+        - {kind: formatChanged, area: parameter, name: userId, pointer: "", before: null, after: uuid}
+    - method: delete
+      path: "/teams/{teamId}/members/{memberId}"
+      previousPath: "/teams/{teamId}/members/{id}"
+      changes:
+        - {kind: parameterRenamed, name: memberId, before: id, after: memberId}

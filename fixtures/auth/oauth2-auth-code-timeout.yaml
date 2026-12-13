@@ -1,0 +1,24 @@
+description: |
+  The browser never comes back: after authorizationTimeout the send fails with timedOut and the listener is closed.
+  The next send starts a new sign-in (a new listener) and succeeds.
+now: 1000
+authorizationTimeoutMs: 300
+flow:
+  type: oauth2
+  grantType: authorization_code
+  authorizationUrl: https://id.test/authorize
+  tokenUrl: https://id.test/token
+  clientId: specly-cli
+browser:
+  - {}
+  - redirectQuery: "code=c-1&state={{state}}"
+routes:
+  "POST /token":
+    - {status: 200, json: {access_token: ac-1, expires_in: 60}}
+  "GET /api/items":
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {error: timedOut}
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, authExchanges: [token]}

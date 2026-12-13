@@ -1,0 +1,23 @@
+description: >
+  A 200 MB file, generated at test time in a temp dir (byte i is i % 251) and deleted after, uploads without being
+  loaded into memory. Each run sends it with PUT to an in-process server that hashes the body and keeps none of it.
+  While the upload runs the process's resident memory may grow by at most maxResidentGrowthMB (the whole file is
+  200 MB). The record keeps the first sentBodyCaptureLimit bytes (default 1 MiB), the server gets every byte,
+  and the last progress event is sent == total.
+fileSize: 209715200
+maxResidentGrowthMB: 64
+timeoutMs: 120000
+runs:
+  - name: http1-file-body
+    server: {}
+    body: file
+    expectHTTPVersion: HTTP/1.1
+  - name: http1-multipart
+    server: {}
+    body: multipart
+    expectHTTPVersion: HTTP/1.1
+  - name: http2-file-body
+    server: {tls: true, http2: true}
+    allowInsecureTLS: true
+    body: file
+    expectHTTPVersion: HTTP/2

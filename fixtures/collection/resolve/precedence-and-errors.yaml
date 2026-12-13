@@ -1,0 +1,75 @@
+description: Scope precedence (first scope wins; environment before collection), nesting, dynamic values, secrets and errors.
+collection: Demo API
+environment: dev
+scopes:
+  - label: request
+    values:
+      id: "7"
+      greeting: "hi {{name}}"
+  - label: folder users
+    values:
+      id: "99"
+      name: folder-name
+      path: "/users/{{id}}"
+  - label: environment dev
+    values:
+      baseUrl: http://localhost:8080
+      env: dev
+    secrets: [token, unsetSecret]
+  - label: collection
+    values:
+      baseUrl: https://api.example.com
+      timeoutHint: "30"
+      name: collection-name
+      loopA: "{{loopB}}"
+      loopB: "{{loopA}}"
+      self: "x{{self}}"
+secretStore:
+  token: s3cret
+dynamic:
+  now: 1700000000.25
+  uuids: [6F9619FF-8B86-D011-B42D-00C04FC964FF, 00000000-0000-4000-8000-000000000001]
+cases:
+  - template: "{{id}}"
+    value: "7"
+  - template: "{{baseUrl}}{{path}}"
+    value: "http://localhost:8080/users/7"
+  - template: "{{timeoutHint}}"
+    value: "30"
+  - template: "{{greeting}}"
+    value: "hi folder-name"
+  - template: "{{env}}"
+    value: dev
+  - template: "{{ id }}"
+    value: "7"
+  - template: "Bearer {{token}}"
+    value: "Bearer s3cret"
+  - template: "{{$timestamp}}"
+    value: "1700000000"
+  - template: "{{$isoTimestamp}}"
+    value: "2023-11-14T22:13:20.250Z"
+  - template: "{{$uuid}}/{{$uuid}}"
+    value: "6f9619ff-8b86-d011-b42d-00c04fc964ff/00000000-0000-4000-8000-000000000001"
+  - template: "no templates here"
+    value: "no templates here"
+  - template: "{{not closed"
+    value: "{{not closed"
+  - template: "{{}} and {{a b}}"
+    value: "{{}} and {{a b}}"
+  - template: "{{missing}} and {{alsoMissing}} and {{missing}}"
+    location: url
+    error:
+      - {kind: unresolved, name: missing, location: url}
+      - {kind: unresolved, name: alsoMissing, location: url}
+  - template: "{{unsetSecret}}"
+    error:
+      - {kind: missingSecret, name: unsetSecret, location: value}
+  - template: "{{loopA}}"
+    error:
+      - {kind: cycle, name: loopA, location: value}
+  - template: "{{self}}"
+    error:
+      - {kind: cycle, name: self, location: value}
+  - template: "{{$random}}"
+    error:
+      - {kind: unknownDynamic, name: $random, location: value}

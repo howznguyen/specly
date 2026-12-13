@@ -1,0 +1,103 @@
+name: 'Paths are tried under each parent of the pasted path, nearest first: /api/reference, then /api, then /'
+base: http://api.example.test/api/reference
+server:
+  http://api.example.test/api/openapi.json:
+    bodyFile: specs/acme-3.1.yaml
+expect:
+  outcome: found
+  specURL: http://api.example.test/api/openapi.json
+  attempts:
+  - url: http://api.example.test/api/reference
+    result: notFound
+    status: 404
+  - url: http://api.example.test/api/reference/openapi.json
+    result: notFound
+  - url: http://api.example.test/api/reference/openapi.yaml
+    result: notFound
+  - url: http://api.example.test/api/reference/swagger.json
+    result: notFound
+  - url: http://api.example.test/api/reference/v3/api-docs
+    result: notFound
+  - url: http://api.example.test/api/reference/docs/openapi.json
+    result: notFound
+  - url: http://api.example.test/api/reference/api-json
+    result: notFound
+  - url: http://api.example.test/api/reference/api-docs
+    result: notFound
+  - url: http://api.example.test/api/openapi.json
+    result: found
+    via: null
+  - url: http://api.example.test/api/openapi.yaml
+    result: notNeeded
+  - url: http://api.example.test/api/swagger.json
+    result: notNeeded
+  - url: http://api.example.test/api/v3/api-docs
+    result: notNeeded
+  - url: http://api.example.test/api/docs/openapi.json
+    result: notNeeded
+  - url: http://api.example.test/api/api-json
+    result: notNeeded
+  - url: http://api.example.test/api/api-docs
+    result: notNeeded
+  - url: http://api.example.test/openapi.json
+    result: notNeeded
+  - url: http://api.example.test/openapi.yaml
+    result: notNeeded
+  - url: http://api.example.test/swagger.json
+    result: notNeeded
+  - url: http://api.example.test/v3/api-docs
+    result: notNeeded
+  - url: http://api.example.test/docs/openapi.json
+    result: notNeeded
+  - url: http://api.example.test/api-json
+    result: notNeeded
+  - url: http://api.example.test/api-docs
+    result: notNeeded
+  - url: http://api.example.test/api/reference/v1/swagger.json
+    result: notNeeded
+  - url: http://api.example.test/api/reference/v1/openapi.json
+    result: notNeeded
+  - url: http://api.example.test/api/reference/v2/swagger.json
+    result: notNeeded
+  - url: http://api.example.test/api/reference/v2/openapi.json
+    result: notNeeded
+  - url: http://api.example.test/api/reference/v3/swagger.json
+    result: notNeeded
+  - url: http://api.example.test/api/reference/v3/openapi.json
+    result: notNeeded
+  - url: http://api.example.test/api/reference/api/swagger.json
+    result: notNeeded
+  - url: http://api.example.test/api/reference/api/openapi.json
+    result: notNeeded
+  - url: http://api.example.test/api/reference/api/v1/swagger.json
+    result: notNeeded
+  - url: http://api.example.test/api/reference/api/v1/openapi.json
+    result: notNeeded
+  - url: http://api.example.test/v1/swagger.json
+    result: notNeeded
+  - url: http://api.example.test/v1/openapi.json
+    result: notNeeded
+  - url: http://api.example.test/v2/swagger.json
+    result: notNeeded
+  - url: http://api.example.test/v2/openapi.json
+    result: notNeeded
+  - url: http://api.example.test/v3/swagger.json
+    result: notNeeded
+  - url: http://api.example.test/v3/openapi.json
+    result: notNeeded
+  - url: http://api.example.test/api/v1/swagger.json
+    result: notNeeded
+  - url: http://api.example.test/api/v1/openapi.json
+    result: notNeeded
+  - url: http://api.example.test/docs-json
+    result: notNeeded
+  - url: http://api.example.test/api/docs-json
+    result: notNeeded
+  - url: http://api.example.test/docs
+    result: notNeeded
+  - url: http://api.example.test/api/docs
+    result: notNeeded
+  - url: http://api.example.test/swagger
+    result: notNeeded
+  - url: http://api.example.test/api
+    result: notNeeded

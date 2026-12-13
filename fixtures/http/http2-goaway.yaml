@@ -1,0 +1,23 @@
+description: After the server sends GOAWAY, the connection takes no new streams; the next request opens a new connection.
+server:
+  tls: true
+  http2: true
+  routes:
+    - path: /bye
+      body: bye
+      goAwayAfter: true
+    - path: /hi
+      body: hi
+options:
+  allowInsecureTLS: true
+steps:
+  - request: {method: GET, url: "{{server}}/bye"}
+    expect:
+      body: bye
+  - request: {method: GET, url: "{{server}}/hi"}
+    sleepBeforeMs: 50
+    expect:
+      body: hi
+      reused: false
+      serverConnections: 2
+      poolHTTP2: 1

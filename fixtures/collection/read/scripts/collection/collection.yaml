@@ -1,0 +1,13 @@
+format: 1
+id: scripts-read
+name: Scripts
+order:
+  - auth
+  - ping.yaml
+scripts:
+  - listen: test
+    enabled: false
+    exec:
+      - pm.test("Status code is 200", function () {
+      - "    pm.response.to.have.status(200);"
+      - "});"

@@ -1,0 +1,49 @@
+{
+  "type": "responseReceived",
+  "id": "r1",
+  "response": {
+    "status": 200,
+    "reason": "OK",
+    "httpVersion": "HTTP/1.1",
+    "alpn": "http/1.1",
+    "remoteAddress": "127.0.0.1:8443",
+    "sent": {
+      "method": "GET",
+      "url": "https://127.0.0.1:8443/health",
+      "httpVersion": "HTTP/1.1",
+      "headers": [
+        {
+          "name": "Host",
+          "value": "127.0.0.1:8443"
+        },
+        {
+          "name": "User-Agent",
+          "value": "Specly/0.1"
+        }
+      ],
+      "head": "GET /health HTTP/1.1\r\nHost: 127.0.0.1:8443\r\nUser-Agent: Specly/0.1\r\n\r\n",
+      "body": ""
+    },
+    "headers": [
+      {
+        "name": "Content-Type",
+        "value": "text/plain"
+      },
+      {
+        "name": "Content-Length",
+        "value": "2"
+      }
+    ],
+    "body": "b2s=",
+    "wireBodySize": 2,
+    "timings": {
+      "dequeued": 180.4,
+      "requestSent": 180.6,
+      "firstByte": 221.0,
+      "completed": 221.3
+    },
+    "redirects": [],
+    "reused": true,
+    "connectionID": 1
+  }
+}

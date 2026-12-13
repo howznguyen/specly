@@ -1,0 +1,5 @@
+order:
+  - List pets.yaml
+  - Get pet.yaml
+  - Update pet.yaml
+  - Delete pet.yaml

@@ -1,0 +1,106 @@
+name: A RapiDoc page names its spec in spec-url, relative to the page
+base: http://localhost:3000/reference/
+options:
+  includeLocalDevPorts: false
+server:
+  http://localhost:3000/reference/:
+    headers:
+      Content-Type: text/html
+    bodyFile: specs/docs-pages/rapidoc.html
+  http://localhost:3000/reference/spec.json:
+    bodyFile: specs/spike5-user-3.1.json
+expect:
+  outcome: found
+  specURL: http://localhost:3000/reference/spec.json
+  attempts:
+  - url: http://localhost:3000/reference/
+    result: docsPage
+    detail: RapiDoc
+  - url: http://localhost:3000/reference/spec.json
+    result: found
+  - url: http://localhost:3000/reference-json
+    result: notNeeded
+    via: http://localhost:3000/reference/
+  - url: http://localhost:3000/reference-yaml
+    result: notNeeded
+    via: http://localhost:3000/reference/
+  - url: http://localhost:3000/reference/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/reference/openapi.yaml
+    result: notNeeded
+  - url: http://localhost:3000/reference/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/reference/v3/api-docs
+    result: notNeeded
+  - url: http://localhost:3000/reference/docs/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/reference/api-json
+    result: notNeeded
+  - url: http://localhost:3000/reference/api-docs
+    result: notNeeded
+  - url: http://localhost:3000/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/openapi.yaml
+    result: notNeeded
+  - url: http://localhost:3000/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v3/api-docs
+    result: notNeeded
+  - url: http://localhost:3000/docs/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/api-json
+    result: notNeeded
+  - url: http://localhost:3000/api-docs
+    result: notNeeded
+  - url: http://localhost:3000/reference/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/reference/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/reference/v2/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/reference/v2/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/reference/v3/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/reference/v3/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/reference/api/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/reference/api/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/reference/api/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/reference/api/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/v2/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v2/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/v3/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v3/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/api/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/api/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/api/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/api/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/docs-json
+    result: notNeeded
+  - url: http://localhost:3000/api/docs-json
+    result: notNeeded
+  - url: http://localhost:3000/docs
+    result: notNeeded
+  - url: http://localhost:3000/api/docs
+    result: notNeeded
+  - url: http://localhost:3000/swagger
+    result: notNeeded
+  - url: http://localhost:3000/api
+    result: notNeeded

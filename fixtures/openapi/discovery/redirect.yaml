@@ -1,0 +1,69 @@
+name: A redirect is followed and recorded
+base: http://localhost:3000
+options:
+  includeLocalDevPorts: false
+server:
+  http://localhost:3000/openapi.json:
+    status: 301
+    headers:
+      Location: /api/v1/openapi.json
+  http://localhost:3000/api/v1/openapi.json:
+    status: 200
+    bodyFile: specs/acme-3.1.yaml
+expect:
+  outcome: found
+  specURL: http://localhost:3000/api/v1/openapi.json
+  attempts:
+  - url: http://localhost:3000/
+    result: notFound
+  - url: http://localhost:3000/openapi.json
+    result: redirected
+    status: 301
+    detail: http://localhost:3000/api/v1/openapi.json
+  - url: http://localhost:3000/api/v1/openapi.json
+    result: found
+    status: 200
+  - url: http://localhost:3000/openapi.yaml
+    result: notNeeded
+  - url: http://localhost:3000/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v3/api-docs
+    result: notNeeded
+  - url: http://localhost:3000/docs/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/api-json
+    result: notNeeded
+  - url: http://localhost:3000/api-docs
+    result: notNeeded
+  - url: http://localhost:3000/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/v2/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v2/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/v3/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/v3/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/api/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/api/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/api/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:3000/api/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:3000/docs-json
+    result: notNeeded
+  - url: http://localhost:3000/api/docs-json
+    result: notNeeded
+  - url: http://localhost:3000/docs
+    result: notNeeded
+  - url: http://localhost:3000/api/docs
+    result: notNeeded
+  - url: http://localhost:3000/swagger
+    result: notNeeded
+  - url: http://localhost:3000/api
+    result: notNeeded

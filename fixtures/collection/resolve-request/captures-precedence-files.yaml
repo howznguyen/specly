@@ -1,0 +1,23 @@
+description: |
+  No run values: request beats folder beats identity beats environment beats collection. petId comes from the
+  environment (over the collection), owner from the identity (over the environment), region from the request,
+  tier from the folder, and the identity's secret session from the secret store.
+collection: read/captures/collection
+request: pets/get-pet
+environment: dev
+identity: alice
+secretKeyCollection: 3b0d6c1e-8f0a-4d2b-9c6e-1a2b3c4d5e6f
+secrets:
+  "@identity.alice.session": store-session
+dynamic:
+  now: 0
+  uuids: []
+expect:
+  method: GET
+  url: "http://localhost:18090/pets/env-pet"
+  headers:
+    - {name: X-Owner, value: identity-owner}
+    - {name: X-Region, value: request-region}
+    - {name: X-Tier, value: folder-tier}
+    - {name: X-Session, value: store-session}
+  body: {type: none}

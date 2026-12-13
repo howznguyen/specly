@@ -1,0 +1,14 @@
+description: >-
+  A newer export merged into a collection the user edited. Updated in Postman only (List pets, the collection's
+  baseUrl), edited by the user only (Get pet gets a header; Postman renamed it, the file keeps its name), both changed
+  (Update pet: the user's method wins, Postman's description is taken), removed in Postman (Old search goes; Legacy,
+  which the user edited, stays as a conflict), added in Postman (Delete pet), and a request the user added (My notes).
+first: first.json
+second: second.json
+sourceItems:
+  f-pets: {kind: folder, path: Pets}
+  r-list: {kind: request, path: Pets/List pets}
+  r-get: {kind: request, path: Pets/Get pet}
+  r-update: {kind: request, path: Pets/Update pet}
+  r-new: {kind: request, path: Pets/Delete pet}
+  r-health: {kind: request, path: Health}

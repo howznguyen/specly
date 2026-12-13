@@ -1,0 +1,88 @@
+name: OpenAPI 3.1 model, with path-level parameter refs, $ref'd responses and security
+spec: specs/acme-3.1.yaml
+expect:
+  format: openapi-3.1
+  declaredVersion: 3.1.0
+  title: Acme API
+  version: 1.4.0
+  servers:
+    - {url: "http://localhost:3000", description: local, variables: []}
+    - url: "https://{env}.acme.dev"
+      variables: [{name: env, defaultValue: staging, enumValues: [staging, prod]}]
+  tags: [{name: Users}, {name: Orders}]
+  security: [{schemes: [{key: bearer, scopes: []}]}]
+  securitySchemes: [{key: bearer, type: http, scheme: bearer, bearerFormat: JWT, flows: []}]
+  schemas:
+    - {name: User, pointer: "#/components/schemas/User"}
+    - {name: UserCreate, pointer: "#/components/schemas/UserCreate"}
+    - {name: Order, pointer: "#/components/schemas/Order"}
+    - {name: Problem, pointer: "#/components/schemas/Problem"}
+  issues: []
+  operations:
+    - method: get
+      path: /users
+      operationId: listUsers
+      tags: [Users]
+      deprecated: false
+      pointer: "#/paths/~1users/get"
+      parameters:
+        - name: page
+          location: query
+          required: false
+          schema: {pointer: "#/paths/~1users/get/parameters/0/schema", types: [integer]}
+        - name: include
+          location: query
+          required: false
+          schema: {types: [array]}
+      responses:
+        - status: "200"
+          description: A page of users
+          content: [{mediaType: application/json, schema: {types: [array], ref: null}}]
+          headers: []
+    - method: post
+      path: /users
+      operationId: createUser
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          - mediaType: application/json
+            schema: {pointer: "#/paths/~1users/post/requestBody/content/application~1json/schema", ref: "#/components/schemas/UserCreate", types: [object]}
+      responses:
+        - {status: "201", content: [{mediaType: application/json, schema: {ref: "#/components/schemas/User"}}]}
+        - status: 4XX
+          description: Error
+          content:
+            - mediaType: application/problem+json
+              schema: {pointer: "#/components/responses/Problem/content/application~1problem+json/schema", ref: "#/components/schemas/Problem", types: [object]}
+    - method: get
+      path: "/users/{id}"
+      operationId: getUser
+      parameters:
+        - name: id
+          location: path
+          required: true
+          pointer: "#/components/parameters/UserId"
+          schema: {pointer: "#/components/parameters/UserId/schema", types: [integer]}
+        - name: include
+          location: query
+          required: false
+          schema: {types: [string], enumValues: [profile, teams]}
+      responses:
+        - {status: "200"}
+        - {status: "404", description: Error}
+    - method: get
+      path: "/orders/{id}"
+      operationId: getOrder
+      tags: [Orders]
+      parameters:
+        - {name: id, location: path, required: true, schema: {types: [string], format: uuid}}
+      responses:
+        - {status: "200"}
+        - {status: default}
+    - method: get
+      path: /orders/export-legacy
+      operationId: exportOrdersLegacy
+      deprecated: true
+      responses:
+        - {status: "200", content: [{mediaType: text/csv, schema: {types: [string]}}]}

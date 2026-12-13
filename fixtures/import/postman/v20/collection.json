@@ -1,0 +1,26 @@
+{
+  "info": {
+    "name": "Old format",
+    "_postman_id": "0e9d8c7b-6a5f-4e3d-2c1b-a09876543210",
+    "schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json"
+  },
+  "auth": {"type": "basic", "basic": {"username": "{{user}}", "password": "{{pass}}", "showPassword": false}},
+  "item": [
+    {
+      "name": "Key in header",
+      "request": {
+        "auth": {"type": "apikey", "apikey": {"key": "X-Key", "value": "{{key}}", "in": "header"}},
+        "method": "GET",
+        "header": "Accept: application/json\nX-Trace: 1\n",
+        "url": "https://api.example.com/things"
+      }
+    },
+    {
+      "name": "Token",
+      "request": {
+        "auth": {"type": "bearer", "bearer": {"token": "{{token}}"}},
+        "url": "https://api.example.com/me"
+      }
+    }
+  ]
+}

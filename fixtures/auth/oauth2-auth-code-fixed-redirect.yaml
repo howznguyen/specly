@@ -1,0 +1,34 @@
+description: |
+  redirectUri fixes the loopback redirect for providers that need it registered exactly: the listener binds
+  127.0.0.1 on that port and path, and the authorize URL and the exchange carry that exact text (localhost kept).
+now: 1000
+flow:
+  type: oauth2
+  grantType: authorization_code
+  authorizationUrl: https://id.test/authorize
+  tokenUrl: https://id.test/token
+  clientId: specly-cli
+  redirectUri: "http://localhost:47913/oauth/done"
+  pkce: false
+browser:
+  - redirectQuery: "code=c-1&state={{state}}"
+routes:
+  "POST /token":
+    - {status: 200, json: {access_token: ac-1, expires_in: 60}}
+  "GET /api/items":
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200}
+expectRequests:
+  - method: POST
+    url: https://id.test/token
+    headers: [{name: Accept, value: application/json}]
+    body:
+      type: form
+      fields:
+        - {name: grant_type, value: authorization_code}
+        - {name: code, value: c-1}
+        - {name: redirect_uri, value: "http://localhost:47913/oauth/done"}
+        - {name: client_id, value: specly-cli}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer ac-1}]}

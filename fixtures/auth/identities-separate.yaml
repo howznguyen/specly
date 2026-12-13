@@ -1,0 +1,65 @@
+description: |
+  Two identities of one environment log in with their own credentials and keep their own tokens and cookie jars.
+  A request that sets Authorization itself keeps it (the token is not applied over it).
+environment:
+  name: dev
+  variables:
+    - {name: baseUrl, value: "http://api.test"}
+identities:
+  - name: admin
+    variables:
+      - {name: username, value: admin@specly.dev}
+      - {name: password, secret: true}
+  - name: member
+    variables:
+      - {name: username, value: member@specly.dev}
+      - {name: password, secret: true}
+secrets:
+  "@identity.admin.password": admin-pass
+  "@identity.member.password": member-pass
+now: 1000
+flow:
+  type: login
+  request:
+    url: "{{baseUrl}}/auth/login"
+    body:
+      type: json
+      content: '{"username":"{{username}}","password":"{{password}}"}'
+routes:
+  "POST /auth/login":
+    - {status: 200, headers: [{name: Set-Cookie, value: "sid=a; Path=/"}], json: {accessToken: admin-at}}
+    - {status: 200, headers: [{name: Set-Cookie, value: "sid=m; Path=/"}], json: {accessToken: member-at}}
+  "GET /api/items":
+    - {status: 200}
+    - {status: 200}
+    - {status: 200}
+    - {status: 200}
+steps:
+  - as: admin
+    request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, authExchanges: [login]}
+  - as: member
+    request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, authExchanges: [login]}
+  - as: admin
+    request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, authExchanges: []}
+  - as: member
+    request: {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer hand-made}]}
+    expect: {status: 200, authExchanges: []}
+expectRequests:
+  - method: POST
+    url: http://api.test/auth/login
+    headers: []
+    body: {type: json, content: '{"username":"admin@specly.dev","password":"admin-pass"}'}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer admin-at}, {name: Cookie, value: sid=a}]}
+  - method: POST
+    url: http://api.test/auth/login
+    headers: []
+    body: {type: json, content: '{"username":"member@specly.dev","password":"member-pass"}'}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer member-at}, {name: Cookie, value: sid=m}]}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer admin-at}, {name: Cookie, value: sid=a}]}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer hand-made}, {name: Cookie, value: sid=m}]}
+expectState:
+  admin: {accessToken: admin-at}
+  member: {accessToken: member-at}

@@ -1,0 +1,5 @@
+description: One environment (here a globals export) imported into an existing collection; secret values keyed with that collection.
+environment: globals.json
+collectionScope: existing-collection
+secrets:
+  - {environment: My Workspace Globals, name: pin, value: "0000"}

@@ -1,0 +1,31 @@
+description: The server answers (413) before the upload is complete and keeps reading. The client stops sending the body, returns the response, and closes the connection instead of reusing it mid-request.
+generateFiles:
+  - {name: big.bin, size: 32000000}
+options:
+  timeoutMs: 10000
+server:
+  routes:
+    - path: /too-big
+      respondOnHead: true
+      status: 413
+      headers:
+        - {name: Content-Length, value: "0"}
+    - path: /next
+      headers:
+        - {name: Content-Length, value: "0"}
+steps:
+  - request:
+      method: PUT
+      url: "{{server}}/too-big"
+      body: {type: file, path: "{{generated}}/big.bin"}
+    expect:
+      status: 413
+      bodyCutShort: true
+      progressStoppedBelow: 32000000
+  - request:
+      method: GET
+      url: "{{server}}/next"
+    expect:
+      reused: false
+      status: 200
+      serverConnections: 2

@@ -1,0 +1,7 @@
+format: 1
+id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+name: Pet Store Paw
+order:
+  - Pets
+  - Store - Orders
+  - Request.yaml

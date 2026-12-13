@@ -1,0 +1,92 @@
+name: A pasted URL that is itself a spec file is tried first
+base: http://localhost:8080/spec/openapi.yaml?v=2
+options:
+  includeLocalDevPorts: false
+server:
+  http://localhost:8080/spec/openapi.yaml:
+    status: 200
+    bodyFile: specs/acme-3.1.yaml
+expect:
+  outcome: found
+  specURL: http://localhost:8080/spec/openapi.yaml
+  attempts:
+  - url: http://localhost:8080/spec/openapi.yaml
+    result: found
+  - url: http://localhost:8080/spec/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/spec/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/spec/v3/api-docs
+    result: notNeeded
+  - url: http://localhost:8080/spec/docs/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/spec/api-json
+    result: notNeeded
+  - url: http://localhost:8080/spec/api-docs
+    result: notNeeded
+  - url: http://localhost:8080/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/openapi.yaml
+    result: notNeeded
+  - url: http://localhost:8080/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/v3/api-docs
+    result: notNeeded
+  - url: http://localhost:8080/docs/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/api-json
+    result: notNeeded
+  - url: http://localhost:8080/api-docs
+    result: notNeeded
+  - url: http://localhost:8080/spec/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/spec/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/spec/v2/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/spec/v2/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/spec/v3/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/spec/v3/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/spec/api/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/spec/api/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/spec/api/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/spec/api/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/v2/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/v2/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/v3/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/v3/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/api/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/api/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/api/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:8080/api/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:8080/docs-json
+    result: notNeeded
+  - url: http://localhost:8080/api/docs-json
+    result: notNeeded
+  - url: http://localhost:8080/docs
+    result: notNeeded
+  - url: http://localhost:8080/api/docs
+    result: notNeeded
+  - url: http://localhost:8080/swagger
+    result: notNeeded
+  - url: http://localhost:8080/api
+    result: notNeeded

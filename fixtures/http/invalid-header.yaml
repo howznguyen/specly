@@ -1,0 +1,57 @@
+description: Headers that break the HeaderValidation rule (fixtures/keyvalue/headers.yaml) are refused with invalidHeader before anything is sent - no connection is opened. The error carries the same issue the headers table shows, with the header's index in the request as row. Checked on the resolved text, so a value that resolved to a line break is refused too (no header injection).
+server:
+  routes: []
+steps:
+  - request:
+      method: GET
+      url: "{{server}}/"
+      headers:
+        - {name: X-Ok, value: fine}
+        - {name: X-Evil, value: "a\r\nInjected: yes"}
+      body: {type: none}
+    expect:
+      error: invalidHeader
+      headerIssue: {row: 1, kind: valueLineBreak, character: "\r"}
+      serverConnections: 0
+  - request:
+      method: GET
+      url: "{{server}}/"
+      headers:
+        - {name: "X(1)", value: x}
+    expect:
+      error: invalidHeader
+      headerIssue: {row: 0, kind: invalidNameCharacter, character: "("}
+      serverConnections: 0
+  - request:
+      method: GET
+      url: "{{server}}/"
+      headers:
+        - {name: "Xé", value: x}
+    expect:
+      error: invalidHeader
+      headerIssue: {row: 0, kind: invalidNameCharacter, character: "é"}
+  - request:
+      method: GET
+      url: "{{server}}/"
+      headers:
+        - {name: "X-{{unresolved}}", value: x}
+    expect:
+      error: invalidHeader
+      headerIssue: {row: 0, kind: invalidNameCharacter, character: "{"}
+  - request:
+      method: GET
+      url: "{{server}}/"
+      headers:
+        - {name: X-Bell, value: "a\u0007b"}
+    expect:
+      error: invalidHeader
+      headerIssue: {row: 0, kind: valueControlCharacter, character: "\u0007"}
+  - request:
+      method: GET
+      url: "{{server}}/"
+      headers:
+        - {name: "", value: x}
+    expect:
+      error: invalidHeader
+      headerIssue: {row: 0, kind: emptyName}
+      serverConnections: 0

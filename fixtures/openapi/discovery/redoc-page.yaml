@@ -1,0 +1,69 @@
+name: A ReDoc page names its spec in spec-url
+base: http://localhost:4000
+options:
+  includeLocalDevPorts: false
+server:
+  http://localhost:4000/:
+    headers:
+      Content-Type: text/html
+    bodyFile: specs/docs-pages/redoc.html
+  http://localhost:4000/openapi/v1.yaml:
+    headers:
+      Content-Type: application/yaml
+    bodyFile: specs/acme-3.1.yaml
+expect:
+  outcome: found
+  specURL: http://localhost:4000/openapi/v1.yaml
+  attempts:
+  - url: http://localhost:4000/
+    result: docsPage
+    detail: ReDoc
+  - url: http://localhost:4000/openapi/v1.yaml
+    result: found
+    via: http://localhost:4000/
+  - url: http://localhost:4000/openapi.json
+    result: notNeeded
+  - url: http://localhost:4000/openapi.yaml
+    result: notNeeded
+  - url: http://localhost:4000/swagger.json
+    result: notNeeded
+  - url: http://localhost:4000/v3/api-docs
+    result: notNeeded
+  - url: http://localhost:4000/docs/openapi.json
+    result: notNeeded
+  - url: http://localhost:4000/api-json
+    result: notNeeded
+  - url: http://localhost:4000/api-docs
+    result: notNeeded
+  - url: http://localhost:4000/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:4000/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:4000/v2/swagger.json
+    result: notNeeded
+  - url: http://localhost:4000/v2/openapi.json
+    result: notNeeded
+  - url: http://localhost:4000/v3/swagger.json
+    result: notNeeded
+  - url: http://localhost:4000/v3/openapi.json
+    result: notNeeded
+  - url: http://localhost:4000/api/swagger.json
+    result: notNeeded
+  - url: http://localhost:4000/api/openapi.json
+    result: notNeeded
+  - url: http://localhost:4000/api/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:4000/api/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:4000/docs-json
+    result: notNeeded
+  - url: http://localhost:4000/api/docs-json
+    result: notNeeded
+  - url: http://localhost:4000/docs
+    result: notNeeded
+  - url: http://localhost:4000/api/docs
+    result: notNeeded
+  - url: http://localhost:4000/swagger
+    result: notNeeded
+  - url: http://localhost:4000/api
+    result: notNeeded

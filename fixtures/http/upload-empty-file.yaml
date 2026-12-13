@@ -1,0 +1,30 @@
+description: Multipart with an empty file and an empty file slot (no file chosen), as a browser sends them.
+options:
+  multipartBoundary: EMPTYB
+server:
+  routes:
+    - method: POST
+      path: /form
+      headers:
+        - {name: Content-Length, value: "0"}
+steps:
+  - request:
+      method: POST
+      url: "{{server}}/form"
+      body:
+        type: multipart
+        parts:
+          - {name: blank, file: empty.txt, enabled: true}
+          - {name: later, file: "", enabled: true}
+    expect:
+      sentHead:
+        - "POST /form HTTP/1.1"
+        - "Host: {{authority}}"
+        - "User-Agent: specly-fixtures"
+        - "Accept: */*"
+        - "Accept-Encoding: gzip, deflate"
+        - "Content-Type: multipart/form-data; boundary=EMPTYB"
+        - "Content-Length: 233"
+      sentBody: "--EMPTYB\r\nContent-Disposition: form-data; name=\"blank\"; filename=\"empty.txt\"\r\nContent-Type: text/plain\r\n\r\n\r\n--EMPTYB\r\nContent-Disposition: form-data; name=\"later\"; filename=\"\"\r\nContent-Type: application/octet-stream\r\n\r\n\r\n--EMPTYB--\r\n"
+      uploadProgress: {total: 233, first: 0, last: 233}
+      status: 200

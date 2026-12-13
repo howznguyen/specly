@@ -1,0 +1,68 @@
+name: Filter rules (RFC 9535 section 2.3.5) on the document of its filter examples
+document:
+  a: [3, 5, 1, 2, 4, 6, {b: j}, {b: k}, {b: {}}, {b: kilo}]
+  o: {p: 1, q: 2, r: 3, s: 5, t: {u: 6}}
+  e: f
+cases:
+  - {name: member value comparison, query: "$.a[?@.b == 'kilo']", expect: [{path: "$['a'][9]", value: {b: kilo}}]}
+  - {name: the same in parentheses, query: "$.a[?(@.b == 'kilo')]", expect: [{path: "$['a'][9]"}]}
+  - name: array value comparison with a decimal
+    query: "$.a[?@>3.5]"
+    expect: [{path: "$['a'][1]", value: 5}, {path: "$['a'][4]", value: 4}, {path: "$['a'][5]", value: 6}]
+  - name: member existence
+    query: "$.a[?@.b]"
+    expect: [{path: "$['a'][6]"}, {path: "$['a'][7]"}, {path: "$['a'][8]"}, {path: "$['a'][9]"}]
+  - name: existence of any child (a non-singular test)
+    query: "$[?@.*]"
+    expect: [{path: "$['a']"}, {path: "$['o']"}]
+  - name: a nested filter
+    query: "$[?@[?@.b]]"
+    expect: [{path: "$['a']"}]
+  - name: two filters in one bracket, results in selector order
+    query: "$.o[?@<3, ?@<3]"
+    expect: [{path: "$['o']['p']"}, {path: "$['o']['q']"}, {path: "$['o']['p']"}, {path: "$['o']['q']"}]
+  - name: or
+    query: '$.a[?@<2 || @.b == "k"]'
+    expect: [{path: "$['a'][2]", value: 1}, {path: "$['a'][7]", value: {b: k}}]
+  - name: "Nothing == Nothing is true: items with no b equal a missing root member"
+    query: "$.a[?@.b == $.x]"
+    expect: [{path: "$['a'][0]"}, {path: "$['a'][1]"}, {path: "$['a'][2]"}, {path: "$['a'][3]"}, {path: "$['a'][4]"}, {path: "$['a'][5]"}]
+  - name: and
+    query: "$.o[?@>1 && @<4]"
+    expect: [{path: "$['o']['q']", value: 2}, {path: "$['o']['r']", value: 3}]
+  - name: or of two existence tests
+    query: "$.o[?@.u || @.x]"
+    expect: [{path: "$['o']['t']"}]
+  - name: every value equals itself
+    query: "$.a[?@ == @]"
+    expect: [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}]
+  - name: not an existence test
+    query: "$.a[?!@.b]"
+    expect: [{value: 3}, {value: 5}, {value: 1}, {value: 2}, {value: 4}, {value: 6}]
+  - name: not of a parenthesised expression
+    query: "$.o[?!(@ < 3 || @.u)]"
+    expect: [{path: "$['o']['r']"}, {path: "$['o']['s']"}]
+  - name: "< between a number and a string (or an object) is false"
+    query: "$.a[?@ < 'z']"
+    expect: []
+  - name: string order is by code point
+    query: "$.a[?@.b > 'j']"
+    expect: [{path: "$['a'][7]", value: {b: k}}, {path: "$['a'][9]", value: {b: kilo}}]
+  - name: "<= and >= include equal values"
+    query: "$.o[?@ <= 2 || @ >= 5]"
+    expect: [{path: "$['o']['p']"}, {path: "$['o']['q']"}, {path: "$['o']['s']"}]
+  - name: numbers compare by value (1 == 1.0 == 1e0)
+    query: "$.o[?@ == 1.0 || @ == 2e0]"
+    expect: [{path: "$['o']['p']"}, {path: "$['o']['q']"}]
+  - name: object and empty-object comparisons are deep
+    query: "$.a[?@.b == $.a[8].b]"
+    expect: [{path: "$['a'][8]"}]
+  - name: a root query in a comparison
+    query: "$.o[?@ == $.o.p]"
+    expect: [{path: "$['o']['p']"}]
+  - name: a filter on a scalar gives nothing
+    query: "$.e[?@ == 'f']"
+    expect: []
+  - name: true, false and null literals
+    query: "$[?@ == null || @ == true || @ == false]"
+    expect: []

@@ -1,0 +1,21 @@
+format: 1
+id: 7d1c0b52-3f43-4d1e-9a51-0c1f3a6e2b10
+name: Identities
+variables:
+  - name: baseUrl
+    value: http://localhost:18090
+auth:
+  type: login
+  request:
+    url: "{{baseUrl}}/auth/login"
+    headers:
+      - name: Origin
+        value: "{{baseUrl}}"
+    body:
+      type: json
+      content: '{"username":"{{username}}","password":"{{password}}"}'
+  refresh:
+    url: "{{baseUrl}}/auth/refresh"
+    body:
+      type: json
+      content: '{"refreshToken":"{{refreshToken}}"}'

@@ -1,0 +1,12 @@
+method: POST
+url: https://example.com/import
+body:
+  type: multipart
+  parts:
+    - name: title
+      value: users
+    - name: data
+      file: files/users.csv
+    - name: attachment
+      file: ""
+      contentType: image/png

@@ -1,0 +1,15 @@
+format: 1
+id: scripts-collection
+name: Scripts
+order:
+  - Auth
+  - Create pet.yaml
+  - Get pet.yaml
+scripts:
+  - listen: test
+    enabled: false
+    exec:
+      - pm.test("Status code is 200", function () {
+      - "    pm.response.to.have.status(200);"
+      - "});"
+      - pm.environment.set("last", pm.response.code);

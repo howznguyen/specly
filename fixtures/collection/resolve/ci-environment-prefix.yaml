@@ -1,0 +1,16 @@
+description: EnvironmentSecretStore with a prefix reads SPECLY_<name>.
+collection: Demo API
+environment: prod
+scopes:
+  - label: environment prod
+    secrets: [password]
+processEnvironment:
+  password: wrong
+  SPECLY_password: right
+processEnvironmentPrefix: SPECLY_
+dynamic:
+  now: 0
+  uuids: []
+cases:
+  - template: "{{password}}"
+    value: right

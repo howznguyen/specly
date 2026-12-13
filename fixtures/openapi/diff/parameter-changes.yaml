@@ -1,0 +1,32 @@
+name: Parameter required, enum, constraint and location changes
+before:
+  openapi: 3.1.0
+  info: {title: T, version: "1"}
+  paths:
+    /search:
+      get:
+        parameters:
+          - {name: q, in: query, schema: {type: string, maxLength: 50}}
+          - {name: sort, in: query, schema: {type: string, enum: [asc, desc]}}
+          - {name: X-Tenant, in: header, schema: {type: string}}
+        responses: {"200": {description: ok}}
+after:
+  openapi: 3.1.0
+  info: {title: T, version: "2"}
+  paths:
+    /search:
+      get:
+        parameters:
+          - {name: q, in: query, required: true, schema: {type: string, maxLength: 100}}
+          - {name: sort, in: query, schema: {type: string, enum: [desc, asc, relevance]}}
+          - {name: X-Tenant, in: cookie, schema: {type: string}}
+        responses: {"200": {description: ok}}
+expect:
+  changed:
+    - path: /search
+      changes:
+        - {kind: parameterRequiredChanged, area: parameter, name: q, location: query, before: false, after: true}
+        - {kind: constraintChanged, area: parameter, name: q, pointer: "", keyword: maxLength, before: 50, after: 100}
+        - {kind: enumChanged, area: parameter, name: sort, pointer: "", before: [asc, desc], after: [desc, asc, relevance]}
+        - {kind: parameterAdded, name: X-Tenant, location: cookie}
+        - {kind: parameterRemoved, name: X-Tenant, location: header}

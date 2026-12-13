@@ -1,0 +1,7 @@
+method: GET
+url: https://api.example.com/items
+auth:
+  type: oauth2
+  grantType: authorization_code
+  issuer: https://id.example.com/realms/dev
+  clientId: specly-desktop

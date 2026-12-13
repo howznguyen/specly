@@ -1,0 +1,149 @@
+name: At most 5 same-origin scripts are read (start-like names first), and one over 200 KB is not scanned
+base: https://docs.example.test/docs/
+server:
+  https://docs.example.test/docs/:
+    headers:
+      Content-Type: text/html
+    bodyFile: specs/docs-pages/many-scripts.html
+  https://docs.example.test/docs/a.js:
+    bodyText: '// helper a
+
+      '
+  https://docs.example.test/docs/b.js:
+    bodyText: '// generated
+
+      const spec = ''/specs/b.json'';
+
+      '
+    padTo: 250000
+  https://docs.example.test/docs/c.js:
+    bodyText: '// helper c
+
+      '
+  https://docs.example.test/docs/d.js:
+    bodyText: '// helper d
+
+      '
+  https://docs.example.test/docs/e.js:
+    bodyText: '// helper e
+
+      '
+  https://docs.example.test/docs/f.js:
+    bodyText: '// helper f
+
+      '
+  https://docs.example.test/docs/start.js:
+    bodyText: 'SwaggerUIBundle({ url: ''/specs/main.json'' });
+
+      '
+  https://docs.example.test/specs/main.json:
+    bodyFile: specs/acme-3.1.yaml
+  https://docs.example.test/specs/b.json:
+    bodyFile: specs/acme-3.1.yaml
+expect:
+  outcome: found
+  specURL: https://docs.example.test/specs/main.json
+  attempts:
+  - url: https://docs.example.test/docs/
+    result: docsPage
+    detail: Swagger UI
+  - url: https://docs.example.test/docs/start.js
+    result: docsConfig
+    detail: '1'
+  - url: https://docs.example.test/docs/a.js
+    result: docsConfig
+    detail: '0'
+  - url: https://docs.example.test/docs/b.js
+    result: docsConfig
+    detail: too large
+  - url: https://docs.example.test/docs/c.js
+    result: docsConfig
+    detail: '0'
+  - url: https://docs.example.test/docs/d.js
+    result: docsConfig
+    detail: '0'
+  - url: https://docs.example.test/specs/main.json
+    result: found
+    via: https://docs.example.test/docs/
+  - url: https://docs.example.test/docs-json
+    result: notNeeded
+    via: https://docs.example.test/docs/
+  - url: https://docs.example.test/docs-yaml
+    result: notNeeded
+    via: https://docs.example.test/docs/
+  - url: https://docs.example.test/docs/openapi.json
+    result: notNeeded
+  - url: https://docs.example.test/docs/openapi.yaml
+    result: notNeeded
+  - url: https://docs.example.test/docs/swagger.json
+    result: notNeeded
+  - url: https://docs.example.test/docs/v3/api-docs
+    result: notNeeded
+  - url: https://docs.example.test/docs/docs/openapi.json
+    result: notNeeded
+  - url: https://docs.example.test/docs/api-json
+    result: notNeeded
+  - url: https://docs.example.test/docs/api-docs
+    result: notNeeded
+  - url: https://docs.example.test/openapi.json
+    result: notNeeded
+  - url: https://docs.example.test/openapi.yaml
+    result: notNeeded
+  - url: https://docs.example.test/swagger.json
+    result: notNeeded
+  - url: https://docs.example.test/v3/api-docs
+    result: notNeeded
+  - url: https://docs.example.test/api-json
+    result: notNeeded
+  - url: https://docs.example.test/api-docs
+    result: notNeeded
+  - url: https://docs.example.test/docs/v1/swagger.json
+    result: notNeeded
+  - url: https://docs.example.test/docs/v1/openapi.json
+    result: notNeeded
+  - url: https://docs.example.test/docs/v2/swagger.json
+    result: notNeeded
+  - url: https://docs.example.test/docs/v2/openapi.json
+    result: notNeeded
+  - url: https://docs.example.test/docs/v3/swagger.json
+    result: notNeeded
+  - url: https://docs.example.test/docs/v3/openapi.json
+    result: notNeeded
+  - url: https://docs.example.test/docs/api/swagger.json
+    result: notNeeded
+  - url: https://docs.example.test/docs/api/openapi.json
+    result: notNeeded
+  - url: https://docs.example.test/docs/api/v1/swagger.json
+    result: notNeeded
+  - url: https://docs.example.test/docs/api/v1/openapi.json
+    result: notNeeded
+  - url: https://docs.example.test/v1/swagger.json
+    result: notNeeded
+  - url: https://docs.example.test/v1/openapi.json
+    result: notNeeded
+  - url: https://docs.example.test/v2/swagger.json
+    result: notNeeded
+  - url: https://docs.example.test/v2/openapi.json
+    result: notNeeded
+  - url: https://docs.example.test/v3/swagger.json
+    result: notNeeded
+  - url: https://docs.example.test/v3/openapi.json
+    result: notNeeded
+  - url: https://docs.example.test/api/swagger.json
+    result: notNeeded
+  - url: https://docs.example.test/api/openapi.json
+    result: notNeeded
+  - url: https://docs.example.test/api/v1/swagger.json
+    result: notNeeded
+  - url: https://docs.example.test/api/v1/openapi.json
+    result: notNeeded
+  - url: https://docs.example.test/api/docs-json
+    result: notNeeded
+  - url: https://docs.example.test/docs
+    result: notNeeded
+  - url: https://docs.example.test/api/docs
+    result: notNeeded
+  - url: https://docs.example.test/swagger
+    result: notNeeded
+  - url: https://docs.example.test/api
+    result: notNeeded

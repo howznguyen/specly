@@ -1,0 +1,16 @@
+name: The mock's "spec changed" sheet (one endpoint added, one query parameter replaced, one endpoint removed)
+before: specs/acme-3.1.yaml
+after: specs/acme-3.1-next.yaml
+expect:
+  added:
+    - {method: post, path: "/users/{id}/avatar", operationId: uploadAvatar}
+  removed:
+    - {method: get, path: /orders/export-legacy, operationId: exportOrdersLegacy}
+  changed:
+    - method: get
+      path: /users
+      previousPath: null
+      operationId: listUsers
+      changes:
+        - {kind: parameterAdded, area: parameter, name: cursor, location: query, after: false}
+        - {kind: parameterRemoved, area: parameter, name: page, location: query, before: false}

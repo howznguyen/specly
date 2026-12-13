@@ -1,0 +1,15 @@
+description: A redirect loop stops after maxRedirects.
+server:
+  routes:
+    - path: /loop
+      status: 307
+      headers:
+        - {name: Location, value: /loop}
+        - {name: Content-Length, value: "0"}
+options:
+  followRedirects: true
+  maxRedirects: 3
+steps:
+  - request: {method: GET, url: "{{server}}/loop", body: {type: none}}
+    expect:
+      error: tooManyRedirects

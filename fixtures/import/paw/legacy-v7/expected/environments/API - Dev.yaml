@@ -1,0 +1,3 @@
+variables:
+  - name: host
+    value: https://legacy.example.com

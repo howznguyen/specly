@@ -1,0 +1,59 @@
+description: |
+  AuthenticatedSender over a collection on disk (fixtures/collection/read/identities-and-login). `session` has its
+  own cookie login and runs as the default identity (admin). `admin/list-items` inherits OAuth 2 client credentials
+  from folder admin (client auth body, token in X-Access-Token). `whoami` has auth none: no auth call, but it still
+  goes through member's own (empty) jar. An identity the environment does not define is unknownIdentity
+  (nothing is sent). Secrets are keyed by the collection id.
+collection: read/identities-and-login/collection
+collectionEnvironment: dev
+source: 7d1c0b52-3f43-4d1e-9a51-0c1f3a6e2b10
+environment: {name: dev}
+secrets:
+  "@identity.admin.password": admin-pass
+  "@identity.member.password": member-pass
+  clientSecret: cli-secret
+now: 1000
+routes:
+  "POST /api/auth/sign-in/email":
+    - {status: 200, headers: [{name: Set-Cookie, value: "sid=admin-session; Path=/"}]}
+  "GET /api/me":
+    - {status: 200}
+    - {status: 200}
+  "POST /oauth/token":
+    - {status: 200, json: {access_token: cc-1, expires_in: 3600}}
+  "GET /api/items":
+    - {status: 200}
+steps:
+  - send: session
+    expect: {status: 200, authExchanges: [login]}
+  - send: admin/list-items
+    expect: {status: 200, authExchanges: [token]}
+  - send: whoami
+    as: member
+    expect: {status: 200, authExchanges: []}
+  - send: whoami
+    as: ghost
+    expect: {error: unknownIdentity}
+expectRequests:
+  - method: POST
+    url: http://localhost:18090/api/auth/sign-in/email
+    headers: [{name: Origin, value: "http://localhost:18090"}]
+    body: {type: json, content: '{"email":"admin@specly.dev","password":"admin-pass"}'}
+  - {method: GET, url: "http://localhost:18090/api/me", headers: [{name: Cookie, value: sid=admin-session}]}
+  - method: POST
+    url: http://localhost:18090/oauth/token
+    headers: [{name: Accept, value: application/json}, {name: Cookie, value: sid=admin-session}]
+    body:
+      type: form
+      fields:
+        - {name: grant_type, value: client_credentials}
+        - {name: scope, value: "items:read"}
+        - {name: client_id, value: specly-cli}
+        - {name: client_secret, value: cli-secret}
+  - {method: GET, url: "http://localhost:18090/api/items", headers: [{name: X-Access-Token, value: cc-1}, {name: Cookie, value: sid=admin-session}]}
+  - method: GET
+    url: http://localhost:18090/api/me
+    headers:
+      - {name: X-User, value: member@specly.dev}
+      - {name: X-Password, value: member-pass}
+      - {name: X-Client-Secret, value: cli-secret}

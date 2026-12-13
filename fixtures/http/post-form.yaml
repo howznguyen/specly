@@ -1,0 +1,28 @@
+description: Form body uses application/x-www-form-urlencoded (space is +, reserved characters %XX); disabled fields are not sent.
+server:
+  routes:
+    - method: POST
+      path: /login
+      headers:
+        - {name: Content-Length, value: "0"}
+steps:
+  - request:
+      method: POST
+      url: "{{server}}/login"
+      body:
+        type: form
+        fields:
+          - {name: email, value: ann@example.com, enabled: true}
+          - {name: password, value: "p&ss w=rd/é", enabled: true}
+          - {name: debug, value: "1", enabled: false}
+    expect:
+      sentHead:
+        - "POST /login HTTP/1.1"
+        - "Host: {{authority}}"
+        - "User-Agent: specly-fixtures"
+        - "Accept: */*"
+        - "Accept-Encoding: gzip, deflate"
+        - "Content-Type: application/x-www-form-urlencoded"
+        - "Content-Length: 55"
+      sentBody: "email=ann%40example.com&password=p%26ss+w%3Drd%2F%C3%A9"
+      status: 200

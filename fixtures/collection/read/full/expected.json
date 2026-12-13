@@ -1,0 +1,419 @@
+{
+  "auth" : {
+    "token" : "{{token}}",
+    "type" : "bearer"
+  },
+  "description" : "A collection that uses every field of format 1.",
+  "environments" : [
+    {
+      "description" : "Local development",
+      "name" : "dev",
+      "variables" : [
+        {
+          "name" : "baseUrl",
+          "secret" : false,
+          "value" : "http://localhost:8080"
+        },
+        {
+          "name" : "email",
+          "secret" : false,
+          "value" : "dev@example.com"
+        },
+        {
+          "name" : "password",
+          "secret" : true
+        },
+        {
+          "name" : "token",
+          "secret" : true
+        }
+      ]
+    },
+    {
+      "name" : "prod",
+      "variables" : [
+        {
+          "name" : "email",
+          "secret" : false,
+          "value" : "ci@example.com"
+        },
+        {
+          "name" : "password",
+          "secret" : true
+        }
+      ]
+    }
+  ],
+  "format" : 1,
+  "id" : "3b0f6c1e-8d2a-4c57-9e41-7a5d2f0c9b18",
+  "items" : [
+    {
+      "folder" : {
+        "auth" : {
+          "type" : "inherit"
+        },
+        "items" : [
+          {
+            "request" : {
+              "auth" : {
+                "type" : "none"
+              },
+              "body" : {
+                "content" : "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}\n",
+                "type" : "json"
+              },
+              "description" : "Signs in with email and password.\nReturns an access token.\n",
+              "headers" : [
+                {
+                  "enabled" : true,
+                  "name" : "Accept",
+                  "value" : "application/json"
+                }
+              ],
+              "method" : "POST",
+              "name" : "login",
+              "query" : [
+
+              ],
+              "url" : "{{baseUrl}}/auth/login",
+              "variables" : [
+
+              ]
+            },
+            "type" : "request"
+          },
+          {
+            "request" : {
+              "auth" : {
+                "type" : "inherit"
+              },
+              "body" : {
+                "fields" : [
+                  {
+                    "enabled" : true,
+                    "name" : "grant_type",
+                    "value" : "client_credentials"
+                  },
+                  {
+                    "enabled" : true,
+                    "name" : "scope",
+                    "value" : "read write"
+                  },
+                  {
+                    "enabled" : false,
+                    "name" : "debug",
+                    "value" : "true"
+                  }
+                ],
+                "type" : "form"
+              },
+              "headers" : [
+
+              ],
+              "method" : "POST",
+              "name" : "token-form",
+              "query" : [
+
+              ],
+              "url" : "{{baseUrl}}/oauth/token",
+              "variables" : [
+
+              ]
+            },
+            "type" : "request"
+          }
+        ],
+        "name" : "auth",
+        "order" : [
+
+        ],
+        "variables" : [
+
+        ]
+      },
+      "type" : "folder"
+    },
+    {
+      "request" : {
+        "auth" : {
+          "type" : "none"
+        },
+        "body" : {
+          "type" : "none"
+        },
+        "headers" : [
+
+        ],
+        "method" : "GET",
+        "name" : "health",
+        "query" : [
+
+        ],
+        "url" : "{{baseUrl}}/health",
+        "variables" : [
+
+        ]
+      },
+      "type" : "request"
+    },
+    {
+      "folder" : {
+        "auth" : {
+          "in" : "header",
+          "name" : "X-API-Key",
+          "type" : "apiKey",
+          "value" : "{{apiKey}}"
+        },
+        "description" : "User management.",
+        "items" : [
+          {
+            "folder" : {
+              "auth" : {
+                "type" : "inherit"
+              },
+              "items" : [
+                {
+                  "request" : {
+                    "auth" : {
+                      "password" : "{{adminPassword}}",
+                      "type" : "basic",
+                      "username" : "admin"
+                    },
+                    "body" : {
+                      "type" : "none"
+                    },
+                    "headers" : [
+
+                    ],
+                    "method" : "DELETE",
+                    "name" : "delete-user",
+                    "query" : [
+
+                    ],
+                    "url" : "{{baseUrl}}/admin/users/{{userId}}",
+                    "variables" : [
+
+                    ]
+                  },
+                  "type" : "request"
+                },
+                {
+                  "request" : {
+                    "auth" : {
+                      "type" : "inherit"
+                    },
+                    "body" : {
+                      "contentType" : "text/csv",
+                      "path" : "files/users.csv",
+                      "type" : "file"
+                    },
+                    "headers" : [
+                      {
+                        "enabled" : true,
+                        "name" : "Content-Type",
+                        "value" : "text/csv"
+                      }
+                    ],
+                    "method" : "POST",
+                    "name" : "import",
+                    "query" : [
+
+                    ],
+                    "url" : "{{baseUrl}}/admin/import",
+                    "variables" : [
+
+                    ]
+                  },
+                  "type" : "request"
+                },
+                {
+                  "request" : {
+                    "auth" : {
+                      "clientId" : "specly-ci",
+                      "apply" : {
+                        "in" : "header",
+                        "name" : "Authorization",
+                        "value" : "Bearer {{accessToken}}"
+                      },
+                      "clientAuthentication" : "basic",
+                      "grantType" : "client_credentials",
+                      "scope" : "audit:read",
+                      "tokenUrl" : "https://auth.example.com/token",
+                      "type" : "oauth2"
+                    },
+                    "body" : {
+                      "type" : "none"
+                    },
+                    "headers" : [
+
+                    ],
+                    "method" : "GET",
+                    "name" : "oauth-placeholder",
+                    "query" : [
+
+                    ],
+                    "url" : "{{baseUrl}}/admin/audit",
+                    "variables" : [
+
+                    ]
+                  },
+                  "type" : "request"
+                },
+                {
+                  "request" : {
+                    "auth" : {
+                      "type" : "inherit"
+                    },
+                    "body" : {
+                      "content" : "line one\nline two",
+                      "contentType" : "text/plain",
+                      "type" : "raw"
+                    },
+                    "headers" : [
+
+                    ],
+                    "method" : "PATCH",
+                    "name" : "raw-note",
+                    "query" : [
+
+                    ],
+                    "url" : "{{baseUrl}}/admin/notes/1",
+                    "variables" : [
+
+                    ]
+                  },
+                  "type" : "request"
+                }
+              ],
+              "name" : "admin",
+              "order" : [
+
+              ],
+              "variables" : [
+
+              ]
+            },
+            "type" : "folder"
+          },
+          {
+            "request" : {
+              "auth" : {
+                "type" : "inherit"
+              },
+              "body" : {
+                "type" : "none"
+              },
+              "headers" : [
+                {
+                  "enabled" : true,
+                  "name" : "Accept",
+                  "value" : "application/json"
+                },
+                {
+                  "enabled" : true,
+                  "name" : "X-Request-Id",
+                  "value" : "{{$uuid}}"
+                }
+              ],
+              "method" : "GET",
+              "name" : "list-users",
+              "query" : [
+                {
+                  "enabled" : true,
+                  "name" : "limit",
+                  "value" : "{{pageSize}}"
+                },
+                {
+                  "enabled" : true,
+                  "name" : "q",
+                  "value" : ""
+                },
+                {
+                  "enabled" : false,
+                  "name" : "trace",
+                  "value" : "1"
+                }
+              ],
+              "url" : "{{baseUrl}}/v{{apiVersion}}/users",
+              "variables" : [
+
+              ]
+            },
+            "type" : "request"
+          },
+          {
+            "request" : {
+              "auth" : {
+                "type" : "inherit"
+              },
+              "body" : {
+                "parts" : [
+                  {
+                    "enabled" : true,
+                    "name" : "caption",
+                    "value" : "Me: at the beach #summer"
+                  },
+                  {
+                    "contentType" : "image/png",
+                    "enabled" : true,
+                    "file" : "files/avatar.png",
+                    "filename" : "me.png",
+                    "name" : "avatar"
+                  }
+                ],
+                "type" : "multipart"
+              },
+              "headers" : [
+
+              ],
+              "method" : "PUT",
+              "name" : "upload-avatar",
+              "query" : [
+
+              ],
+              "url" : "{{baseUrl}}/users/{{userId}}/avatar",
+              "variables" : [
+                {
+                  "name" : "userId",
+                  "value" : "42"
+                }
+              ]
+            },
+            "type" : "request"
+          }
+        ],
+        "name" : "users",
+        "order" : [
+          "list-users.yaml",
+          "admin"
+        ],
+        "variables" : [
+          {
+            "name" : "pageSize",
+            "value" : "20"
+          }
+        ]
+      },
+      "type" : "folder"
+    }
+  ],
+  "name" : "Demo API",
+  "openapi" : {
+    "source" : "https://api.example.com/openapi.json"
+  },
+  "order" : [
+    "users",
+    "auth",
+    "health.yaml"
+  ],
+  "variables" : [
+    {
+      "name" : "baseUrl",
+      "value" : "https://api.example.com"
+    },
+    {
+      "name" : "apiVersion",
+      "value" : "2"
+    }
+  ]
+}

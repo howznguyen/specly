@@ -1,0 +1,10 @@
+description: Local development
+variables:
+  - name: baseUrl
+    value: http://localhost:8080
+  - name: email
+    value: dev@example.com
+  - name: password
+    secret: true
+  - name: token
+    secret: true

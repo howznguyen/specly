@@ -1,0 +1,17 @@
+description: |
+  The token endpoint refuses the code (400 invalid_grant): loginFailed with the response and oauthError set.
+now: 1000
+flow:
+  type: oauth2
+  grantType: authorization_code
+  authorizationUrl: https://id.test/authorize
+  tokenUrl: https://id.test/token
+  clientId: specly-cli
+browser:
+  - redirectQuery: "code=c-1&state={{state}}"
+routes:
+  "POST /token":
+    - {status: 400, json: {error: invalid_grant, error_description: code expired}}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {error: loginFailed, errorStatus: 400, oauthError: invalid_grant}

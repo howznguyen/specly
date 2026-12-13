@@ -1,0 +1,112 @@
+name: Swagger 2.0 becomes the same model (servers, bodies, form data, produces, security)
+spec:
+  swagger: "2.0"
+  info: {title: Legacy Shop, version: "2.1"}
+  host: shop.example.com
+  basePath: /v2
+  schemes: [https, http]
+  consumes: [application/json]
+  produces: [application/json, application/xml]
+  securityDefinitions:
+    basicAuth: {type: basic}
+    apiKey: {type: apiKey, name: X-API-Key, in: header}
+    oauth: {type: oauth2, flow: accessCode, authorizationUrl: "https://shop.example.com/auth", tokenUrl: "https://shop.example.com/token", scopes: {"read:items": read, "write:items": write}}
+  security: [{apiKey: []}]
+  parameters:
+    Limit: {name: limit, in: query, type: integer, minimum: 1, maximum: 100}
+  responses:
+    NotFound:
+      description: Not found
+      schema: {$ref: "#/definitions/Error"}
+  paths:
+    /items:
+      get:
+        operationId: listItems
+        parameters:
+          - $ref: "#/parameters/Limit"
+          - {name: color, in: query, type: string, enum: [red, blue]}
+          - {name: X-Trace, in: header, type: string, required: true}
+        responses:
+          "200":
+            description: ok
+            headers: {X-Total: {type: integer}}
+            schema: {type: array, items: {$ref: "#/definitions/Item"}}
+      post:
+        operationId: createItem
+        security: [{oauth: ["write:items"]}, {basicAuth: []}]
+        parameters:
+          - {name: item, in: body, required: true, schema: {$ref: "#/definitions/Item"}}
+        responses:
+          "201": {description: created, schema: {$ref: "#/definitions/Item"}}
+    /items/{itemId}/photo:
+      post:
+        operationId: uploadPhoto
+        consumes: [multipart/form-data]
+        produces: [application/json]
+        parameters:
+          - {name: itemId, in: path, type: integer}
+          - {name: caption, in: formData, type: string}
+          - {name: file, in: formData, type: file, required: true}
+        responses:
+          "200": {description: ok}
+          "404": {$ref: "#/responses/NotFound"}
+  definitions:
+    Item:
+      type: object
+      properties:
+        id: {type: integer}
+        note: {type: string, x-nullable: true}
+    Error:
+      type: object
+      properties:
+        message: {type: string}
+expect:
+  format: swagger-2.0
+  declaredVersion: "2.0"
+  title: Legacy Shop
+  version: "2.1"
+  servers: [{url: "https://shop.example.com/v2"}, {url: "http://shop.example.com/v2"}]
+  security: [{schemes: [{key: apiKey}]}]
+  securitySchemes:
+    - {key: basicAuth, type: http, scheme: basic}
+    - {key: apiKey, type: apiKey, name: X-API-Key, location: header}
+    - key: oauth
+      type: oauth2
+      flows: [{type: authorizationCode, authorizationUrl: "https://shop.example.com/auth", tokenUrl: "https://shop.example.com/token", scopes: ["read:items", "write:items"]}]
+  schemas: [{name: Item, pointer: "#/definitions/Item"}, {name: Error, pointer: "#/definitions/Error"}]
+  issues: []
+  operations:
+    - method: get
+      path: /items
+      parameters:
+        - {name: limit, location: query, required: false, pointer: "#/parameters/Limit", schema: {pointer: "#/parameters/Limit", types: [integer]}}
+        - {name: color, location: query, schema: {types: [string], enumValues: [red, blue]}}
+        - {name: X-Trace, location: header, required: true}
+      requestBody: null
+      responses:
+        - status: "200"
+          headers: [X-Total]
+          content:
+            - {mediaType: application/json, schema: {pointer: "#/paths/~1items/get/responses/200/schema", types: [array]}}
+            - {mediaType: application/xml, schema: {pointer: "#/paths/~1items/get/responses/200/schema"}}
+    - method: post
+      path: /items
+      security:
+        - {schemes: [{key: oauth, scopes: ["write:items"]}]}
+        - {schemes: [{key: basicAuth, scopes: []}]}
+      parameters: []
+      requestBody:
+        required: true
+        content: [{mediaType: application/json, schema: {pointer: "#/paths/~1items/post/parameters/0/schema", ref: "#/definitions/Item", types: [object]}}]
+      responses: [{status: "201"}]
+    - method: post
+      path: "/items/{itemId}/photo"
+      parameters: [{name: itemId, location: path, required: true, schema: {types: [integer]}}]
+      requestBody:
+        required: true
+        content: [{mediaType: multipart/form-data, schema: {pointer: null, types: [object]}}]
+      responses:
+        - {status: "200", content: []}
+        - status: "404"
+          description: Not found
+          content: [{mediaType: application/json, schema: {pointer: "#/responses/NotFound/schema", ref: "#/definitions/Error"}}]

@@ -1,0 +1,60 @@
+source: postmanEnvironment
+counts:
+  folders: 0
+  requests: 0
+  environments: 1
+  variables: 4
+  secrets: 1
+  mapped: 4
+  changed: 2
+  dropped: 3
+items:
+- outcome: mapped
+  path: environment My Workspace Globals
+  location: /name
+  what: environment
+- outcome: changed
+  path: environment My Workspace Globals
+  location: /_postman_variable_scope
+  what: environment
+  why: Postman globals were imported as an environment
+- outcome: mapped
+  path: environment My Workspace Globals
+  location: /values/0
+  what: variable region
+- outcome: mapped
+  path: environment My Workspace Globals
+  location: /values/1
+  what: variable session_cookie
+- outcome: mapped
+  path: environment My Workspace Globals
+  location: /values/2
+  what: variable count
+- outcome: changed
+  path: environment My Workspace Globals
+  location: /values/3
+  what: variable pin
+  why: Postman marks it secret; its value goes to the secret store, not the file
+- outcome: dropped
+  path: environment My Workspace Globals
+  location: /values/4
+  what: variable @reserved
+  why: names starting with '@' are reserved
+- outcome: dropped
+  path: environment My Workspace Globals
+  location: /values/5
+  what: variable region
+  why: a variable with this name comes earlier
+- outcome: dropped
+  path: environment My Workspace Globals
+  location: /values/6
+  what: variable
+  why: it has no name
+secretKeys:
+- collection: existing-collection
+  environment: My Workspace Globals
+  name: pin
+secretCandidates:
+- path: environment My Workspace Globals
+  location: /values/1
+  what: variable session_cookie

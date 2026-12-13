@@ -1,0 +1,24 @@
+{
+  "info": {
+    "_postman_id": "11111111-2222-4333-8444-555555555555",
+    "name": "Shop",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [{"key": "baseUrl", "value": "https://shop.example.com/v1"}],
+  "item": [
+    {
+      "id": "f-pets",
+      "name": "Pets",
+      "item": [
+        {"id": "r-list", "name": "List pets", "request": {"method": "GET", "url": "{{baseUrl}}/pets"}},
+        {"id": "r-get", "name": "Get pet", "request": {"method": "GET", "url": "{{baseUrl}}/pets/:id",
+          "header": [{"key": "Accept", "value": "application/json"}]}},
+        {"id": "r-update", "name": "Update pet", "request": {"method": "PUT", "url": "{{baseUrl}}/pets/1",
+          "body": {"mode": "raw", "raw": "{\"name\": \"Tom\"}", "options": {"raw": {"language": "json"}}}}},
+        {"id": "r-old", "name": "Old search", "request": {"method": "GET", "url": "{{baseUrl}}/search"}},
+        {"id": "r-legacy", "name": "Legacy", "request": {"method": "GET", "url": "{{baseUrl}}/legacy"}}
+      ]
+    },
+    {"id": "r-health", "name": "Health", "request": {"method": "GET", "url": "{{baseUrl}}/health"}}
+  ]
+}

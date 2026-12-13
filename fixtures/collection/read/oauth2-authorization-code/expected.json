@@ -1,0 +1,77 @@
+{
+  "auth" : {
+    "apply" : {
+      "in" : "header",
+      "name" : "Authorization",
+      "value" : "Bearer {{accessToken}}"
+    },
+    "audience" : "https://api.example.com",
+    "authorizationParameters" : [
+      {
+        "enabled" : true,
+        "name" : "prompt",
+        "value" : "consent"
+      },
+      {
+        "enabled" : false,
+        "name" : "login_hint",
+        "value" : "{{username}}"
+      }
+    ],
+    "authorizationUrl" : "https://id.example.com/authorize",
+    "clientAuthentication" : "body",
+    "clientId" : "specly-desktop",
+    "clientSecret" : "{{clientSecret}}",
+    "grantType" : "authorization_code",
+    "pkce" : false,
+    "redirectUri" : "http://127.0.0.1:47913/callback",
+    "scope" : "openid items:read",
+    "tokenUrl" : "https://id.example.com/token",
+    "type" : "oauth2"
+  },
+  "environments" : [
+
+  ],
+  "format" : 1,
+  "items" : [
+    {
+      "request" : {
+        "auth" : {
+          "apply" : {
+            "in" : "header",
+            "name" : "Authorization",
+            "value" : "Bearer {{accessToken}}"
+          },
+          "clientAuthentication" : "basic",
+          "clientId" : "specly-desktop",
+          "grantType" : "authorization_code",
+          "issuer" : "https://id.example.com/realms/dev",
+          "type" : "oauth2"
+        },
+        "body" : {
+          "type" : "none"
+        },
+        "headers" : [
+
+        ],
+        "method" : "GET",
+        "name" : "public",
+        "query" : [
+
+        ],
+        "url" : "https://api.example.com/items",
+        "variables" : [
+
+        ]
+      },
+      "type" : "request"
+    }
+  ],
+  "name" : "OAuth code",
+  "order" : [
+
+  ],
+  "variables" : [
+
+  ]
+}

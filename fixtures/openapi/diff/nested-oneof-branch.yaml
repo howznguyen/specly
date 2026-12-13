@@ -1,0 +1,40 @@
+name: A change inside a oneOf branch is reported at its index
+before:
+  openapi: 3.1.0
+  info: {title: T, version: "1"}
+  paths:
+    /pet:
+      get:
+        responses:
+          "200":
+            description: ok
+            content:
+              application/json:
+                schema:
+                  oneOf: [{$ref: "#/components/schemas/Cat"}, {$ref: "#/components/schemas/Dog"}]
+  components:
+    schemas:
+      Cat: {type: object, properties: {lives: {type: integer, maximum: 9}}}
+      Dog: {type: object}
+after:
+  openapi: 3.1.0
+  info: {title: T, version: "1"}
+  paths:
+    /pet:
+      get:
+        responses:
+          "200":
+            description: ok
+            content:
+              application/json:
+                schema:
+                  oneOf: [{$ref: "#/components/schemas/Cat"}, {$ref: "#/components/schemas/Dog"}]
+  components:
+    schemas:
+      Cat: {type: object, properties: {lives: {type: integer, maximum: 7}}}
+      Dog: {type: object}
+expect:
+  changed:
+    - path: /pet
+      changes:
+        - {kind: constraintChanged, area: response, status: "200", pointer: /oneOf/0/properties/lives, keyword: maximum, before: 9, after: 7}

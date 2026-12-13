@@ -1,0 +1,4 @@
+description: Paw v7 document with fewer LMRequest attributes, multiple environment domains, raw text body, and collection name fallback.
+file: legacy.paw
+collectionID: 00000000-0000-4000-8000-000000000007
+collectionName: Legacy Paw v7

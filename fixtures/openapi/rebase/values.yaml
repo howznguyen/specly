@@ -1,0 +1,154 @@
+name: "Parameter values: untouched ones follow the spec, edited ones stay, new ones are added"
+before:
+  openapi: 3.1.0
+  info: {title: Pets, version: "1"}
+  paths:
+    /pets:
+      get:
+        operationId: listPets
+        parameters:
+          - {name: limit, in: query, schema: {type: integer, default: 20}}
+          - {name: status, in: query, required: true, schema: {type: string, enum: [available, sold]}}
+          - {name: sort, in: query, schema: {type: string, default: name}}
+          - {name: X-Trace, in: header, schema: {type: string}}
+        responses: {"200": {description: ok}}
+after:
+  openapi: 3.1.0
+  info: {title: Pets, version: "2"}
+  paths:
+    /pets:
+      get:
+        operationId: listPets
+        parameters:
+          - {name: limit, in: query, schema: {type: integer, default: 50}}
+          - {name: status, in: query, required: true, schema: {type: string, enum: [pending, available, sold]}}
+          - {name: sort, in: query, schema: {type: string, default: created}}
+          - {name: page, in: query, required: true, schema: {type: integer, default: 1}}
+          - {name: fields, in: query, schema: {type: string}}
+          - {name: X-Trace, in: header, required: true, schema: {type: string, example: abc}}
+        responses: {"200": {description: ok}}
+cases:
+  - name: "An untouched request follows the new spec"
+    operation: {method: get, path: /pets}
+    saved: generated
+    expect:
+      base:
+        params:
+          - {name: limit, location: query, value: "20", enabled: false}
+          - {name: status, location: query, value: available, enabled: true}
+          - {name: sort, location: query, value: name, enabled: false}
+          - {name: X-Trace, location: header, value: "", enabled: false}
+      request:
+        method: get
+        path: /pets
+        params:
+          - {name: limit, location: query, value: "50", enabled: false, fromSpec: true}
+          - {name: status, location: query, value: pending, enabled: true, fromSpec: true}
+          - {name: sort, location: query, value: created, enabled: false, fromSpec: true}
+          - {name: page, location: query, value: "1", enabled: true, fromSpec: true}
+          - {name: fields, location: query, value: "", enabled: false, fromSpec: true}
+          - {name: X-Trace, location: header, value: abc, enabled: true, fromSpec: true}
+        body: {type: none}
+      changes:
+        - {kind: valueUpdated, name: limit, location: query, before: "20", after: "50"}
+        - {kind: valueUpdated, name: status, location: query, before: available, after: pending}
+        - {kind: valueUpdated, name: sort, location: query, before: name, after: created}
+        - {kind: valueUpdated, name: X-Trace, location: header, before: "", after: abc}
+        - {kind: enabledUpdated, name: X-Trace, location: header, before: "false", after: "true"}
+        - {kind: parameterAdded, name: page, location: query, after: "1"}
+        - {kind: parameterAdded, name: fields, location: query, after: ""}
+      conflicts: []
+      isClean: true
+
+  - name: "Edited values and on/off states stay; a value both sides changed is a conflict"
+    operation: {method: get, path: /pets}
+    saved:
+      method: get
+      path: /pets
+      params:
+        - {name: limit, location: query, value: "100", enabled: true}
+        - {name: status, location: query, value: sold}
+        - {name: sort, location: query, value: name, enabled: true}
+        - {name: X-Trace, location: header, value: mine}
+      body: {type: none}
+    expect:
+      request:
+        params:
+          - {name: limit, value: "100", enabled: true}
+          - {name: status, value: sold, enabled: true}
+          - {name: sort, value: created, enabled: true}
+          - {name: page, value: "1", enabled: true}
+          - {name: fields, value: "", enabled: false}
+          - {name: X-Trace, value: mine, enabled: true}
+      changes:
+        - {kind: valueUpdated, name: sort, before: name, after: created}
+        - {kind: parameterAdded, name: page}
+        - {kind: parameterAdded, name: fields}
+      conflicts:
+        - {kind: valueBothChanged, name: limit, location: query, yours: "100", spec: "50"}
+        - {kind: valueBothChanged, name: status, location: query, yours: sold, spec: pending}
+        - {kind: valueBothChanged, name: X-Trace, location: header, yours: mine, spec: abc}
+      isClean: false
+
+  - name: "Rows with the same name match by occurrence; user rows stay; a deleted spec row stays deleted"
+    operation: {method: get, path: /pets}
+    saved:
+      method: get
+      path: /pets
+      params:
+        - {name: limit, location: query, value: "20", enabled: false}
+        - {name: status, location: query, value: sold, fromSpec: false}
+        - {name: status, location: query, value: available}
+        - {name: X-Trace, location: header, value: "", enabled: false}
+        - {name: X-Trace, location: header, value: second, fromSpec: false}
+      body: {type: none}
+    expect:
+      request:
+        params:
+          - {name: limit, value: "50", fromSpec: true}
+          - {name: status, value: sold, enabled: true, fromSpec: false}
+          - {name: status, value: pending, enabled: true, fromSpec: true}
+          - {name: page, value: "1", fromSpec: true}
+          - {name: fields, value: "", fromSpec: true}
+          - {name: X-Trace, value: abc, enabled: true, fromSpec: true}
+          - {name: X-Trace, value: second, enabled: true, fromSpec: false}
+      changes:
+        - {kind: valueUpdated, name: limit}
+        - {kind: valueUpdated, name: status, before: available, after: pending}
+        - {kind: valueUpdated, name: X-Trace}
+        - {kind: enabledUpdated, name: X-Trace}
+        - {kind: parameterAdded, name: page}
+        - {kind: parameterAdded, name: fields}
+      conflicts: []
+
+  - name: "Two spec-made rows of one name: only the first is the spec row, the second follows nothing"
+    operation: {method: get, path: /pets}
+    saved:
+      method: get
+      path: /pets
+      params:
+        - {name: limit, location: query, value: "20", enabled: false}
+        - {name: limit, location: query, value: "20", enabled: true}
+        - {name: status, location: query, value: available}
+        - {name: sort, location: query, value: name, enabled: false}
+        - {name: X-Trace, location: header, value: "", enabled: false}
+      body: {type: none}
+    expect:
+      request:
+        params:
+          - {name: limit, value: "50", enabled: false, fromSpec: true}
+          - {name: limit, value: "20", enabled: true, fromSpec: false}
+          - {name: status, value: pending}
+          - {name: sort, value: created}
+          - {name: page}
+          - {name: fields}
+          - {name: X-Trace, value: abc}
+      changes:
+        - {kind: valueUpdated, name: limit}
+        - {kind: valueUpdated, name: status}
+        - {kind: valueUpdated, name: sort}
+        - {kind: valueUpdated, name: X-Trace}
+        - {kind: enabledUpdated, name: X-Trace}
+        - {kind: parameterAdded, name: page}
+        - {kind: parameterAdded, name: fields}
+      conflicts: []

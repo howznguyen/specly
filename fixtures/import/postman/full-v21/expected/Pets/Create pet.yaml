@@ -1,0 +1,14 @@
+method: POST
+url: "{{baseUrl}}/pets"
+headers:
+  - name: X-Request-Id
+    value: "{{$uuid}}"
+body:
+  type: json
+  content: |-
+    {
+      "name": "Tom",
+      "species": "{{species}}",
+      "at": {{$timestamp}},
+      "n": {{$randomInt}}
+    }

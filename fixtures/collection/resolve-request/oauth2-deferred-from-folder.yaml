@@ -1,0 +1,12 @@
+description: OAuth 2 set on folder admin is inherited and deferred; nothing is added to the request.
+collection: read/identities-and-login/collection
+request: admin/list-items
+environment: dev
+deferSessionAuth: true
+expectSessionAuth: oauth2
+dynamic:
+  now: 0
+  uuids: []
+expect:
+  method: GET
+  url: "http://localhost:18090/api/items"

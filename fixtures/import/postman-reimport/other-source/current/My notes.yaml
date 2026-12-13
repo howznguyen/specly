@@ -1,0 +1,3 @@
+method: GET
+url: "{{baseUrl}}/notes"
+description: Added by the user after the first import.

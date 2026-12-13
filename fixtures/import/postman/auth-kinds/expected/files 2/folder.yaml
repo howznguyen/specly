@@ -1,0 +1,12 @@
+auth:
+  type: oauth2
+  grantType: password
+  tokenUrl: "{{authUrl}}/oauth/token"
+  clientId: cli
+  apply:
+    in: query
+    name: access_token
+    value: "{{accessToken}}"
+order:
+  - folder 2.yaml
+  - Inherit explicitly.yaml

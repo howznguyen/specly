@@ -1,0 +1,8 @@
+method: GET
+url: "{{baseUrl}}/me"
+headers:
+  - name: Authorization
+    value: Bearer another-literal-not-real
+auth:
+  type: bearer
+  token: literal-token-not-real

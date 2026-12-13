@@ -1,0 +1,28 @@
+description: Max-Age wins over Expires; an expired or Max-Age=0 cookie deletes the stored one; replacing keeps the original creation order.
+steps:
+  - at: 1700000000
+    url: https://shop.example.com/
+    setCookie:
+      - "a=1; Max-Age=60"
+      - "b=1; Expires=Wed, 15 Nov 2023 00:00:00 GMT"
+      - "c=1; Max-Age=3600; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+      - "d=1"
+    expectCookie: "a=1; b=1; c=1; d=1"
+  - at: 1700000061
+    url: https://shop.example.com/
+    expectCookie: "b=1; c=1; d=1"
+  - at: 1700000100
+    url: https://shop.example.com/
+    setCookie:
+      - "a=2"
+      - "d=gone; Max-Age=0"
+      - "b=2; Expires=Wed, 15 Nov 2023 00:00:00 GMT"
+    expectCookie: "b=2; c=1; a=2"
+  - at: 1700006000
+    url: https://shop.example.com/
+    expectJar:
+      - {name: b, value: "2", domain: shop.example.com, hostOnly: true, path: /, secure: false, httpOnly: false, expires: 1700006400}
+      - {name: a, value: "2", domain: shop.example.com, hostOnly: true, path: /, secure: false, httpOnly: false}
+  - at: 1700006500
+    url: https://shop.example.com/
+    expectCookie: "a=2"

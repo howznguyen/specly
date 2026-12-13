@@ -1,0 +1,25 @@
+description: HTTPS where the server only offers http/1.1 (or the client forbids h2) stays on HTTP/1.1, with TLS timed.
+server:
+  tls: true
+  http2: true
+  routes:
+    - path: /tls
+      headers:
+        - {name: Content-Length, value: "3"}
+      body: tls
+options:
+  allowInsecureTLS: true
+  http: http1Only
+steps:
+  - request: {method: GET, url: "{{server}}/tls", body: {type: none}}
+    expect:
+      httpVersion: HTTP/1.1
+      alpn: http/1.1
+      body: tls
+      sentHead:
+        - "GET /tls HTTP/1.1"
+        - "Host: {{authority}}"
+        - "User-Agent: specly-fixtures"
+        - "Accept: */*"
+        - "Accept-Encoding: gzip, deflate"
+      timings: [dnsResolved, connected, tlsHandshakeDone, requestSent, firstByte, completed]

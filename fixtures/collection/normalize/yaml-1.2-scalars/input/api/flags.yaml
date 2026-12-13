@@ -1,0 +1,28 @@
+method: GET
+url: https://x.test/{{flag}}
+description:
+query:
+  - {name: a, value: yes}
+  - {name: b, value: no, enabled: FALSE}
+  - {name: c, value: ~}
+  - {name: d, value: "~"}
+  - name: e
+    value: 1e3
+  - name: f
+    value: 12:30
+headers:
+  - {name: X-On, value: On}
+  - {name: X-Octal, value: 010}
+  - {name: X-Hex, value: 0x1F}
+  - {name: X-Inf, value: .inf}
+  - {name: X-Null, value: null, enabled: "true"}
+  - {name: X-Null-Text, value: 'null'}
+  - {name: X-Bool, value: TRUE}
+auth: ~
+body:
+  type: form
+  fields:
+    - {name: agree, value: y}
+    - {name: empty, value: ""}
+variables:
+  - {name: when, value: 2026-11-27}

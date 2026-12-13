@@ -1,0 +1,63 @@
+name: 'A Swagger UI page started with spec: {...} inline is the spec itself'
+base: http://localhost:4000/
+options: {includeLocalDevPorts: false}
+server:
+  http://localhost:4000/:
+    headers: {Content-Type: text/html}
+    bodyFile: specs/docs-pages/swagger-ui-inline-spec.html
+expect:
+  outcome: found
+  specURL: http://localhost:4000/
+  pageURL: http://localhost:4000/
+  title: Inline Notes
+  attempts:
+  - url: http://localhost:4000/
+    result: found
+    status: 200
+    detail: Swagger UI, inline spec
+  - url: http://localhost:4000/openapi.json
+    result: notNeeded
+  - url: http://localhost:4000/openapi.yaml
+    result: notNeeded
+  - url: http://localhost:4000/swagger.json
+    result: notNeeded
+  - url: http://localhost:4000/v3/api-docs
+    result: notNeeded
+  - url: http://localhost:4000/docs/openapi.json
+    result: notNeeded
+  - url: http://localhost:4000/api-json
+    result: notNeeded
+  - url: http://localhost:4000/api-docs
+    result: notNeeded
+  - url: http://localhost:4000/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:4000/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:4000/v2/swagger.json
+    result: notNeeded
+  - url: http://localhost:4000/v2/openapi.json
+    result: notNeeded
+  - url: http://localhost:4000/v3/swagger.json
+    result: notNeeded
+  - url: http://localhost:4000/v3/openapi.json
+    result: notNeeded
+  - url: http://localhost:4000/api/swagger.json
+    result: notNeeded
+  - url: http://localhost:4000/api/openapi.json
+    result: notNeeded
+  - url: http://localhost:4000/api/v1/swagger.json
+    result: notNeeded
+  - url: http://localhost:4000/api/v1/openapi.json
+    result: notNeeded
+  - url: http://localhost:4000/docs-json
+    result: notNeeded
+  - url: http://localhost:4000/api/docs-json
+    result: notNeeded
+  - url: http://localhost:4000/docs
+    result: notNeeded
+  - url: http://localhost:4000/api/docs
+    result: notNeeded
+  - url: http://localhost:4000/swagger
+    result: notNeeded
+  - url: http://localhost:4000/api
+    result: notNeeded

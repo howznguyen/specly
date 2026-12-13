@@ -1,0 +1,83 @@
+{
+  "auth" : {
+    "type" : "none"
+  },
+  "environments" : [
+
+  ],
+  "format" : 1,
+  "items" : [
+    {
+      "request" : {
+        "auth" : {
+          "type" : "inherit"
+        },
+        "body" : {
+          "parts" : [
+            {
+              "enabled" : true,
+              "name" : "title",
+              "value" : "users"
+            },
+            {
+              "enabled" : true,
+              "file" : "files/users.csv",
+              "name" : "data"
+            },
+            {
+              "contentType" : "image/png",
+              "enabled" : true,
+              "file" : "",
+              "name" : "attachment"
+            }
+          ],
+          "type" : "multipart"
+        },
+        "headers" : [
+
+        ],
+        "method" : "POST",
+        "name" : "import-users",
+        "query" : [
+
+        ],
+        "url" : "https://example.com/import",
+        "variables" : [
+
+        ]
+      },
+      "type" : "request"
+    },
+    {
+      "request" : {
+        "auth" : {
+          "type" : "inherit"
+        },
+        "body" : {
+          "path" : "",
+          "type" : "file"
+        },
+        "headers" : [
+
+        ],
+        "method" : "PUT",
+        "name" : "put-file",
+        "query" : [
+
+        ],
+        "url" : "https://example.com/blob",
+        "variables" : [
+
+        ]
+      },
+      "type" : "request"
+    }
+  ],
+  "name" : "Uploads",
+  "order" : [
+
+  ],
+  "variables" : [
+
+  ]
+}

@@ -1,0 +1,36 @@
+# Each case: a `WWW-Authenticate` value (or null for no header) and the challenges read from it, in order.
+cases:
+  - header: null
+    expect: []
+  - header: ""
+    expect: []
+  - header: Basic
+    expect: [{scheme: Basic, kind: basic, realm: null, parameters: {}, token68: null}]
+  - header: 'Basic realm="Specly docs"'
+    expect: [{scheme: Basic, kind: basic, realm: Specly docs, parameters: {realm: Specly docs}}]
+  - header: 'basic realm=docs, charset="UTF-8"'
+    expect: [{scheme: basic, kind: basic, realm: docs, parameters: {realm: docs, charset: UTF-8}}]
+  - header: 'Bearer realm="api", error="invalid_token", error_description="The access token expired"'
+    expect:
+      - scheme: Bearer
+        kind: bearer
+        realm: api
+        parameters: {realm: api, error: invalid_token, error_description: The access token expired}
+  - header: 'Bearer'
+    expect: [{scheme: Bearer, kind: bearer, parameters: {}}]
+  - header: 'Bearer realm="a", Basic realm="b"'
+    expect:
+      - {scheme: Bearer, kind: bearer, realm: a}
+      - {scheme: Basic, kind: basic, realm: b}
+  - header: 'Newauth realm="apps", type=1, title="Login to \"apps\"", Basic realm="simple"'
+    expect:
+      - {scheme: Newauth, kind: other, realm: apps, parameters: {realm: apps, type: "1", title: 'Login to "apps"'}}
+      - {scheme: Basic, kind: basic, realm: simple}
+  - header: 'Negotiate abc123=='
+    expect: [{scheme: Negotiate, kind: other, token68: abc123==, parameters: {}}]
+  - header: 'Negotiate, Basic realm="x"'
+    expect:
+      - {scheme: Negotiate, kind: other, token68: null}
+      - {scheme: Basic, kind: basic, realm: x}
+  - header: '  Bearer   scope="read write" ,  '
+    expect: [{scheme: Bearer, kind: bearer, parameters: {scope: read write}}]

@@ -1,0 +1,21 @@
+name: Paths that collapse to the same shape in one version match exactly instead
+before:
+  openapi: 3.1.0
+  info: {title: T, version: "1"}
+  paths:
+    /items/{id}:
+      get: {responses: {"200": {description: by id}}}
+    /items/{slug}:
+      get: {responses: {"200": {description: by slug}}}
+after:
+  openapi: 3.1.0
+  info: {title: T, version: "2"}
+  paths:
+    /items/{slug}:
+      get: {responses: {"200": {description: by slug}}}
+    /items/{itemId}:
+      get: {responses: {"200": {description: by id}}}
+expect:
+  added: [{method: get, path: "/items/{itemId}"}]
+  removed: [{method: get, path: "/items/{id}"}]
+  changed: []

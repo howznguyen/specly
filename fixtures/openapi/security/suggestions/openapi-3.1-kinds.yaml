@@ -1,0 +1,94 @@
+name: OpenAPI 3.1 with every scheme kind and OAuth 2 flows; scopes come from the operations that use them
+spec:
+  openapi: 3.1.0
+  info: {title: Kinds, version: "1"}
+  components:
+    securitySchemes:
+      jwt: {type: http, scheme: Bearer, bearerFormat: JWT}
+      session: {type: apiKey, in: cookie, name: sid}
+      oidc: {type: openIdConnect, openIdConnectUrl: "https://id.example.com/.well-known/openid-configuration"}
+      mtls: {type: mutualTLS}
+      digest: {type: http, scheme: digest}
+      multi:
+        type: oauth2
+        flows:
+          clientCredentials:
+            tokenUrl: /oauth/token
+            scopes: {"items:read": read, "items:write": write}
+          password:
+            tokenUrl: /oauth/token
+            scopes: {}
+          authorizationCode:
+            authorizationUrl: https://id.example.com/auth
+            tokenUrl: https://id.example.com/token
+            refreshUrl: https://id.example.com/token
+            scopes: {openid: o}
+  security: [{jwt: []}]
+  paths:
+    /items:
+      get:
+        security: [{multi: ["items:read"]}]
+        responses: {"200": {description: ok}}
+      post:
+        security: [{multi: ["items:write"]}, {mtls: []}]
+        responses: {"201": {description: ok}}
+    /me:
+      get:
+        security: [{oidc: [profile]}]
+        responses: {"200": {description: ok}}
+expect:
+  schemes:
+    - {schemeKey: jwt, kind: bearer, bearerFormat: JWT, httpScheme: null}
+    - {schemeKey: session, kind: apiKey, apiKeyName: sid, apiKeyLocation: cookie}
+    - {schemeKey: oidc, kind: openIdConnect, openIdConnectUrl: "https://id.example.com/.well-known/openid-configuration"}
+    - {schemeKey: mtls, kind: mutualTLS}
+    - {schemeKey: digest, kind: http, httpScheme: digest}
+    - schemeKey: multi
+      kind: oauth2
+      flows:
+        - {type: clientCredentials, tokenUrl: /oauth/token, scopes: ["items:read", "items:write"]}
+        - {type: password, tokenUrl: /oauth/token, scopes: []}
+        - {type: authorizationCode, authorizationUrl: https://id.example.com/auth, tokenUrl: https://id.example.com/token, refreshUrl: https://id.example.com/token, scopes: [openid]}
+  operations:
+    - method: get
+      path: /items
+      access: required
+      inherited: false
+      alternatives: [[{schemeKey: multi, scopes: ["items:read"]}]]
+    - method: post
+      path: /items
+      access: required
+      alternatives:
+        - [{schemeKey: multi, scopes: ["items:write"]}]
+        - [{schemeKey: mtls, kind: mutualTLS, scopes: []}]
+    - method: get
+      path: /me
+      alternatives: [[{schemeKey: oidc, scopes: [profile]}]]
+  logins: []
+  proposals:
+    - id: scheme:jwt
+      ready: true
+      variables: [{name: token, secret: true}]
+      auth: {type: bearer, token: "{{token}}"}
+    - id: scheme:session
+      variables: [{name: session, secret: true}]
+      auth: {type: apiKey, name: Cookie, value: "sid={{session}}", in: header}
+    - id: scheme:oidc
+      ready: false
+      openIdConnectUrl: "https://id.example.com/.well-known/openid-configuration"
+      auth: {type: oauth2, grantType: client_credentials, tokenUrl: null, scope: openid profile}
+    - id: scheme:multi:clientCredentials
+      ready: true
+      auth: {type: oauth2, grantType: client_credentials, tokenUrl: "{{baseUrl}}/oauth/token", scope: "items:read items:write"}
+    - id: scheme:multi:password
+      ready: false
+      variables:
+        - {name: clientId, secret: false}
+        - {name: clientSecret, secret: true}
+        - {name: username, secret: false}
+        - {name: password, secret: true}
+      auth: {type: oauth2, grantType: password, tokenUrl: "{{baseUrl}}/oauth/token"}
+    - id: scheme:multi:authorizationCode
+      ready: true
+      auth: {type: oauth2, grantType: authorization_code, authorizationUrl: https://id.example.com/auth,
+             tokenUrl: https://id.example.com/token}

@@ -1,0 +1,8 @@
+method: GET
+url: "{{baseUrl}}/admin/audit"
+auth:
+  type: oauth2
+  grantType: client_credentials
+  tokenUrl: https://auth.example.com/token
+  clientId: specly-ci
+  scope: audit:read

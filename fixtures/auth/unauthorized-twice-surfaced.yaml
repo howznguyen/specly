@@ -1,0 +1,54 @@
+description: |
+  401, refresh, resend, 401 again: the second 401 is returned as the response (not thrown) with
+  unauthorizedAfterResend set, so it shows like any response. Nothing more is sent (no loop).
+environment:
+  name: dev
+  variables:
+    - {name: baseUrl, value: "http://api.test"}
+identities:
+  - name: admin
+    variables:
+      - {name: username, value: admin@specly.dev}
+      - {name: password, secret: true}
+secrets:
+  "@identity.admin.password": admin-pass
+now: 1000
+flow:
+  type: login
+  request:
+    url: "{{baseUrl}}/auth/login"
+    body:
+      type: json
+      content: '{"username":"{{username}}","password":"{{password}}"}'
+  refresh:
+    url: "{{baseUrl}}/auth/refresh"
+    body:
+      type: json
+      content: '{"refreshToken":"{{refreshToken}}"}'
+routes:
+  "POST /auth/login":
+    - {status: 200, json: {accessToken: at-1, refreshToken: rt-1}}
+  "POST /auth/refresh":
+    - {status: 200, json: {accessToken: at-2, refreshToken: rt-2}}
+  "GET /api/items":
+    - {status: 401}
+    - {status: 401, body: '{"error":"forbidden for this account"}'}
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 401, resent: true, unauthorizedAfterResend: true, authExchanges: [login, refresh]}
+expectRequests:
+  - method: POST
+    url: http://api.test/auth/login
+    headers: []
+    body: {type: json, content: '{"username":"admin@specly.dev","password":"admin-pass"}'}
+  - method: GET
+    url: http://api.test/api/items
+    headers: [{name: Authorization, value: Bearer at-1}]
+  - method: POST
+    url: http://api.test/auth/refresh
+    headers: []
+    body: {type: json, content: '{"refreshToken":"rt-1"}'}
+  - method: GET
+    url: http://api.test/api/items
+    headers: [{name: Authorization, value: Bearer at-2}]

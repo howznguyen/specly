@@ -1,0 +1,5 @@
+identities:
+  - name: admin
+    variables:
+      - name: "@identity.admin.password"
+        secret: true

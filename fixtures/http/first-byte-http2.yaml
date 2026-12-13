@@ -1,0 +1,22 @@
+description: |
+  HTTP/2 first byte is the response's HEADERS frame, not the server's SETTINGS frame that arrives right after
+  the TLS handshake. The server waits 300 ms before answering, so firstByte - requestSent is at least 300 ms.
+server:
+  tls: true
+  http2: true
+  routes:
+    - path: /slow
+      delayMs: 300
+      headers:
+        - {name: content-type, value: text/plain}
+      body: late
+options:
+  allowInsecureTLS: true
+steps:
+  - request: {method: GET, url: "{{server}}/slow"}
+    expect:
+      httpVersion: HTTP/2
+      alpn: h2
+      body: late
+      timings: [dnsResolved, connected, tlsHandshakeDone, requestSent, firstByte, completed]
+      minWaitMs: 300

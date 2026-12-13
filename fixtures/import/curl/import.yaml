@@ -1,0 +1,423 @@
+# cURL commands and the request each one imports to (request file in the collection format), with the report items.
+- description: a plain GET
+  command: |-
+    curl https://api.example.com/users
+  request: |
+    method: GET
+    url: https://api.example.com/users
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 1
+      what: request
+- description: method, headers and a JSON body, as browsers copy it (multi-line, single quotes)
+  command: |
+    curl 'https://api.example.com/users?page=2' \
+      -X 'PUT' \
+      -H 'accept: application/json' \
+      -H 'content-type: application/json' \
+      --data-raw '{"name":"Ann","tags":["a","b"]}'
+  request: |
+    method: PUT
+    url: https://api.example.com/users?page=2
+    headers:
+      - name: accept
+        value: application/json
+    body:
+      type: json
+      content: "{\"name\":\"Ann\",\"tags\":[\"a\",\"b\"]}"
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 1
+      what: request
+- description: Chrome's bash form with ANSI-C quoting and --compressed
+  command: |
+    curl 'https://api.example.com/notes' -H 'Content-Type: text/plain' --data-raw $'line one\nit\'s line two' --compressed
+  request: |
+    method: POST
+    url: https://api.example.com/notes
+    body:
+      type: raw
+      content: |-
+        line one
+        it's line two
+      contentType: text/plain
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 1
+      what: request
+    - outcome: mapped
+      path: request
+      location: argument 6
+      what: option --compressed
+- description: -d without a content type is a form (as curl sends it), fields decoded
+  command: |-
+    curl -d 'name=Ann+Lee' -d 'city=Hà%20Nội' https://api.example.com/form
+  request: |
+    method: POST
+    url: https://api.example.com/form
+    body:
+      type: form
+      fields:
+        - name: name
+          value: Ann Lee
+        - name: city
+          value: Hà Nội
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 5
+      what: request
+    - outcome: changed
+      path: request
+      location: argument 1
+      what: body
+      why: "form fields are encoded again when sent: 'name=Ann+Lee&city=H\xE0%20N\u1ED9i'
+        is sent as 'name=Ann+Lee&city=H%C3%A0+N%E1%BB%99i'"
+- description: -d text that is not form fields stays raw with curl's content type
+  command: |-
+    curl -d 'hello world' https://api.example.com/echo
+  request: |
+    method: POST
+    url: https://api.example.com/echo
+    body:
+      type: raw
+      content: hello world
+      contentType: application/x-www-form-urlencoded
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 3
+      what: request
+- description: --data-urlencode encodes each value; the name stays as written
+  command: |-
+    curl --data-urlencode 'q=a&b c' --data-urlencode '=just text' https://api.example.com/search
+  request: |
+    method: POST
+    url: https://api.example.com/search
+    body:
+      type: raw
+      content: q=a%26b%20c&just%20text
+      contentType: application/x-www-form-urlencoded
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 5
+      what: request
+- description: --json sets the JSON content type and Accept
+  command: |-
+    curl --json '{"a":1}' https://api.example.com/items
+  request: |
+    method: POST
+    url: https://api.example.com/items
+    headers:
+      - name: Accept
+        value: application/json
+    body:
+      type: json
+      content: "{\"a\":1}"
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 3
+      what: request
+- description: -G moves the data into the query
+  command: |-
+    curl -G -d 'q=cats' --data-urlencode 'sort=new first' https://api.example.com/search
+  request: |
+    method: GET
+    url: https://api.example.com/search?q=cats&sort=new%20first
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 6
+      what: request
+- description: multipart parts with files, types and file names
+  command: |
+    curl -F 'title=Holiday' -F 'photo=@files/beach.png;type=image/png' -F 'doc=@"files/a;b.pdf";filename=report.pdf' \
+      --form-string 'raw=@not-a-file' -F 'meta={"w":1};type=application/json' https://api.example.com/upload
+  request: |
+    method: POST
+    url: https://api.example.com/upload
+    body:
+      type: multipart
+      parts:
+        - name: title
+          value: Holiday
+        - name: photo
+          file: files/beach.png
+          contentType: image/png
+        - name: doc
+          file: files/a;b.pdf
+          filename: report.pdf
+        - name: raw
+          value: "@not-a-file"
+        - name: meta
+          value: "{\"w\":1}"
+          contentType: application/json
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 11
+      what: request
+- description: a file as the whole body
+  command: |-
+    curl --data-binary @files/data.bin -H 'Content-Type: application/octet-stream' -X PUT https://api.example.com/blob
+  request: |
+    method: PUT
+    url: https://api.example.com/blob
+    body:
+      type: file
+      path: files/data.bin
+      contentType: application/octet-stream
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 7
+      what: request
+- description: -T uploads a file with PUT
+  command: |-
+    curl -T files/report.csv https://api.example.com/reports
+  request: |
+    method: PUT
+    url: https://api.example.com/reports
+    body:
+      type: file
+      path: files/report.csv
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 3
+      what: request
+- description: basic auth, cookies, user agent and referer
+  command: |-
+    curl -u 'ann:s3cr3t-not-real' -b 'session=abc; theme=dark' -A 'MyApp/1.0' -e https://example.com/ https://api.example.com/me
+  request: |
+    method: GET
+    url: https://api.example.com/me
+    headers:
+      - name: Cookie
+        value: session=abc; theme=dark
+      - name: User-Agent
+        value: MyApp/1.0
+      - name: Referer
+        value: https://example.com/
+    auth:
+      type: basic
+      username: ann
+      password: s3cr3t-not-real
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 9
+      what: request
+  secretCandidates:
+    - {path: request, location: command, what: auth password}
+    - {path: request, location: command, what: header Cookie}
+- description: grouped short options, -XPOST, -H without a space, a header with an empty value and a removed header
+  command: |-
+    curl -sSLk -XPOST -HX-Trace:1 -H 'X-Empty;' -H 'Accept:' -d '' https://api.example.com/run
+  request: |
+    method: POST
+    url: https://api.example.com/run
+    headers:
+      - name: X-Trace
+        value: "1"
+      - name: X-Empty
+        value: ""
+    body:
+      type: raw
+      content: ""
+      contentType: application/x-www-form-urlencoded
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 10
+      what: request
+    - outcome: dropped
+      path: request
+      location: argument 1
+      what: option -s
+      why: only changes curl's output or connection handling
+    - outcome: dropped
+      path: request
+      location: argument 1
+      what: option -S
+      why: only changes curl's output or connection handling
+    - outcome: dropped
+      path: request
+      location: argument 1
+      what: option -L
+      why: Specly does not follow redirects unless that is turned on in its settings
+    - outcome: dropped
+      path: request
+      location: argument 1
+      what: option -k
+      why: certificate checks are a Specly setting; the request keeps them on
+    - outcome: dropped
+      path: request
+      location: argument 6
+      what: header Accept
+      why: '''Accept:'' with no value tells curl to remove the header'
+- description: --head, --url and output-only options
+  command: |-
+    curl --head --url https://api.example.com/health -o out.txt -w '%{http_code}' --max-time 5
+  request: |
+    method: HEAD
+    url: https://api.example.com/health
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 2
+      what: request
+    - outcome: dropped
+      path: request
+      location: argument 4
+      what: option -o
+      why: only changes curl's output
+    - outcome: dropped
+      path: request
+      location: argument 6
+      what: option -w
+      why: only changes curl's output
+    - outcome: dropped
+      path: request
+      location: argument 8
+      what: option --max-time
+      why: timeouts and retries are Specly settings, not part of the request
+- description: unknown options are reported; a second URL is dropped
+  command: |-
+    curl --frobnicate https://api.example.com/a https://api.example.com/b
+  request: |
+    method: GET
+    url: https://api.example.com/a
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 2
+      what: request
+    - outcome: dropped
+      path: request
+      location: argument 1
+      what: option --frobnicate
+      why: unknown curl option
+    - outcome: dropped
+      path: request
+      location: argument 3
+      what: URL https://api.example.com/b
+      why: only one URL is read per command
+- description: no scheme means http, as in curl
+  command: |-
+    curl localhost:3000/ping
+  request: |
+    method: GET
+    url: http://localhost:3000/ping
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 1
+      what: request
+    - outcome: changed
+      path: request
+      location: argument 1
+      what: URL
+      why: no scheme was given; curl uses http://
+- description: a URL with templates and globbing turned off
+  command: |-
+    curl -g '{{baseUrl}}/users/{{id}}?fields=[a,b]' -H 'Authorization: Bearer {{token}}'
+  request: |
+    method: GET
+    url: "{{baseUrl}}/users/{{id}}?fields=[a,b]"
+    headers:
+      - name: Authorization
+        value: Bearer {{token}}
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 2
+      what: request
+- description: digest auth is not supported
+  command: |-
+    curl --digest -u ann:pw https://api.example.com/d
+  request: |
+    method: GET
+    url: https://api.example.com/d
+    auth:
+      type: none
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 4
+      what: request
+    - outcome: dropped
+      path: request
+      location: argument 1
+      what: auth --digest
+      why: only Basic auth is read from curl; --digest is not supported
+- description: a pasted shell prompt and a pipe after the command
+  command: |-
+    $ curl https://api.example.com/users | jq .
+  request: |
+    method: GET
+    url: https://api.example.com/users
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 1
+      what: request
+    - outcome: dropped
+      path: request
+      location: after argument 1
+      what: rest of the line
+      why: only the first command is read; 'jq .' was left out
+- description: a user without a password
+  command: |-
+    curl -u ann https://api.example.com/me
+  request: |
+    method: GET
+    url: https://api.example.com/me
+    auth:
+      type: basic
+      username: ann
+      password: ""
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 3
+      what: request
+    - outcome: changed
+      path: request
+      location: argument 1
+      what: auth
+      why: no password was given (curl would ask for it); the password is empty
+- description: OAuth bearer and a Range
+  command: |-
+    curl --oauth2-bearer '{{token}}' -r 0-99 https://api.example.com/file
+  request: |
+    method: GET
+    url: https://api.example.com/file
+    headers:
+      - name: Range
+        value: bytes=0-99
+    auth:
+      type: bearer
+      token: "{{token}}"
+  report:
+    - outcome: mapped
+      path: request
+      location: argument 5
+      what: request
+- description: not curl
+  command: |-
+    wget https://example.com
+  error: this is not a curl command (it should start with 'curl')
+- description: no URL
+  command: |-
+    curl -X POST
+  error: the curl command has no URL
+- description: unclosed quote
+  command: |-
+    curl 'https://example.com
+  error: the command has an unclosed ' quote

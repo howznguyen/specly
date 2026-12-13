@@ -1,0 +1,80 @@
+name: The bookstore document of RFC 9535 section 1.5 and the queries of its table
+document:
+  store:
+    book:
+      - {category: reference, author: Nigel Rees, title: Sayings of the Century, price: 8.95}
+      - {category: fiction, author: Evelyn Waugh, title: Sword of Honour, price: 12.99}
+      - {category: fiction, author: Herman Melville, title: Moby Dick, isbn: 0-553-21311-3, price: 8.99}
+      - {category: fiction, author: J. R. R. Tolkien, title: The Lord of the Rings, isbn: 0-395-19395-8, price: 22.99}
+    bicycle: {color: red, price: 399}
+cases:
+  - name: the authors of all books
+    query: $.store.book[*].author
+    expect:
+      - {path: "$['store']['book'][0]['author']", pointer: /store/book/0/author, value: Nigel Rees}
+      - {path: "$['store']['book'][1]['author']", value: Evelyn Waugh}
+      - {path: "$['store']['book'][2]['author']", value: Herman Melville}
+      - {path: "$['store']['book'][3]['author']", value: J. R. R. Tolkien}
+  - name: all authors, anywhere
+    query: $..author
+    expect:
+      - {value: Nigel Rees}
+      - {value: Evelyn Waugh}
+      - {value: Herman Melville}
+      - {value: J. R. R. Tolkien}
+  - name: everything in the store (book array first, then the bicycle)
+    query: $.store.*
+    expect:
+      - {path: "$['store']['book']"}
+      - {path: "$['store']['bicycle']", value: {color: red, price: 399}}
+  - name: the price of everything in the store
+    query: $.store..price
+    expect:
+      - {path: "$['store']['book'][0]['price']", value: 8.95}
+      - {path: "$['store']['book'][1]['price']", value: 12.99}
+      - {path: "$['store']['book'][2]['price']", value: 8.99}
+      - {path: "$['store']['book'][3]['price']", value: 22.99}
+      - {path: "$['store']['bicycle']['price']", value: 399}
+  - name: the third book
+    query: $..book[2]
+    expect:
+      - {path: "$['store']['book'][2]", pointer: /store/book/2}
+  - name: the third book's author
+    query: $..book[2].author
+    expect:
+      - {path: "$['store']['book'][2]['author']", value: Herman Melville}
+  - name: the third book has no publisher, so nothing
+    query: $..book[2].publisher
+    expect: []
+  - name: the last book, by a negative index
+    query: $..book[-1]
+    expect:
+      - {path: "$['store']['book'][3]"}
+  - name: the first two books, by two indexes
+    query: $..book[0,1]
+    expect:
+      - {path: "$['store']['book'][0]"}
+      - {path: "$['store']['book'][1]"}
+  - name: the first two books, by a slice
+    query: $..book[:2]
+    expect:
+      - {path: "$['store']['book'][0]"}
+      - {path: "$['store']['book'][1]"}
+  - name: books with an ISBN
+    query: $..book[?@.isbn]
+    expect:
+      - {path: "$['store']['book'][2]"}
+      - {path: "$['store']['book'][3]"}
+  - name: books cheaper than 10
+    query: $..book[?@.price<10]
+    expect:
+      - {path: "$['store']['book'][0]"}
+      - {path: "$['store']['book'][2]"}
+  - name: titles of cheap fiction, with blanks and a double-quoted string
+    query: '$.store.book[ ?@.price < 10 && @.category == "fiction" ].title'
+    expect:
+      - {path: "$['store']['book'][2]['title']", value: Moby Dick}
+  - name: the root
+    query: $
+    expect:
+      - {path: $, pointer: ""}

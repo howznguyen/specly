@@ -1,0 +1,1 @@
+{"type": "sendRequest", "id": "r1", "collection": "/work/demo", "request": "users/list-users", "environment": "dev", "identity": "member"}

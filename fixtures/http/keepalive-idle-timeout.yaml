@@ -1,0 +1,21 @@
+description: An idle connection closes after the pool's idle timeout (here 200 ms; the default is 60 s).
+options:
+  idleTimeoutMs: 200
+server:
+  routes:
+    - path: /a
+      headers:
+        - {name: Content-Length, value: "1"}
+      body: a
+steps:
+  - request: {method: GET, url: "{{server}}/a"}
+    expect:
+      poolIdle: 1
+  - request: {method: GET, url: "{{server}}/a"}
+    expect:
+      reused: true
+  - request: {method: GET, url: "{{server}}/a"}
+    sleepBeforeMs: 500
+    expect:
+      reused: false
+      serverConnections: 2

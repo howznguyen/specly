@@ -1,0 +1,27 @@
+description: |
+  Grant refresh_token where the configured refresh token is rejected: refreshFailed with the token response, and the
+  request itself is never sent.
+environment:
+  name: ci
+  variables:
+    - {name: baseUrl, value: "http://api.test"}
+    - {name: ciRefreshToken, secret: true}
+secrets:
+  ciRefreshToken: revoked-rt
+now: 1000
+flow:
+  type: oauth2
+  grantType: refresh_token
+  tokenUrl: "{{baseUrl}}/oauth/token"
+  refreshToken: "{{ciRefreshToken}}"
+routes:
+  "POST /oauth/token":
+    - {status: 400, json: {error: invalid_grant}}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {error: refreshFailed, errorStatus: 400}
+expectRequests:
+  - method: POST
+    url: http://api.test/oauth/token
+    headers: [{name: Accept, value: application/json}]
+    body: {type: form, fields: [{name: grant_type, value: refresh_token}, {name: refresh_token, value: revoked-rt}]}

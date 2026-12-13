@@ -1,0 +1,62 @@
+# Finding messages for the rules the other files do not reach. Messages are Specly's own text.
+spec:
+  openapi: 3.1.0
+  info: {title: Messages, version: "1"}
+  paths: {}
+  components:
+    schemas:
+      Thing:
+        type: object
+        properties:
+          kind: {const: widget}
+          step: {type: integer, multipleOf: 5}
+          code: {type: string, minLength: 3, maxLength: 4}
+          tags: {type: array, maxItems: 2, uniqueItems: true}
+          meta: {type: object, minProperties: 1}
+          banned: {not: {type: string}}
+          never: false
+          note: {type: [string, "null"]}
+          size: {type: integer}
+          blurb: {type: integer}
+          either: {anyOf: [{type: string}, {type: boolean}]}
+          one: {oneOf: [{type: integer}, {type: number}]}
+cases:
+  - name: const, multipleOf, minLength
+    schema: "#/components/schemas/Thing"
+    body: {"kind": "gadget", "step": 7, "code": "ab"}
+    expect:
+      findings:
+        - {pointer: /code, rule: minLength, expected: 3, actual: ab, message: "expected at least 3 characters, got 2"}
+        - {pointer: /kind, rule: const, expected: widget, actual: gadget, message: "expected \"widget\", got \"gadget\""}
+        - {pointer: /step, rule: multipleOf, expected: 5, actual: 7, message: "expected a multiple of 5, got 7"}
+  - name: maxLength, maxItems, uniqueItems, minProperties
+    schema: "#/components/schemas/Thing"
+    body: {"code": "abcdef", "tags": ["a", "a", "b"], "meta": {}}
+    expect:
+      findings:
+        - {pointer: /code, rule: maxLength, message: "expected at most 4 characters, got 6"}
+        - {pointer: /meta, rule: minProperties, message: "expected at least 1 property, got 0"}
+        - {pointer: /tags, rule: maxItems, message: "expected at most 2 items, got 3"}
+        - {pointer: /tags, rule: uniqueItems, message: "expected unique items, got duplicates"}
+  - name: not, a false schema, a list of types, and an object where a number belongs
+    schema: "#/components/schemas/Thing"
+    body: {"banned": "x", "never": 1, "note": 5, "size": {"w": 1}}
+    expect:
+      findings:
+        - {pointer: /banned, rule: not, message: "must not match the schema in not"}
+        - {pointer: /never, rule: "false", actual: 1, message: "no value is allowed here, got 1"}
+        - {pointer: /note, rule: type, expected: [string, "null"], actual: integer, message: "expected string or null, got integer 5"}
+        - {pointer: /size, rule: type, expected: integer, actual: object, message: "expected integer, got object"}
+  - name: long values are cut at 60 characters
+    schema: "#/components/schemas/Thing"
+    body: {"blurb": "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"}
+    expect:
+      findings:
+        - {pointer: /blurb, rule: type, message: "expected integer, got string \"abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcd..."}
+  - name: anyOf matching nothing, oneOf matching two
+    schema: "#/components/schemas/Thing"
+    body: {"either": 3, "one": 4}
+    expect:
+      findings:
+        - {pointer: /either, rule: anyOf, expected: 2, actual: 0, message: "matches none of the 2 schemas in anyOf"}
+        - {pointer: /one, rule: oneOf, expected: 2, actual: 2, message: "matches 2 of the 2 schemas in oneOf, expected exactly one"}

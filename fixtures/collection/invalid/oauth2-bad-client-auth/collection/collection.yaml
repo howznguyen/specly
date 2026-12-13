@@ -1,0 +1,6 @@
+format: 1
+name: Bad
+auth:
+  type: oauth2
+  grantType: client_credentials
+  clientAuthentication: header

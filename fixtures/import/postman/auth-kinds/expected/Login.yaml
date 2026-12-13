@@ -1,0 +1,6 @@
+method: POST
+url: "{{baseUrl}}/login"
+auth:
+  type: basic
+  username: "{{user}}"
+  password: "{{pass}}"

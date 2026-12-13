@@ -1,0 +1,20 @@
+name: Swagger 2.0 parameters keep their schema keywords on the parameter (petstore)
+spec: specs/real-world/swagger-petstore-2.0.json
+cases:
+  - name: collectionFormat multi items in the editor's comma list, against the item enum
+    parameter: {method: get, path: /pet/findByStatus, name: status, in: query}
+    value: "available,lost"
+    expect: [{code: enum, item: 1, message: 'item 2: expected one of available, pending, sold, got "lost"'}]
+  - name: a required query array
+    parameter: {method: get, path: /pet/findByStatus, name: status, in: query}
+    value: ""
+    expect: [{code: required}]
+  - name: bounds and int64 on a path parameter
+    parameter: {method: get, path: "/store/order/{orderId}", name: orderId, in: path}
+    value: "11"
+    expect: [{code: maximum, expected: 10, message: "expected at most 10, got 11"}]
+  - {name: in bounds, parameter: {method: get, path: "/store/order/{orderId}", name: orderId, in: path}, value: "10", expect: []}
+  - {name: an optional header, parameter: {method: delete, path: "/pet/{petId}", name: api_key, in: header}, value: null, expect: []}
+suggestions:
+  - parameter: {method: get, path: /pet/findByStatus, name: status, in: query}
+    expect: {enumValues: [available, pending, sold], defaultValue: null, examples: []}

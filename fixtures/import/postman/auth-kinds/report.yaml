@@ -1,0 +1,129 @@
+source: postmanCollection
+counts:
+  folders: 1
+  requests: 8
+  environments: 0
+  variables: 0
+  secrets: 0
+  mapped: 16
+  changed: 6
+  dropped: 3
+items:
+- outcome: mapped
+  path: ''
+  location: /info
+  what: collection
+- outcome: dropped
+  path: ''
+  location: /auth
+  what: auth access token
+  why: Postman's current token is not imported; Specly fetches its own
+- outcome: mapped
+  path: ''
+  location: /auth
+  what: auth oauth2
+- outcome: mapped
+  path: files 2
+  location: /item/0
+  what: folder
+- outcome: changed
+  path: files 2
+  location: /item/0/name
+  what: name
+  why: '''files'' became ''files 2'' (names are file names and unique in a folder)'
+- outcome: changed
+  path: files 2
+  location: /item/0/auth
+  what: auth
+  why: 'the OAuth 2 ''password_credentials'' grant was kept, but only client credentials
+    can be sent today; not kept: username, password'
+- outcome: mapped
+  path: files 2
+  location: /item/0/auth
+  what: auth oauth2
+- outcome: mapped
+  path: files 2/folder 2
+  location: /item/0/item/0
+  what: request
+- outcome: changed
+  path: files 2/folder 2
+  location: /item/0/item/0/name
+  what: name
+  why: '''folder'' became ''folder 2'' (names are file names and unique in a folder)'
+- outcome: mapped
+  path: files 2/Inherit explicitly
+  location: /item/0/item/1
+  what: request
+- outcome: mapped
+  path: Login
+  location: /item/1
+  what: request
+- outcome: mapped
+  path: Login
+  location: /item/1/request/auth
+  what: auth basic
+- outcome: mapped
+  path: login 2
+  location: /item/2
+  what: request
+- outcome: changed
+  path: login 2
+  location: /item/2/name
+  what: name
+  why: '''login'' became ''login 2'' (names are file names and unique in a folder)'
+- outcome: mapped
+  path: login 2
+  location: /item/2/request/auth
+  what: auth bearer
+- outcome: mapped
+  path: Login 3
+  location: /item/3
+  what: request
+- outcome: changed
+  path: Login 3
+  location: /item/3/name
+  what: name
+  why: '''Login'' became ''Login 3'' (names are file names and unique in a folder)'
+- outcome: mapped
+  path: Login 3
+  location: /item/3/request/auth
+  what: auth apiKey
+- outcome: mapped
+  path: Digest
+  location: /item/4
+  what: request
+- outcome: dropped
+  path: Digest
+  location: /item/4/request/auth
+  what: auth
+  why: Postman auth type 'digest' is not supported; the request sends no auth
+- outcome: mapped
+  path: AWS
+  location: /item/5
+  what: request
+- outcome: dropped
+  path: AWS
+  location: /item/5/request/auth
+  what: auth
+  why: Postman auth type 'awsv4' is not supported; the request sends no auth
+- outcome: mapped
+  path: Key without name
+  location: /item/6
+  what: request
+- outcome: changed
+  path: Key without name
+  location: /item/6/request/auth
+  what: auth
+  why: the API key had no name; 'X-API-Key' was used
+- outcome: mapped
+  path: Key without name
+  location: /item/6/request/auth
+  what: auth apiKey
+secretKeys: []
+secretCandidates:
+- path: login 2
+  location: /item/2/request
+  what: auth token
+- path: login 2
+  location: /item/2/request
+  what: header Authorization

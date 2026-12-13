@@ -1,0 +1,9 @@
+description: The plain resolver cannot run a login flow.
+collection: read/identities-and-login/collection
+request: session
+environment: dev
+dynamic:
+  now: 0
+  uuids: []
+error:
+  - {kind: unsupportedAuth, name: login, location: auth}

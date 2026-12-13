@@ -1,0 +1,22 @@
+# Example bodies for the mock's Acme API. Output must match exactly, including key order.
+spec: specs/acme-3.1.yaml
+cases:
+  - name: request body for POST /users (writeOnly kept, minLength padded, first enum value)
+    operation: {method: post, path: /users}
+    expect: {"email": "user@example.com", "name": "string", "password": "passwordxxxx", "role": "admin"}
+  - name: User for a request leaves out readOnly fields and uses the default
+    schema: "#/components/schemas/User"
+    purpose: request
+    expect: {"email": "user@example.com", "name": "string", "avatar": "https://example.com", "role": "member"}
+  - name: User for a response keeps readOnly fields
+    schema: "#/components/schemas/User"
+    purpose: response
+    expect: {"id": 0, "email": "user@example.com", "name": "string", "avatar": "https://example.com", "role": "member", "createdAt": "2026-01-01T00:00:00Z"}
+  - name: Order (uuid, exclusiveMinimum, minItems, nested object)
+    schema: "#/components/schemas/Order"
+    purpose: response
+    expect: {"id": "00000000-0000-4000-8000-000000000000", "total": 1, "status": "pending", "items": [{"sku": "string", "quantity": 1}]}
+  - name: a response array of $ref items
+    schema: "#/paths/~1users/get/responses/200/content/application~1json/schema"
+    purpose: response
+    expect: [{"id": 0, "email": "user@example.com", "name": "string", "avatar": "https://example.com", "role": "member", "createdAt": "2026-01-01T00:00:00Z"}]

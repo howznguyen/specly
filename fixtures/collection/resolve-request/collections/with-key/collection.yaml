@@ -1,0 +1,9 @@
+format: 1
+name: With Key
+variables:
+  - name: baseUrl
+    value: https://api.example.com
+  - name: apiVersion
+    value: "2"
+  - name: apiKey
+    value: key-123

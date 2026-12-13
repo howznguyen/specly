@@ -1,0 +1,9 @@
+# The next Acme version adds a multipart upload; its example body comes from the form schema.
+spec: specs/acme-3.1-next.yaml
+cases:
+  - name: multipart upload body (binary format gives an empty string)
+    operation: {method: post, path: "/users/{id}/avatar"}
+    expect: {"file": ""}
+  - name: an operation without a request body has no example
+    operation: {method: get, path: /users}
+    expect: null

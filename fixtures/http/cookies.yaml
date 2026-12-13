@@ -1,0 +1,48 @@
+description: Cookies set by one response are sent on the next request with the same jar (one jar per identity); a Path-scoped cookie only goes to its path.
+server:
+  routes:
+    - path: /login
+      headers:
+        - {name: Set-Cookie, value: "sid=abc123; Path=/; HttpOnly"}
+        - {name: Set-Cookie, value: "pref=dark; Path=/settings"}
+        - {name: Content-Length, value: "0"}
+    - path: /me
+      headers:
+        - {name: Content-Length, value: "0"}
+    - path: /settings/theme
+      headers:
+        - {name: Content-Length, value: "0"}
+steps:
+  - request: {method: POST, url: "{{server}}/login", body: {type: none}}
+    expect:
+      sentHead:
+        - "POST /login HTTP/1.1"
+        - "Host: {{authority}}"
+        - "User-Agent: specly-fixtures"
+        - "Accept: */*"
+        - "Accept-Encoding: gzip, deflate"
+        - "Content-Length: 0"
+      status: 200
+  - request: {method: GET, url: "{{server}}/me", body: {type: none}}
+    expect:
+      sentHead:
+        - "GET /me HTTP/1.1"
+        - "Host: {{authority}}"
+        - "User-Agent: specly-fixtures"
+        - "Accept: */*"
+        - "Accept-Encoding: gzip, deflate"
+        - "Cookie: sid=abc123"
+  - request:
+      method: GET
+      url: "{{server}}/settings/theme"
+      headers:
+        - {name: Cookie, value: "manual=1"}
+      body: {type: none}
+    expect:
+      sentHead:
+        - "GET /settings/theme HTTP/1.1"
+        - "Host: {{authority}}"
+        - "Cookie: manual=1; pref=dark; sid=abc123"
+        - "User-Agent: specly-fixtures"
+        - "Accept: */*"
+        - "Accept-Encoding: gzip, deflate"

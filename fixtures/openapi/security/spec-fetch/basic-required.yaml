@@ -1,0 +1,16 @@
+name: A spec behind Basic auth is needsAuth with the parsed challenge; nothing was sent, so nothing was rejected
+base: http://localhost:18090/private/openapi.json
+options: {includeLocalDevPorts: false}
+server:
+  http://localhost:18090/private/openapi.json:
+    requires: {Authorization: "Basic c3BlYzpzcGVjLXBhc3M="}
+    challenge: 'Basic realm="specly"'
+    body: {openapi: 3.1.0, info: {title: Private, version: "1"}, paths: {}}
+expect:
+  outcome: needsAuth
+  specURL: null
+  authURL: http://localhost:18090/private/openapi.json
+  authScheme: Basic
+  challenges: [{scheme: Basic, kind: basic, realm: specly, parameters: {realm: specly}}]
+  credentialsRejected: false
+  requestAuthorization: {http://localhost:18090/private/openapi.json: null}

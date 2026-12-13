@@ -1,0 +1,19 @@
+description: |
+  The user's unsaved edits are exactly what the pull brought (the same url, the same folder deleted): they are
+  ordinary changes and removals, not conflicts, and nothing is left as an edit.
+loaded: collections/base
+disk: collections/admin-removed
+edits:
+  - set: "request:users/list-users"
+    fields: {url: "{{baseUrl}}/v2/users"}
+  - remove: "folder:users/admin"
+expect:
+  isEmpty: false
+  added: []
+  removed: ["folder:users/admin", "request:users/admin/audit"]
+  changed:
+    - {item: "request:users/list-users", fields: [url]}
+  conflicts: []
+  keptEdits: []
+  mergedItems: ["collection:", "environment:dev", "folder:users", "request:health", "request:users/get-user",
+                "request:users/list-users"]

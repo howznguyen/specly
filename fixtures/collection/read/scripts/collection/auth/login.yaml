@@ -1,0 +1,15 @@
+method: POST
+url: https://auth.test/login
+captures:
+  - name: token
+    body: $.access_token
+    scope: environment
+scripts:
+  - listen: test
+    enabled: false
+    exec:
+      - const json = pm.response.json();
+      - console.log(json.user.name);
+  - listen: prerequest
+    exec:
+      - pm.variables.set('nonce', Math.random());

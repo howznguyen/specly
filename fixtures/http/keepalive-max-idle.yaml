@@ -1,0 +1,27 @@
+description: |
+  One exchange per HTTP/1.1 connection: three requests at once open three connections. Only maxIdlePerKey
+  of them (here 1; the default is 6) stay idle afterwards; the others close.
+options:
+  maxIdlePerKey: 1
+server:
+  routes:
+    - path: /slow
+      delayMs: 150
+      headers:
+        - {name: Content-Length, value: "1"}
+      body: s
+steps:
+  - request: {method: GET, url: "{{server}}/slow"}
+    concurrent: 3
+    expect:
+      status: 200
+      reusedCount: 0
+      serverConnections: 3
+      poolIdle: 1
+  - request: {method: GET, url: "{{server}}/slow"}
+    concurrent: 3
+    expect:
+      status: 200
+      reusedCount: 1
+      serverConnections: 5
+      poolIdle: 1

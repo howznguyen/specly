@@ -1,0 +1,16 @@
+description: A body file that cannot be read gives bodyError; Content-Length is left out and Content-Type is guessed from the path. Not sent.
+server:
+  routes: []
+send: false
+request:
+  method: PUT
+  url: "{{server}}/blob"
+  body: {type: file, path: nope/report.pdf}
+preview:
+  bodyError: true
+  headers:
+    - {name: Host, value: "{{authority}}", source: transport, control: override, detail: from the URL}
+    - {name: User-Agent, value: specly-fixtures, source: transport, control: override}
+    - {name: Accept, value: "*/*", source: transport, control: override}
+    - {name: Accept-Encoding, value: "gzip, deflate", source: transport, control: override}
+    - {name: Content-Type, value: application/pdf, source: body, control: override}

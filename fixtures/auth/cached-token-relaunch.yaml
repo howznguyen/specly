@@ -1,0 +1,64 @@
+description: |
+  A relaunch: the token state cached in the secret store under @identity.admin.auth.<flowKey> is used without a
+  login. When it expires, the cached refresh token is used. logout drops the token from memory and the cache, so
+  the next send logs in.
+source: 7d1c0b52-3f43-4d1e-9a51-0c1f3a6e2b10
+environment:
+  name: dev
+  variables:
+    - {name: baseUrl, value: "http://api.test"}
+identities:
+  - name: admin
+    variables:
+      - {name: username, value: admin@specly.dev}
+      - {name: password, secret: true}
+secrets:
+  "@identity.admin.password": admin-pass
+now: 1000
+flow:
+  type: login
+  request:
+    url: "{{baseUrl}}/auth/login"
+    body:
+      type: json
+      content: '{"username":"{{username}}","password":"{{password}}"}'
+  refresh:
+    url: "{{baseUrl}}/auth/refresh"
+    body:
+      type: json
+      content: '{"refreshToken":"{{refreshToken}}"}'
+flowKey: 1ce355faafc5288a
+cache: {accessToken: cached-at, refreshToken: cached-rt, expiresAt: 1100, obtainedAt: 900, cookies: []}
+routes:
+  "POST /auth/refresh":
+    - {status: 200, json: {accessToken: at-2, refreshToken: rt-2, expiresIn: 600}}
+  "POST /auth/login":
+    - {status: 200, json: {accessToken: at-3, refreshToken: rt-3, expiresIn: 600}}
+  "GET /api/items":
+    - {status: 200}
+    - {status: 200}
+    - {status: 200}
+steps:
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, authExchanges: []}
+  - advance: 100
+    request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, authExchanges: [refresh]}
+  - action: logout
+  - request: {method: GET, url: "http://api.test/api/items"}
+    expect: {status: 200, authExchanges: [login]}
+expectRequests:
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer cached-at}]}
+  - method: POST
+    url: http://api.test/auth/refresh
+    headers: []
+    body: {type: json, content: '{"refreshToken":"cached-rt"}'}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer at-2}]}
+  - method: POST
+    url: http://api.test/auth/login
+    headers: []
+    body: {type: json, content: '{"username":"admin@specly.dev","password":"admin-pass"}'}
+  - {method: GET, url: "http://api.test/api/items", headers: [{name: Authorization, value: Bearer at-3}]}
+expectCache:
+  - key: {collection: 7d1c0b52-3f43-4d1e-9a51-0c1f3a6e2b10, environment: dev, name: "@identity.admin.auth.1ce355faafc5288a"}
+    state: {accessToken: at-3, refreshToken: rt-3, expiresAt: 1700}

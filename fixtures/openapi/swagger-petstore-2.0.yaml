@@ -1,0 +1,78 @@
+# Swagger 2.0 responses: `schema` on the response, media types from `produces`, refs into `definitions`.
+spec: specs/real-world/swagger-petstore-2.0.json
+cases:
+- name: a valid pet
+  operation:
+    method: get
+    path: /pet/{petId}
+  response:
+    status: 200
+    contentType: application/json
+  body:
+    id: 7
+    name: doggie
+    photoUrls: []
+    category:
+      id: 1
+      name: Dogs
+    status: sold
+  expect:
+    matchedStatus: '200'
+    matchedMediaType: application/json
+    schemaPointer: '#/paths/~1pet~1{petId}/get/responses/200/schema'
+    findings: []
+- name: missing required fields and a wrong nested type through definitions
+  operation:
+    method: get
+    path: /pet/{petId}
+  response:
+    status: 200
+    contentType: application/json
+  body:
+    id: 7
+    category:
+      id: one
+    tags:
+    - id: 1
+      name: 5
+  expect:
+    findings:
+    - pointer: /category/id
+      rule: type
+      expected: integer
+      actual: string
+      message: expected integer, got string "one"
+    - pointer: /name
+      rule: required
+      message: missing required property "name"
+    - pointer: /photoUrls
+      rule: required
+      message: missing required property "photoUrls"
+    - pointer: /tags/0/name
+      rule: type
+      expected: string
+      actual: integer
+      message: expected string, got integer 5
+- name: a declared response without a schema accepts any body
+  operation:
+    method: get
+    path: /pet/{petId}
+  response:
+    status: 404
+    contentType: application/json
+  bodyText: '{"message": "Pet not found"}'
+  expect:
+    matchedStatus: '404'
+    findings: []
+- name: XML is declared but not checked against the schema
+  operation:
+    method: get
+    path: /pet/{petId}
+  response:
+    status: 200
+    contentType: application/xml
+  bodyText: <Pet><name>doggie</name></Pet>
+  expect:
+    matchedMediaType: application/xml
+    schemaPointer: null
+    findings: []

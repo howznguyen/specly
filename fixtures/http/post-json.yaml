@@ -1,0 +1,38 @@
+description: JSON body; Content-Type and Content-Length come last. The response body is returned verbatim.
+server:
+  routes:
+    - method: POST
+      path: /users
+      status: 201
+      reason: Created
+      headers:
+        - {name: Content-Type, value: application/json}
+        - {name: Content-Length, value: "10"}
+        - {name: Location, value: /users/7}
+      body: "{\"id\": 7}\n"
+steps:
+  - request:
+      method: POST
+      url: "{{server}}/users"
+      headers:
+        - {name: Accept, value: application/json}
+      body:
+        type: json
+        content: '{"name": "Ann", "tags": ["a", "b"]}'
+    expect:
+      sentHead:
+        - "POST /users HTTP/1.1"
+        - "Host: {{authority}}"
+        - "Accept: application/json"
+        - "User-Agent: specly-fixtures"
+        - "Accept-Encoding: gzip, deflate"
+        - "Content-Type: application/json"
+        - "Content-Length: 35"
+      sentBody: '{"name": "Ann", "tags": ["a", "b"]}'
+      status: 201
+      reason: Created
+      headers:
+        - {name: Content-Type, value: application/json}
+        - {name: Content-Length, value: "10"}
+        - {name: Location, value: /users/7}
+      body: "{\"id\": 7}\n"

@@ -1,0 +1,22 @@
+variables:
+  - name: petId
+    value: env-pet
+  - name: owner
+    value: env-owner
+  - name: next
+    value: none
+  - name: envCaptured
+    value: "{{owner}}"
+    literal: true
+  - name: envTemplate
+    value: "{{owner}}"
+identities:
+  - name: alice
+    variables:
+      - name: owner
+        value: identity-owner
+      - name: session
+        secret: true
+      - name: idCaptured
+        value: "{{session}}"
+        literal: true

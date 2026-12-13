@@ -1,0 +1,281 @@
+{
+ "name": "Real-world spec parses cleanly: swagger-petstore-2.0.json",
+ "spec": "specs/real-world/swagger-petstore-2.0.json",
+ "expect": {
+  "format": "swagger-2.0",
+  "declaredVersion": "2.0",
+  "title": "Swagger Petstore",
+  "version": "1.0.7",
+  "issues": [],
+  "operations": [
+   {
+    "method": "post",
+    "path": "/pet/{petId}/uploadImage",
+    "operationId": "uploadFile",
+    "responses": [
+     {
+      "status": "200"
+     }
+    ]
+   },
+   {
+    "method": "post",
+    "path": "/pet",
+    "operationId": "addPet",
+    "responses": [
+     {
+      "status": "405"
+     }
+    ]
+   },
+   {
+    "method": "put",
+    "path": "/pet",
+    "operationId": "updatePet",
+    "responses": [
+     {
+      "status": "400"
+     },
+     {
+      "status": "404"
+     },
+     {
+      "status": "405"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/pet/findByStatus",
+    "operationId": "findPetsByStatus",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/pet/findByTags",
+    "operationId": "findPetsByTags",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/pet/{petId}",
+    "operationId": "getPetById",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "404"
+     }
+    ]
+   },
+   {
+    "method": "post",
+    "path": "/pet/{petId}",
+    "operationId": "updatePetWithForm",
+    "responses": [
+     {
+      "status": "405"
+     }
+    ]
+   },
+   {
+    "method": "delete",
+    "path": "/pet/{petId}",
+    "operationId": "deletePet",
+    "responses": [
+     {
+      "status": "400"
+     },
+     {
+      "status": "404"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/store/inventory",
+    "operationId": "getInventory",
+    "responses": [
+     {
+      "status": "200"
+     }
+    ]
+   },
+   {
+    "method": "post",
+    "path": "/store/order",
+    "operationId": "placeOrder",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/store/order/{orderId}",
+    "operationId": "getOrderById",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "404"
+     }
+    ]
+   },
+   {
+    "method": "delete",
+    "path": "/store/order/{orderId}",
+    "operationId": "deleteOrder",
+    "responses": [
+     {
+      "status": "400"
+     },
+     {
+      "status": "404"
+     }
+    ]
+   },
+   {
+    "method": "post",
+    "path": "/user/createWithArray",
+    "operationId": "createUsersWithArrayInput",
+    "responses": [
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "post",
+    "path": "/user/createWithList",
+    "operationId": "createUsersWithListInput",
+    "responses": [
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/user/{username}",
+    "operationId": "getUserByName",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     },
+     {
+      "status": "404"
+     }
+    ]
+   },
+   {
+    "method": "put",
+    "path": "/user/{username}",
+    "operationId": "updateUser",
+    "responses": [
+     {
+      "status": "400"
+     },
+     {
+      "status": "404"
+     }
+    ]
+   },
+   {
+    "method": "delete",
+    "path": "/user/{username}",
+    "operationId": "deleteUser",
+    "responses": [
+     {
+      "status": "400"
+     },
+     {
+      "status": "404"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/user/login",
+    "operationId": "loginUser",
+    "responses": [
+     {
+      "status": "200"
+     },
+     {
+      "status": "400"
+     }
+    ]
+   },
+   {
+    "method": "post",
+    "path": "/user",
+    "operationId": "createUser",
+    "responses": [
+     {
+      "status": "default"
+     }
+    ]
+   },
+   {
+    "method": "get",
+    "path": "/user/logout",
+    "operationId": "logoutUser",
+    "responses": [
+     {
+      "status": "default"
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "name": "ApiResponse"
+   },
+   {
+    "name": "Category"
+   },
+   {
+    "name": "Pet"
+   },
+   {
+    "name": "Tag"
+   },
+   {
+    "name": "Order"
+   },
+   {
+    "name": "User"
+   }
+  ]
+ }
+}

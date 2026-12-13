@@ -1,0 +1,5 @@
+description: Folders and order, every body mode, auth at three levels, variables, scripts, examples, path variables, disabled rows and an environment with secrets.
+collection: collection.json
+environments: [dev.postman_environment.json]
+secrets:
+  - {environment: "Dev local", name: token, value: dev-token-not-real}

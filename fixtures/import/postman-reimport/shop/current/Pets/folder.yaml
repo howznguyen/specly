@@ -1,0 +1,6 @@
+order:
+  - List pets.yaml
+  - Get pet.yaml
+  - Update pet.yaml
+  - Old search.yaml
+  - Legacy.yaml
