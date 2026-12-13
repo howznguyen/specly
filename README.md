@@ -56,16 +56,25 @@ Most API clients treat your OpenAPI spec as a one-time import file. Specly keeps
 
 ---
 
-## Getting Started (Build from Source)
+## Getting Started
 
-> **Status:** Specly is currently in early public preview (`v0.1`). Pre-built notarized `.dmg` releases are not published yet—build from source below.
+### Download (macOS Apple Silicon)
 
-### Prerequisites
+Download the latest `.dmg` from [**GitHub Releases**](https://github.com/howznguyen/specly/releases/latest) and drag **Specly** to **Applications**.
+
+> **First launch (unsigned preview build):** Because `v0.1` preview releases are ad-hoc signed (not yet notarized with an Apple Developer ID), macOS Gatekeeper may show *"Specly is damaged and can't be opened"* after downloading from a browser. Clear the quarantine flag once after copying to `/Applications`:
+> ```bash
+> xattr -cr /Applications/Specly.app
+> ```
+
+### Build from Source
+
+#### Prerequisites
 
 - **macOS app:** macOS 14+ (Sonoma or newer), Xcode 16+ (Swift 6.0+), and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
 - **Core package & CLI (macOS or Linux):** Swift 6.0+ toolchain
 
-### Build & Run the macOS App
+#### Build & Run the macOS App
 
 ```bash
 git clone https://github.com/howznguyen/specly.git
@@ -84,7 +93,7 @@ open build/Build/Products/Debug/Specly.app
 
 On first launch, Specly includes a built-in offline sample API (`127.0.0.1`) so you can try live OpenAPI validation and mismatch detection with zero setup or internet connection. You can replay it anytime from **Help › Show Welcome Tour**.
 
-### Build & Test the Swift Core Package (macOS & Linux)
+#### Build & Test the Swift Core Package (macOS & Linux)
 
 ```bash
 # Run the full cross-platform test suite (SpeclyCore, SpeclyHTTP, SpeclyOpenAPI, SpeclyAuth, SpeclyImport, SpeclyScript)

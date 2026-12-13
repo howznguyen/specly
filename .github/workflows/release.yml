@@ -28,7 +28,8 @@ jobs:
       - name: Install build tools (XcodeGen & dmgbuild)
         run: |
           brew install xcodegen
-          python3 -m pip install --user dmgbuild
+          python3 -m venv /tmp/dmgbuild-venv
+          /tmp/dmgbuild-venv/bin/pip install --quiet dmgbuild
 
       - name: Set app version from release tag
         run: |
@@ -82,17 +83,24 @@ jobs:
                 --wait
               xcrun stapler staple "$APP"
             fi
+            echo "SIGNED_NOTARIZED=true" >> "$GITHUB_ENV"
           else
-            echo "Apple Developer ID secrets not configured; publishing ad-hoc preview build."
+            echo "Apple Developer ID secrets not configured; re-signing ad-hoc preview build."
+            codesign --force --deep --sign - "$APP"
+            codesign --verify --deep --strict "$APP"
+            echo "SIGNED_NOTARIZED=false" >> "$GITHUB_ENV"
           fi
 
       - name: Build styled Retina DMG & SHA-256
         run: |
           chmod +x scripts/build-dmg.sh
-          PATH="$HOME/Library/Python/3.12/bin:$HOME/Library/Python/3.11/bin:$HOME/Library/Python/3.13/bin:$PATH" \
+          PATH="/tmp/dmgbuild-venv/bin:$PATH" \
             scripts/build-dmg.sh \
             ".build/ReleaseDerived/Build/Products/Release/Specly.app" \
             "dist/Specly-${RELEASE_VERSION}-arm64.dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint /tmp/specly-verify "dist/Specly-${RELEASE_VERSION}-arm64.dmg"
+          codesign --verify --deep --strict "/tmp/specly-verify/Specly.app"
+          hdiutil detach /tmp/specly-verify -quiet
 
       - name: Sign & Notarize DMG (when Apple Developer secrets are configured)
         env:
@@ -115,10 +123,36 @@ jobs:
             (cd dist && shasum -a 256 "$(basename "$DMG")" > "$(basename "$DMG").sha256")
           fi
 
+      - name: Prepare release notes
+        run: |
+          DMG_NAME="Specly-${RELEASE_VERSION}-arm64.dmg"
+          SHA256="$(awk '{print $1}' "dist/${DMG_NAME}.sha256")"
+          cat > "$RUNNER_TEMP/release-notes.md" <<EOF
+          ## Specly ${RELEASE_TAG} (macOS Apple Silicon)
+
+          Download **\`${DMG_NAME}\`**, open the DMG, and drag **Specly** into **Applications**.
+
+          **SHA-256:** \`${SHA256}\`
+          EOF
+
+          if [[ "${SIGNED_NOTARIZED}" != "true" ]]; then
+            cat >> "$RUNNER_TEMP/release-notes.md" <<'EOF'
+
+          > **First launch note (unsigned preview build):**
+          > This preview build is ad-hoc signed and not yet notarized with an Apple Developer ID. macOS Gatekeeper may display *"Specly is damaged and can't be opened"* when opening an app downloaded from the browser. After dragging `Specly.app` to `/Applications`, clear the browser quarantine attribute once:
+          > ```bash
+          > xattr -cr /Applications/Specly.app
+          > ```
+          EOF
+          fi
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
+          name: Specly ${{ env.RELEASE_TAG }}
+          prerelease: ${{ contains(env.RELEASE_TAG, '-') }}
+          body_path: ${{ runner.temp }}/release-notes.md
           generate_release_notes: true
           files: |
             dist/*.dmg
