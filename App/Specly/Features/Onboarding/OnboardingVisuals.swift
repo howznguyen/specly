@@ -989,15 +989,14 @@ struct OnboardingFocusPullHeadline: View {
 
 /// Flies Specly's `AppMark` along a quadratic Bézier curve from its Hero perch straight into
 /// the exact top-left chrome icon frame, scaling smoothly from `sourceFrame` to `targetFrame`.
-struct OnboardingFlyingBrandMark: View, @MainActor Animatable {
+struct OnboardingFlyingBrandMark: View {
     let sourceFrame: CGRect
     let targetFrame: CGRect
+    #if compiler(>=6.2)
     var progress: CGFloat
-
-    var animatableData: CGFloat {
-        get { progress }
-        set { progress = newValue }
-    }
+    #else
+    nonisolated(unsafe) var progress: CGFloat
+    #endif
 
     var body: some View {
         let t = max(0, min(1, progress))
@@ -1019,6 +1018,22 @@ struct OnboardingFlyingBrandMark: View, @MainActor Animatable {
             .accessibilityHidden(true)
     }
 }
+
+#if compiler(>=6.2)
+extension OnboardingFlyingBrandMark: @MainActor Animatable {
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+}
+#else
+extension OnboardingFlyingBrandMark: Animatable {
+    nonisolated var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+}
+#endif
 
 /// Single crisp optical hairline ring expanding once around the top-left `AppMark` on dock.
 struct OnboardingDockArrivalRing: View {

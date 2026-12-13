@@ -36,11 +36,15 @@ struct SpeclySurface<S: InsettableShape>: ViewModifier {
             : theme.rendering(reduceTransparency: reduceTransparency, increaseContrast: contrast == .increased)
         switch rendering {
         case .glass:
+            #if compiler(>=6.2)
             if #available(macOS 26.0, *) {
                 content.glassEffect(glass, in: shape)
             } else {
                 materialBody(content)
             }
+            #else
+            materialBody(content)
+            #endif
         case .material:
             materialBody(content)
         case .solid:
@@ -50,6 +54,7 @@ struct SpeclySurface<S: InsettableShape>: ViewModifier {
         }
     }
 
+    #if compiler(>=6.2)
     @available(macOS 26.0, *)
     private var glass: Glass {
         var value = Glass.regular
@@ -57,6 +62,7 @@ struct SpeclySurface<S: InsettableShape>: ViewModifier {
         if interactive { value = value.interactive() }
         return value
     }
+    #endif
 
     @ViewBuilder
     private func materialBody(_ content: Content) -> some View {
@@ -88,12 +94,16 @@ struct GlassGroup<Content: View>: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *),
            theme.rendering(reduceTransparency: reduceTransparency, increaseContrast: contrast == .increased) == .glass {
             GlassEffectContainer(spacing: spacing) { content }
         } else {
             content
         }
+        #else
+        content
+        #endif
     }
 }
 

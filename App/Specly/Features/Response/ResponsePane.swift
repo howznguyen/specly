@@ -216,7 +216,7 @@ struct ResponsePane: View {
                 },
                 restoreFindings: {
                     withMotion(Motion.fast) {
-                        ignoredFindingKeys.remove(findingKey)
+                        _ = ignoredFindingKeys.remove(findingKey)
                     }
                 },
                 isIgnored: ignoredFindingKeys.contains(findingKey),

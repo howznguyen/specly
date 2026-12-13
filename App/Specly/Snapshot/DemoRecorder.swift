@@ -2,7 +2,7 @@ import AppKit
 import AVFoundation
 import CoreMedia
 import Observation
-import ScreenCaptureKit
+@preconcurrency import ScreenCaptureKit
 import SpeclyCore
 import SpeclyOpenAPI
 import SwiftUI

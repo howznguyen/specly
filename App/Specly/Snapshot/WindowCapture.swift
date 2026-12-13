@@ -1,5 +1,5 @@
 import AppKit
-import ScreenCaptureKit
+@preconcurrency import ScreenCaptureKit
 
 /// Captures real on-screen windows with ScreenCaptureKit, including only the given windows
 /// (parent, attached sheet, child panels), so glass and materials composite as on screen and
