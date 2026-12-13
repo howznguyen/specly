@@ -17,10 +17,6 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/demo.gif" alt="Specly walkthrough: interactive offline onboarding, OpenAPI discovery, live schema drift detection, GraphQL introspection, AI SSE streaming, and WebSocket echo" width="100%" />
-</p>
-
-<p align="center">
   <img src="docs/assets/banner-hero.png" alt="Specly — Native Mac API client that knows your spec" width="100%" />
 </p>
 
@@ -55,6 +51,10 @@ Most API clients treat your OpenAPI spec as a one-time import file. Specly keeps
 </details>
 
 ---
+
+<p align="center">
+  <img src="docs/assets/demo.gif" alt="Specly walkthrough: interactive offline onboarding, OpenAPI discovery, live schema drift detection, GraphQL introspection, AI SSE streaming, and WebSocket echo" width="100%" />
+</p>
 
 ## Getting Started
 
