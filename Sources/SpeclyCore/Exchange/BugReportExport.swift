@@ -212,6 +212,7 @@ public enum BugReportExport {
         "x-xsrf-token",
         "x-secret-key",
         "x-session-token",
+        "x-amz-security-token",
         "private-token",
     ]
 
@@ -224,6 +225,7 @@ public enum BugReportExport {
         "api_key", "apikey", "key", "token", "access_token", "refresh_token",
         "id_token", "secret", "client_secret", "password", "passwd", "auth",
         "signature", "sig", "x-api-key", "session", "session_id",
+        "x-amz-signature", "x-amz-security-token", "x-amz-credential",
     ]
 
     private static let authSchemes: Set<String> = [
@@ -529,7 +531,7 @@ public enum BugReportExport {
     }
 
     /// True when the value consists solely of `{{variable}}` placeholders and whitespace.
-    static func isOnlyTemplates(_ value: String) -> Bool {
+    public static func isOnlyTemplates(_ value: String) -> Bool {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return false }
         var rest = Substring(trimmed)

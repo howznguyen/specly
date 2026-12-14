@@ -1,3 +1,4 @@
+import AppKit
 import SpeclyCore
 import SpeclyOpenAPI
 import SwiftUI
@@ -138,6 +139,25 @@ struct LiveRequestPane: View {
                 .truncationMode(.tail)
                 .help(operation?.description ?? title)
             Spacer(minLength: Space.s)
+            Button {
+                NSApp.sendAction(#selector(MainWindowController.showCookies(_:)), to: nil, from: nil)
+            } label: {
+                HStack(spacing: 4) {
+                    Text(String(localized: "Cookies"))
+                        .font(Typo.captionStrong)
+                    if model.activeCookieCount > 0 {
+                        Text("\(model.activeCookieCount)")
+                            .font(Typo.digits(10.5, weight: .semibold))
+                            .foregroundStyle(Palette.ink.color)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(Palette.selection.color, in: Capsule())
+                    }
+                }
+            }
+            .buttonStyle(.specly(.ghost, size: .small))
+            .fixedSize()
+            .help(String(localized: "Manage session cookies (⌥⌘K)"))
             SpeclySegmented(
                 selection: Binding(
                     get: { model.isWebSocketActive },

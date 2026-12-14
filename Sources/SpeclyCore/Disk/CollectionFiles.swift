@@ -462,9 +462,27 @@ public enum CollectionFiles {
             let apply = try decodePlacement(&a, file: file) ?? .bearer
             let refresh = try a.node("refresh").map { try decodeLoginRequest($0, file: file, path: a.sub("refresh")) }
             auth = .login(LoginFlow(request: request, extract: extract, apply: apply, refresh: refresh))
+        case "awsSigV4":
+            let accessKeyID = try a.requiredString("accessKeyId")
+            let secretAccessKey = try a.requiredString("secretAccessKey")
+            let sessionToken = try a.string("sessionToken")
+            let region = try a.requiredString("region")
+            let service = try a.requiredString("service")
+            let addRaw = try a.string("addAuthDataTo") ?? "headers"
+            guard let addAuthDataTo = AWSSigV4Location(rawValue: addRaw) else {
+                throw CollectionError(.invalidValue, file: file, path: a.sub("addAuthDataTo"), "expected 'headers' or 'query'")
+            }
+            auth = .awsSigV4(AWSSigV4Settings(
+                accessKeyID: accessKeyID,
+                secretAccessKey: secretAccessKey,
+                sessionToken: sessionToken,
+                region: region,
+                service: service,
+                addAuthDataTo: addAuthDataTo
+            ))
         default:
             throw CollectionError(.invalidValue, file: file, path: a.sub("type"),
-                                  "unknown auth type '\(type)' (none, inherit, bearer, basic, apiKey, oauth2, login)")
+                                  "unknown auth type '\(type)' (none, inherit, bearer, basic, apiKey, oauth2, login, awsSigV4)")
         }
         try a.finish()
         return auth
@@ -505,6 +523,13 @@ public enum CollectionFiles {
             }
             if f.apply != .bearer { p.append(("apply", encodePlacement(f.apply))) }
             if let r = f.refresh { p.append(("refresh", encodeLoginRequest(r))) }
+        case .awsSigV4(let s):
+            p.append(("accessKeyId", .string(s.accessKeyID)))
+            p.append(("secretAccessKey", .string(s.secretAccessKey)))
+            if let token = s.sessionToken, !token.isEmpty { p.append(("sessionToken", .string(token))) }
+            p.append(("region", .string(s.region)))
+            p.append(("service", .string(s.service)))
+            if s.addAuthDataTo != .headers { p.append(("addAuthDataTo", .string(s.addAuthDataTo.rawValue))) }
         }
         return .mapping(p)
     }

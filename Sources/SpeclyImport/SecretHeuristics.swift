@@ -45,6 +45,7 @@ enum SecretHeuristics {
         case .basic(_, let p): return check(p, "auth password")
         case .apiKey(_, let v, _): return check(v, "auth API key")
         case .oauth2(let o): return check(o.clientSecret, "auth client secret") + check(o.refreshToken, "auth refresh token")
+        case .awsSigV4(let s): return check(s.secretAccessKey, "auth AWS secret access key") + check(s.sessionToken, "auth AWS session token")
         default: return []
         }
     }

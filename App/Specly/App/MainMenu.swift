@@ -105,6 +105,7 @@ enum MainMenu {
         menu.addItem(item("Quick Switch…", #selector(MainWindowController.quickSwitch(_:)), "k"))
         menu.addItem(item("Switch Environment…", #selector(MainWindowController.switchEnvironment(_:)), "e"))
         menu.addItem(item("Variables…", #selector(MainWindowController.showVariables(_:)), "v", [.command, .option]))
+        menu.addItem(item("Cookies…", #selector(MainWindowController.showCookies(_:)), "k", [.command, .option]))
         menu.addItem(.separator())
         menu.addItem(item("Spec Drift for Response", #selector(MainWindowController.showDriftWindow(_:)), "d", [.command, .shift]))
         menu.addItem(item("Show Timeline", #selector(MainWindowController.showTimelineWindow(_:)), "t", [.command, .shift]))

@@ -233,24 +233,42 @@ public struct NIOHTTPTransport: HTTPTransport {
         var key: PoolKey
         /// The request lets the connection stay open afterwards.
         var requestAllowsReuse: Bool
+        /// Active proxy mode for this target (`.none` when direct or bypassed).
+        var activeProxy: ProxyConfiguration.Mode
+        /// Matched client certificate / custom CA config for this target, if any.
+        var clientCertificate: ClientCertificateConfig?
     }
 
     private func exchange(_ request: ResolvedRequest, options: TransportOptions,
                           onEvent: @escaping @Sendable (TransportEvent) -> Void) async throws -> ResponseRecord {
         let target = try Self.parse(request.url)
+        let activeProxy = options.proxy.activeMode(forHost: target.host, port: target.port)
+        let clientCert = ClientCertificateConfig.match(in: options.clientCertificates, host: target.host, port: target.port)
         // Files are checked and measured here, before anything is sent; they are read while sending.
         let body = try RequestBodyEncoder.plan(request.body, fileRoot: options.fileRoot, boundary: options.multipartBoundary)
-        let headerList = try Self.headers(for: request, target: target, body: body, options: options)
-        let head = Self.requestHead(request, target: target, headers: headerList)
+        var headerList = try Self.headers(for: request, target: target, body: body, options: options)
+        let useHTTPForwardProxy: Bool
+        if target.scheme == "http", case .http(_, _, let username, let password, _) = activeProxy {
+            useHTTPForwardProxy = true
+            if let proxyAuth = HTTPConnectProxyHandler.proxyAuthorizationHeader(username: username, password: password),
+               !headerList.contains(named: "Proxy-Authorization") {
+                headerList.append(HTTPHeader("Proxy-Authorization", proxyAuth))
+            }
+        } else {
+            useHTTPForwardProxy = false
+        }
+        let head = Self.requestHead(request, target: target, headers: headerList, absoluteURI: useHTTPForwardProxy)
         let key = PoolKey(scheme: target.scheme, host: target.host.lowercased(), port: target.port,
                           allowInsecureTLS: options.allowInsecureTLS, httpVersion: options.httpVersion,
-                          identity: options.identity, cookieJar: options.cookieJar.map(ObjectIdentifier.init))
+                          identity: options.identity, cookieJar: options.cookieJar.map(ObjectIdentifier.init),
+                          proxy: activeProxy, clientCertificate: clientCert)
         // Framing set by hand may not match the body we send; never keep such a connection.
         let handFraming = request.headers.contains(named: "Content-Length") || request.headers.contains(named: "Transfer-Encoding")
         let wantsClose = head.headers[canonicalForm: "Connection"].contains { $0.lowercased() == "close" }
         let prepared = Prepared(request: request, target: target, head: head, body: body,
                                 decode: options.decompress && head.headers.contains(name: "Accept-Encoding"), key: key,
-                                requestAllowsReuse: options.reuseConnections && !handFraming && !wantsClose)
+                                requestAllowsReuse: options.reuseConnections && !handFraming && !wantsClose,
+                                activeProxy: activeProxy, clientCertificate: clientCert)
         try Task.checkCancellation()
 
         var clock = Clock()
@@ -334,23 +352,36 @@ public struct NIOHTTPTransport: HTTPTransport {
         }
     }
 
-    /// DNS, TCP connect and TLS, with the protocol handlers installed for the ALPN result.
+    /// DNS, TCP connect, optional proxy tunnel, and TLS, with the protocol handlers installed for the ALPN result.
     private func connect(_ p: Prepared, options: TransportOptions, onEvent: @escaping @Sendable (TransportEvent) -> Void,
                          clock: Clock, dequeued: Double?) async throws -> (PooledConnection, ExchangeState) {
         // 1. DNS, on NIO's blocking pool so the phase is measured on its own.
-        let host = p.target.host
-        let port = p.target.port
+        // When using a proxy, resolve the proxy endpoint (not the target host).
+        let targetHost = p.target.host
+        let dialHost: String
+        let dialPort: Int
+        let dialAuthority: String
+        switch p.activeProxy {
+        case .none:
+            dialHost = targetHost
+            dialPort = p.target.port
+            dialAuthority = p.target.authority
+        case .http(let proxyHost, let proxyPort, _, _, _), .socks5(let proxyHost, let proxyPort, _, _):
+            dialHost = proxyHost
+            dialPort = proxyPort
+            dialAuthority = proxyHost.contains(":") ? "[\(proxyHost)]:\(proxyPort)" : "\(proxyHost):\(proxyPort)"
+        }
         // Every address, so the connect can fall back between them (Happy Eyeballs, below).
         let addresses: [SocketAddress]
         do {
             addresses = try await NIOThreadPool.singleton.runIfActive {
-                try AddressResolution.resolveAll(host: host, port: port)
+                try AddressResolution.resolveAll(host: dialHost, port: dialPort)
             }
         } catch {
-            throw TransportError(.dns, "cannot resolve '\(host)': \(error)")
+            throw TransportError(.dns, "cannot resolve '\(dialHost)': \(error)")
         }
         let dnsDone = clock.ms()
-        onEvent(.dnsResolved(address: Self.describe(addresses.first) ?? host))
+        onEvent(.dnsResolved(address: Self.describe(addresses.first) ?? dialHost))
         try Task.checkCancellation()
 
         let eventLoop = group.next()
@@ -369,12 +400,33 @@ public struct NIOHTTPTransport: HTTPTransport {
         if useTLS {
             var tls = TLSConfiguration.makeClientConfiguration()
             tls.applicationProtocols = options.httpVersion == .automatic ? ["h2", "http/1.1"] : ["http/1.1"]
+            if let clientCert = p.clientCertificate {
+                try clientCert.apply(to: &tls)
+            }
             if options.allowInsecureTLS { tls.certificateVerification = .none }
             do { sslContext = try NIOSSLContext(configuration: tls) } catch { throw TransportError(.tls, "TLS setup failed: \(error)") }
         } else {
             sslContext = nil
         }
-        let serverName: String? = (host.contains(":") || host.allSatisfy { $0.isNumber || $0 == "." }) ? nil : host
+
+        let proxySSLContext: NIOSSLContext?
+        let proxyServerName: String?
+        if case .http(let proxyHost, _, _, _, true) = p.activeProxy {
+            var proxyTLS = TLSConfiguration.makeClientConfiguration()
+            proxyTLS.applicationProtocols = ["http/1.1"]
+            if options.allowInsecureTLS { proxyTLS.certificateVerification = .none }
+            do {
+                proxySSLContext = try NIOSSLContext(configuration: proxyTLS)
+            } catch {
+                throw TransportError(.tls, "proxy TLS setup failed: \(error)")
+            }
+            proxyServerName = Self.sniServerName(for: proxyHost)
+        } else {
+            proxySSLContext = nil
+            proxyServerName = nil
+        }
+
+        let serverName = Self.sniServerName(for: targetHost)
         let core = ConnectionCore(opening: state)
         let pool = self.pool
         // Runs on the event loop: at connect for http://, inside the TLS handshake event for https://.
@@ -404,11 +456,83 @@ public struct NIOHTTPTransport: HTTPTransport {
                                              + options.connectTimeout.components.attoseconds / 1_000_000_000))
                 .channelOption(.tcpOption(.tcp_nodelay), value: 1)
                 .resolver(ResolvedAddresses(addresses, loop: eventLoop))
-                .connect(host: host, port: port).get()
+                .connect(host: dialHost, port: dialPort).get()
         } catch {
-            throw TransportError(.connect, "cannot connect to \(p.target.authority): \(error)")
+            throw TransportError(.connect, "cannot connect to \(dialAuthority): \(error)")
         }
-        // Install the handlers on the winner; TLS starts as the handler is added to the active channel.
+
+        // 2b. Optional TLS to the proxy itself (HTTPS proxy) and tunnel handshake (HTTP CONNECT or SOCKS5).
+        if let proxySSLContext {
+            do {
+                try await eventLoop.submit {
+                    try channel.pipeline.syncOperations.addHandler(
+                        try NIOSSLClientHandler(context: proxySSLContext, serverHostname: proxyServerName)
+                    )
+                }.get()
+            } catch {
+                channel.close(promise: nil)
+                throw TransportError(.tls, "cannot set up proxy TLS: \(error)")
+            }
+        }
+
+        var tunnelLeftover: ByteBuffer? = nil
+        switch p.activeProxy {
+        case .http(_, _, let username, let password, _) where useTLS:
+            let tunnelPromise = eventLoop.makePromise(of: ByteBuffer?.self)
+            do {
+                try await eventLoop.submit {
+                    let handler = HTTPConnectProxyHandler(
+                        targetHost: p.target.host,
+                        targetPort: p.target.port,
+                        username: username,
+                        password: password,
+                        promise: tunnelPromise
+                    )
+                    try channel.pipeline.syncOperations.addHandler(handler)
+                }.get()
+                tunnelLeftover = try await withTaskCancellationHandler {
+                    try await tunnelPromise.futureResult.get()
+                } onCancel: {
+                    eventLoop.execute {
+                        tunnelPromise.fail(TransportError(.cancelled, "the request was cancelled"))
+                        channel.close(promise: nil)
+                    }
+                }
+            } catch {
+                channel.close(promise: nil)
+                throw error
+            }
+        case .socks5(_, _, let username, let password):
+            let tunnelPromise = eventLoop.makePromise(of: ByteBuffer?.self)
+            do {
+                try await eventLoop.submit {
+                    let handler = SOCKS5ProxyHandler(
+                        targetHost: p.target.host,
+                        targetPort: p.target.port,
+                        username: username,
+                        password: password,
+                        promise: tunnelPromise
+                    )
+                    try channel.pipeline.syncOperations.addHandler(handler)
+                }.get()
+                tunnelLeftover = try await withTaskCancellationHandler {
+                    try await tunnelPromise.futureResult.get()
+                } onCancel: {
+                    eventLoop.execute {
+                        tunnelPromise.fail(TransportError(.cancelled, "the request was cancelled"))
+                        channel.close(promise: nil)
+                    }
+                }
+            } catch {
+                channel.close(promise: nil)
+                throw error
+            }
+        default:
+            break
+        }
+
+        // Install the handlers on the winner; target TLS starts as the handler is added to the active channel.
+        let leftoverToFire = tunnelLeftover
         do {
             try await eventLoop.submit {
                 if state.connected == nil { state.connected = clock.ms() }
@@ -418,6 +542,9 @@ public struct NIOHTTPTransport: HTTPTransport {
                 }
                 try sync.addHandler(ConnectionObserver(core: core, configure: configure))
                 if sslContext == nil { try configure(sync, nil) }
+                if let leftoverToFire, leftoverToFire.readableBytes > 0 {
+                    channel.pipeline.fireChannelRead(leftoverToFire)
+                }
             }.get()
         } catch {
             channel.close(promise: nil)
@@ -582,10 +709,15 @@ public struct NIOHTTPTransport: HTTPTransport {
         }
     }
 
-    static func requestHead(_ request: ResolvedRequest, target: Target, headers: [HTTPHeader]) -> HTTPRequestHead {
+    static func requestHead(_ request: ResolvedRequest, target: Target, headers: [HTTPHeader], absoluteURI: Bool = false) -> HTTPRequestHead {
         var h = HTTPHeaders()
         for x in headers { h.add(name: x.name, value: x.value) }
-        return HTTPRequestHead(version: .http1_1, method: HTTPMethod(rawValue: request.method), uri: target.requestTarget, headers: h)
+        let uri = absoluteURI ? "\(target.scheme)://\(target.authority)\(target.requestTarget)" : target.requestTarget
+        return HTTPRequestHead(version: .http1_1, method: HTTPMethod(rawValue: request.method), uri: uri, headers: h)
+    }
+
+    static func sniServerName(for host: String) -> String? {
+        (host.contains(":") || host.allSatisfy { $0.isNumber || $0 == "." }) ? nil : host
     }
 
     static func describe(_ address: SocketAddress?) -> String? {

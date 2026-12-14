@@ -13,7 +13,10 @@ struct PoolKey: Hashable, Sendable {
     var identity: String?
     /// The cookie jar object: separate jars are separate sessions even without an identity name.
     var cookieJar: ObjectIdentifier?
-    // A proxy, when supported, joins the key here.
+    /// Active proxy mode for this target (`.none` when direct or bypassed).
+    var proxy: ProxyConfiguration.Mode = .none
+    /// Matched client certificate / custom CA config for this host and port, if any.
+    var clientCertificate: ClientCertificateConfig? = nil
 }
 
 /// Permission to hold one HTTP/1.1 connection for a key (counted against ``ConnectionPool/Configuration/maxConnectionsPerKey``).

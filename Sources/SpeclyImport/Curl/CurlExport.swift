@@ -53,28 +53,38 @@ public enum CurlExport {
                                         secrets: FallbackStore(inner: store, shown: shown), dynamic: dynamic)
         var (resolved, session) = try resolver.resolveRequestDeferringSessionAuth(request, folders: folders, collection: collection)
         if let session {
-            let placement: TokenPlacement
             switch session {
-            case .oauth2(let o): placement = o.apply
-            case .login(let l): placement = l.apply
-            default: placement = .cookieJar
-            }
-            let token: String
-            if revealSecrets, let accessToken { token = accessToken } else { token = "{{accessToken}}"; shown.add("accessToken") }
-            let value = placement.value.replacingOccurrences(of: "{{accessToken}}", with: token)
-            switch placement.location {
-            case .header where !resolved.headers.contains(named: placement.name):
-                resolved.headers.append(HTTPHeader(placement.name, value))
-            case .query:
-                resolved.url = appendRawQuery(placement.name + "=" + value, to: resolved.url)
-            case .cookie:
-                if let i = resolved.headers.firstIndex(where: { $0.name.lowercased() == "cookie" }) {
-                    resolved.headers[i].value += "; \(placement.name)=\(value)"
-                } else {
-                    resolved.headers.append(HTTPHeader("Cookie", "\(placement.name)=\(value)"))
+            case .awsSigV4(let s):
+                let region = (try? resolver.resolve(s.region, location: "auth")) ?? s.region
+                let service = (try? resolver.resolve(s.service, location: "auth")) ?? s.service
+                let accessKey = (try? resolver.resolve(s.accessKeyID, location: "auth")) ?? s.accessKeyID
+                if !resolved.headers.contains(named: "Authorization") {
+                    resolved.headers.append(HTTPHeader("Authorization", "AWS4-HMAC-SHA256 Credential=\(accessKey)/<date>/\(region)/\(service)/aws4_request, SignedHeaders=host;x-amz-date, Signature=<computed>"))
                 }
-            case .header, .none:
-                break
+            default:
+                let placement: TokenPlacement
+                switch session {
+                case .oauth2(let o): placement = o.apply
+                case .login(let l): placement = l.apply
+                default: placement = .cookieJar
+                }
+                let token: String
+                if revealSecrets, let accessToken { token = accessToken } else { token = "{{accessToken}}"; shown.add("accessToken") }
+                let value = placement.value.replacingOccurrences(of: "{{accessToken}}", with: token)
+                switch placement.location {
+                case .header where !resolved.headers.contains(named: placement.name):
+                    resolved.headers.append(HTTPHeader(placement.name, value))
+                case .query:
+                    resolved.url = appendRawQuery(placement.name + "=" + value, to: resolved.url)
+                case .cookie:
+                    if let i = resolved.headers.firstIndex(where: { $0.name.lowercased() == "cookie" }) {
+                        resolved.headers[i].value += "; \(placement.name)=\(value)"
+                    } else {
+                        resolved.headers.append(HTTPHeader("Cookie", "\(placement.name)=\(value)"))
+                    }
+                case .header, .none:
+                    break
+                }
             }
         }
         // A placeholder in the query was percent-encoded with the other query values; show it as written.
@@ -207,6 +217,7 @@ public enum CurlExport {
             case .apiKey(let n, let v, _): texts += [n, v]
             case .oauth2(let o): texts += [o.apply.value, o.apply.name]
             case .login(let l): texts += [l.apply.value, l.apply.name]
+            case .awsSigV4(let s): texts += [s.accessKeyID, s.secretAccessKey, s.sessionToken ?? "", s.region, s.service]
             default: break
             }
         }

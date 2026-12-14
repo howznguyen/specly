@@ -1,4 +1,6 @@
 import AppKit
+import Foundation
+import SpeclyCore
 import SpeclyHTTP
 
 /// The app's own preferences (Settings window, ⌘,), kept in the app's user defaults.
@@ -8,6 +10,22 @@ import SpeclyHTTP
 @Observable
 final class AppSettings {
     static let shared = AppSettings()
+
+    enum ProxyModeChoice: String, CaseIterable, Identifiable {
+        case off
+        case http
+        case socks5
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .off: String(localized: "Off")
+            case .http: String(localized: "HTTP / HTTPS")
+            case .socks5: String(localized: "SOCKS5")
+            }
+        }
+    }
 
     enum Appearance: String, CaseIterable, Identifiable {
         case system, light, dark
@@ -56,9 +74,24 @@ final class AppSettings {
         static let refetch = "settings.specRefetchSeconds"
         static let autoCheckUpdates = "settings.checkForUpdatesAutomatically"
         static let skippedUpdateVersion = "settings.skippedUpdateVersion"
+        static let verifySSLCertificates = "settings.network.verifySSLCertificates"
+        static let proxyMode = "settings.network.proxyMode"
+        static let proxyHost = "settings.network.proxyHost"
+        static let proxyPort = "settings.network.proxyPort"
+        static let proxyUseTLS = "settings.network.proxyUseTLS"
+        static let proxyUsername = "settings.network.proxyUsername"
+        static let proxyBypassHosts = "settings.network.proxyBypassHosts"
+        static let clientCertificates = "settings.network.clientCertificates"
+    }
+
+    private static let proxyPasswordKey = SecretKey(collection: "app-settings", environment: "network", name: "proxy.password")
+
+    private static func certPassphraseKey(for id: UUID) -> SecretKey {
+        SecretKey(collection: "app-settings", environment: "network", name: "mtls.passphrase.\(id.uuidString)")
     }
 
     private let defaults: UserDefaults
+    private let secrets: SecretStore
     /// Set by launch arguments: the saved value is not applied this launch.
     private var appearanceOverridden = false
     private var accentOverridden = false
@@ -83,6 +116,31 @@ final class AppSettings {
     var specRefetchOverride: Int?
     /// Seconds between spec checks, or nil for "only when the API opens".
     var specRefetchSeconds: Int? { specRefetchOverride ?? specRefetch.seconds }
+
+    // MARK: Network & TLS settings
+
+    /// When true (default), server TLS certificates are verified strictly. When false, `allowInsecureTLS` is enabled.
+    var verifySSLCertificates: Bool { didSet { defaults.set(verifySSLCertificates, forKey: Key.verifySSLCertificates) } }
+    var proxyMode: ProxyModeChoice { didSet { defaults.set(proxyMode.rawValue, forKey: Key.proxyMode) } }
+    var proxyHost: String { didSet { defaults.set(proxyHost, forKey: Key.proxyHost) } }
+    var proxyPort: String { didSet { defaults.set(proxyPort, forKey: Key.proxyPort) } }
+    var proxyUseTLS: Bool { didSet { defaults.set(proxyUseTLS, forKey: Key.proxyUseTLS) } }
+    var proxyUsername: String { didSet { defaults.set(proxyUsername, forKey: Key.proxyUsername) } }
+    /// Stored in the Keychain (never in UserDefaults).
+    var proxyPassword: String {
+        didSet {
+            if proxyPassword.isEmpty {
+                try? secrets.removeSecret(for: Self.proxyPasswordKey)
+            } else {
+                try? secrets.setSecret(proxyPassword, for: Self.proxyPasswordKey)
+            }
+        }
+    }
+    var proxyBypassHosts: String { didSet { defaults.set(proxyBypassHosts, forKey: Key.proxyBypassHosts) } }
+    /// Per-host mTLS client certificates and optional custom CA bundles. Passphrases are stored in the Keychain only.
+    var clientCertificates: [ClientCertificateConfig] {
+        didSet { persistClientCertificates() }
+    }
 
     /// Test and scripted runs (``SecretStoreChoice/inMemory``) write to a throwaway suite that is
     /// removed when the app quits, so a check never changes the owner's saved settings.
@@ -116,8 +174,9 @@ final class AppSettings {
         }
     }
 
-    init(defaults: UserDefaults = AppSettings.makeDefaults()) {
+    init(defaults: UserDefaults = AppSettings.makeDefaults(), secrets: SecretStore = SecretStoreChoice.shared) {
         self.defaults = defaults
+        self.secrets = secrets
         appearance = defaults.string(forKey: Key.appearance).flatMap(Appearance.init(rawValue:)) ?? .system
         accent = defaults.string(forKey: Key.accent).flatMap(AccentChoice.init(rawValue:)) ?? .green
         requestTimeoutSeconds = defaults.object(forKey: Key.timeout) as? Int ?? 30
@@ -128,6 +187,70 @@ final class AppSettings {
         specRefetch = (defaults.object(forKey: Key.refetch) as? Int).flatMap(RefetchInterval.init(rawValue:)) ?? .fiveMinutes
         checkForUpdatesAutomatically = defaults.object(forKey: Key.autoCheckUpdates) as? Bool ?? true
         skippedUpdateVersion = defaults.string(forKey: Key.skippedUpdateVersion)
+
+        verifySSLCertificates = defaults.object(forKey: Key.verifySSLCertificates) as? Bool ?? true
+        proxyMode = defaults.string(forKey: Key.proxyMode).flatMap(ProxyModeChoice.init(rawValue:)) ?? .off
+        proxyHost = defaults.string(forKey: Key.proxyHost) ?? ""
+        proxyPort = defaults.string(forKey: Key.proxyPort) ?? ""
+        proxyUseTLS = defaults.bool(forKey: Key.proxyUseTLS)
+        proxyUsername = defaults.string(forKey: Key.proxyUsername) ?? ""
+        proxyPassword = (try? secrets.secret(for: Self.proxyPasswordKey)) ?? ""
+        proxyBypassHosts = defaults.string(forKey: Key.proxyBypassHosts) ?? "localhost, 127.0.0.1"
+
+        if let data = defaults.data(forKey: Key.clientCertificates),
+           let decoded = try? JSONDecoder().decode([ClientCertificateConfig].self, from: data) {
+            clientCertificates = decoded.map { entry in
+                var hydrated = entry
+                if let pass = (try? secrets.secret(for: Self.certPassphraseKey(for: entry.id))) ?? nil, !pass.isEmpty {
+                    hydrated.passphrase = pass
+                }
+                return hydrated
+            }
+        } else {
+            clientCertificates = []
+        }
+    }
+
+    private func persistClientCertificates() {
+        let stripped = clientCertificates.map { entry -> ClientCertificateConfig in
+            let key = Self.certPassphraseKey(for: entry.id)
+            if let pass = entry.passphrase, !pass.isEmpty {
+                try? secrets.setSecret(pass, for: key)
+            } else {
+                try? secrets.removeSecret(for: key)
+            }
+            var copy = entry
+            copy.passphrase = nil
+            return copy
+        }
+        if let data = try? JSONEncoder().encode(stripped) {
+            defaults.set(data, forKey: Key.clientCertificates)
+        }
+    }
+
+    func removeClientCertificate(id: UUID) {
+        try? secrets.removeSecret(for: Self.certPassphraseKey(for: id))
+        clientCertificates.removeAll { $0.id == id }
+    }
+
+    /// Builds the active `ProxyConfiguration` from saved settings.
+    var proxyConfiguration: ProxyConfiguration {
+        let host = proxyHost.trimmingCharacters(in: .whitespacesAndNewlines)
+        let port = Int(proxyPort.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
+        guard !host.isEmpty, (1...65535).contains(port) else { return .none }
+        let user = proxyUsername.trimmingCharacters(in: .whitespacesAndNewlines)
+        let pass = proxyPassword
+        let optUser: String? = user.isEmpty ? nil : user
+        let optPass: String? = pass.isEmpty ? nil : pass
+        let bypass = ProxyConfiguration.parseBypassHosts(proxyBypassHosts)
+        switch proxyMode {
+        case .off:
+            return .none
+        case .http:
+            return .http(host: host, port: port, username: optUser, password: optPass, useTLS: proxyUseTLS, bypassHosts: bypass)
+        case .socks5:
+            return .socks5(host: host, port: port, username: optUser, password: optPass, bypassHosts: bypass)
+        }
     }
 
     /// Applies the saved appearance and accent, unless a launch argument set them.
@@ -144,7 +267,13 @@ final class AppSettings {
 
     /// Transport options for a request sent from the request pane.
     func transportOptions() -> TransportOptions {
-        TransportOptions(timeout: requestTimeoutSeconds > 0 ? .seconds(requestTimeoutSeconds) : nil,
-                         followRedirects: followRedirects, maxRedirects: maxRedirects)
+        TransportOptions(
+            timeout: requestTimeoutSeconds > 0 ? .seconds(requestTimeoutSeconds) : nil,
+            allowInsecureTLS: !verifySSLCertificates,
+            followRedirects: followRedirects,
+            maxRedirects: maxRedirects,
+            proxy: proxyConfiguration,
+            clientCertificates: clientCertificates
+        )
     }
 }

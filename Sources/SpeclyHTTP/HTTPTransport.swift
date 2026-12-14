@@ -82,16 +82,23 @@ public struct TransportOptions: Sendable {
     /// The identity (account) this request runs as. Connections are never shared across identities
     /// (nor across cookie jars).
     public var identity: String?
+    /// Outgoing HTTP/HTTPS or SOCKS5 proxy configuration (with bypass hosts). Default `.none`.
+    public var proxy: ProxyConfiguration
+    /// Per-host client certificate (mTLS) and custom CA bundle configurations.
+    public var clientCertificates: [ClientCertificateConfig]
 
     public init(timeout: Duration? = .seconds(30), connectTimeout: Duration = .seconds(10), allowInsecureTLS: Bool = false,
                 httpVersion: HTTPVersionPreference = .automatic, followRedirects: Bool = false, maxRedirects: Int = 10,
                 decompress: Bool = true, addDefaultHeaders: Bool = true, userAgent: String = TransportOptions.defaultUserAgent,
                 cookieJar: CookieJar? = nil, fileRoot: URL? = nil, multipartBoundary: String? = nil,
                 maxBodySize: Int = 256 << 20, reuseConnections: Bool = true, identity: String? = nil,
-                sentBodyCaptureLimit: Int = 1 << 20) {
+                sentBodyCaptureLimit: Int = 1 << 20, proxy: ProxyConfiguration = .none,
+                clientCertificates: [ClientCertificateConfig] = []) {
         self.sentBodyCaptureLimit = sentBodyCaptureLimit
         self.reuseConnections = reuseConnections
         self.identity = identity
+        self.proxy = proxy
+        self.clientCertificates = clientCertificates
         self.timeout = timeout
         self.connectTimeout = connectTimeout
         self.allowInsecureTLS = allowInsecureTLS
