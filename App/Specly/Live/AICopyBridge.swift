@@ -91,8 +91,8 @@ enum AICopyBridge {
     // MARK: Private helpers
 
     /// Gathers active secret values (environment, identity, run variables, and session tokens) so
-    /// ``BugReportExport`` scrubs them everywhere in the report, even if echoed back by the server.
-    private static func collectSecrets(model: AppModel) -> [BugReportExport.SecretEntry] {
+    /// ``BugReportExport`` and ``ResponseSnapshot`` scrub them everywhere, even if echoed back by the server.
+    static func collectSecrets(model: AppModel) -> [BugReportExport.SecretEntry] {
         var entries: [BugReportExport.SecretEntry] = []
 
         // 1. Secret run variables captured in memory.

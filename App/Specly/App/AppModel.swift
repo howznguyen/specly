@@ -138,6 +138,12 @@ final class AppModel {
     private var sendTask: Task<Void, Never>?
     /// Last response per row (live), so switching requests shows each one's own result.
     var responses: [String: ResponseState] = [:]
+    /// Rolling in-memory ring buffer of redacted response snapshots (most recent first) for Response Diff.
+    var responseSnapshots: [ResponseSnapshot] = []
+    /// Pinned baseline snapshot per endpoint key so switching environments compares immediately.
+    var pinnedBaselines: [String: ResponseSnapshot] = [:]
+    /// Latest recorded snapshot ID per request ID.
+    var currentResponseSnapshotIDs: [String: UUID] = [:]
     /// Protocol toggle for the dedicated WebSocket workbench pane.
     var isWebSocketMode = false
     /// Active WebSocket workbench session.
@@ -244,6 +250,7 @@ final class AppModel {
             let sample = MockData.response(for: mode)
             let document = JSONDocument(text: sample.body, annotations: sample.annotations)
             self.lastSendResult = sample.issues.isEmpty ? .ok : .bad
+            self.recordResponseSnapshot(for: self.selectedRequestID, sample: sample)
             withMotion(Motion.fast) {
                 self.response = .loaded(sample, document)
             }
@@ -267,6 +274,9 @@ final class AppModel {
         scriptRuns = [:]
         lastResults = [:]
         responses = [:]
+        responseSnapshots = []
+        pinnedBaselines = [:]
+        currentResponseSnapshotIDs = [:]
         collapsedGroups = []
         baseURL = api.baseURLs.first ?? ""
         authStore = AuthSettingsStore(source: api.specURL, secrets: secrets)
@@ -328,6 +338,9 @@ final class AppModel {
         scriptRuns = [:]
         lastResults = [:]
         responses = [:]
+        responseSnapshots = []
+        pinnedBaselines = [:]
+        currentResponseSnapshotIDs = [:]
         collapsedGroups = []
         baseURL = store.activeEnvironmentName ?? ""
         authStore = AuthSettingsStore(collection: store.collection, secrets: secrets,
@@ -901,6 +914,7 @@ final class AppModel {
                 let spec: SpecStatus = display.unchecked && display.issues.isEmpty ? .none
                     : display.mismatchCount > 0 ? .bad : display.issues.isEmpty ? .ok : .warn
                 self.lastResults[id] = (record.status, spec)
+                self.recordResponseSnapshot(for: id, sample: display, durationMs: record.timings.total)
                 if live.hasSpec, spec != .none {
                     let target = live.specURL.isFileURL ? live.specURL.standardizedFileURL.path : live.sourceURL.absoluteString
                     RecentsStore.shared.updateStatus(spec, forTarget: target)
@@ -1125,6 +1139,205 @@ final class AppModel {
             specChangesApplied = true
             specSync = .inSync(ago: String(localized: "just now"))
         }
+    }
+
+    // MARK: Response Snapshots & Diff
+
+    private static let maxSnapshotsPerEndpoint = 20
+    private static let maxTotalSnapshots = 100
+    private static let maxSnapshotBodyBytes = 512 * 1024
+
+    private static let snapshotTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "HH:mm:ss"
+        return formatter
+    }()
+
+    /// Stable human-readable endpoint key (e.g. `GET /users/{id}`) that stays identical across environments.
+    var currentEndpointKey: String {
+        endpointKey(for: selectedRequestID)
+    }
+
+    func endpointKey(for requestID: String) -> String {
+        if let item = groups.lazy.flatMap(\.items).first(where: { $0.id == requestID }) {
+            return "\(item.method.rawValue) \(item.path)"
+        }
+        return requestID
+    }
+
+    /// Snapshot corresponding to the currently displayed response, if one was recorded.
+    var currentResponseSnapshot: ResponseSnapshot? {
+        if let id = currentResponseSnapshotIDs[selectedRequestID],
+           let found = responseSnapshots.first(where: { $0.id == id })
+        {
+            return found
+        }
+        let key = currentEndpointKey
+        return responseSnapshots.first(where: { $0.endpointKey == key })
+    }
+
+    /// Pinned baseline snapshot for the currently selected endpoint.
+    var pinnedBaselineForCurrentEndpoint: ResponseSnapshot? {
+        pinnedBaselines[currentEndpointKey]
+    }
+
+    /// True when the currently displayed response is pinned as baseline for its endpoint.
+    var isCurrentResponsePinnedAsBaseline: Bool {
+        guard let current = currentResponseSnapshot, let pinned = pinnedBaselineForCurrentEndpoint else {
+            return false
+        }
+        return current.id == pinned.id
+    }
+
+    /// Snapshots ordered for comparison pickers: pinned baseline + current endpoint runs first,
+    /// followed by other workspace snapshots.
+    var snapshotsForCurrentComparison: [ResponseSnapshot] {
+        let key = currentEndpointKey
+        var ordered: [ResponseSnapshot] = []
+        var seen: Set<UUID> = []
+
+        if let pinned = pinnedBaselines[key], seen.insert(pinned.id).inserted {
+            ordered.append(pinned)
+        }
+        for snap in responseSnapshots where snap.endpointKey == key {
+            if seen.insert(snap.id).inserted { ordered.append(snap) }
+        }
+        for snap in pinnedBaselines.values where seen.insert(snap.id).inserted {
+            ordered.append(snap)
+        }
+        for snap in responseSnapshots where seen.insert(snap.id).inserted {
+            ordered.append(snap)
+        }
+        return ordered
+    }
+
+    /// True when at least two distinct snapshots are available to compare.
+    var canCompareCurrentResponse: Bool {
+        snapshotsForCurrentComparison.count >= 2
+    }
+
+    /// Selects the most useful default (baseline, current) pair for the diff sheet.
+    func defaultDiffPair() -> (left: ResponseSnapshot, right: ResponseSnapshot)? {
+        let candidates = snapshotsForCurrentComparison
+        guard candidates.count >= 2 else { return nil }
+        let right = currentResponseSnapshot ?? candidates[0]
+        let key = currentEndpointKey
+
+        if let pinned = pinnedBaselines[key], pinned.id != right.id {
+            return (pinned, right)
+        }
+        if let previousSameEndpoint = candidates.first(where: { $0.endpointKey == key && $0.id != right.id }) {
+            return (previousSameEndpoint, right)
+        }
+        if let other = candidates.first(where: { $0.id != right.id }) {
+            return (other, right)
+        }
+        return nil
+    }
+
+    /// Pins or unpins the current response as the baseline for this endpoint. Returns `true` if now pinned.
+    @discardableResult
+    func togglePinCurrentResponseAsBaseline() -> Bool {
+        guard let current = currentResponseSnapshot else { return false }
+        let key = current.endpointKey
+        if pinnedBaselines[key]?.id == current.id {
+            pinnedBaselines.removeValue(forKey: key)
+            return false
+        }
+        pinnedBaselines[key] = current
+        return true
+    }
+
+    /// Records a redacted snapshot in the rolling ring buffer.
+    func recordResponseSnapshot(for requestID: String, sample: ResponseDisplay, durationMs: Double? = nil) {
+        let key = endpointKey(for: requestID)
+        let now = Date()
+        let envLabel = snapshotEnvironmentLabel()
+        let identityLabel: String? = isLive ? activeIdentity : identity.name
+        let timeText = Self.snapshotTimeFormatter.string(from: now)
+
+        var labelParts: [String] = []
+        if let envLabel, !envLabel.isEmpty {
+            labelParts.append(envLabel)
+        }
+        if !isLive {
+            labelParts.append(backend == .matching ? "matching" : "drifting")
+        } else if let identityLabel, !identityLabel.isEmpty {
+            labelParts.append(identityLabel)
+        }
+        labelParts.append(timeText)
+        let label = labelParts.joined(separator: " · ")
+
+        let bodyText: String?
+        if let rawData = sample.rawData {
+            if rawData.isEmpty {
+                bodyText = ""
+            } else if let decoded = String(data: rawData.prefix(Self.maxSnapshotBodyBytes), encoding: .utf8) {
+                bodyText = decoded
+            } else {
+                // Binary payload (image/PDF/octet-stream): omit body text so diff tracks metadata cleanly.
+                bodyText = nil
+            }
+        } else {
+            let text = sample.rawBody ?? JSONDocument.strippingGhostLines(sample.body)
+            bodyText = text.utf8.count > Self.maxSnapshotBodyBytes
+                ? String(decoding: Data(text.utf8.prefix(Self.maxSnapshotBodyBytes)), as: UTF8.self)
+                : text
+        }
+
+        let snapshot = ResponseSnapshot.redacted(
+            endpointKey: key,
+            label: label,
+            environment: envLabel,
+            identity: identityLabel,
+            timestamp: now,
+            statusCode: sample.statusCode,
+            statusText: sample.statusText.isEmpty ? HTTPStatusText.phrase(sample.statusCode) : sample.statusText,
+            durationMs: durationMs ?? Double(sample.durationMs),
+            byteCount: sample.sizeBytes,
+            headers: sample.headers.map { HTTPHeader($0.0, $0.1) },
+            contentType: sample.contentTypeHeader,
+            bodyText: bodyText,
+            secrets: AICopyBridge.collectSecrets(model: self)
+        )
+
+        responseSnapshots.insert(snapshot, at: 0)
+        currentResponseSnapshotIDs[requestID] = snapshot.id
+        trimResponseSnapshots()
+    }
+
+    private func snapshotEnvironmentLabel() -> String? {
+        if !isLive {
+            return environment.name.lowercased()
+        }
+        if let activeEnv = diskStore?.activeEnvironmentName, !activeEnv.isEmpty {
+            return activeEnv
+        }
+        let trimmed = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if let url = URL(string: trimmed), let host = url.host, !host.isEmpty {
+            if host == "localhost" || host == "127.0.0.1" || host == "::1" {
+                return url.port.map { "local:\($0)" } ?? "local"
+            }
+            return host
+        }
+        return trimmed
+    }
+
+    private func trimResponseSnapshots() {
+        var countsByEndpoint: [String: Int] = [:]
+        var kept: [ResponseSnapshot] = []
+        kept.reserveCapacity(min(responseSnapshots.count, Self.maxTotalSnapshots))
+
+        for snap in responseSnapshots {
+            let count = countsByEndpoint[snap.endpointKey, default: 0]
+            if count < Self.maxSnapshotsPerEndpoint && kept.count < Self.maxTotalSnapshots {
+                kept.append(snap)
+                countsByEndpoint[snap.endpointKey] = count + 1
+            }
+        }
+        responseSnapshots = kept
     }
 }
 
