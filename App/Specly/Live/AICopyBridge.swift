@@ -138,6 +138,16 @@ enum AICopyBridge {
             }
         }
 
+        // 4. Literal AWS SigV4 secrets if typed inline instead of via {{secret}} variables.
+        if case let .awsSigV4(settings) = model.effectiveAuth.auth {
+            if !settings.secretAccessKey.isEmpty, !BugReportExport.isOnlyTemplates(settings.secretAccessKey) {
+                entries.append(.init(value: settings.secretAccessKey))
+            }
+            if let st = settings.sessionToken, !st.isEmpty, !BugReportExport.isOnlyTemplates(st) {
+                entries.append(.init(value: st))
+            }
+        }
+
         return entries
     }
 

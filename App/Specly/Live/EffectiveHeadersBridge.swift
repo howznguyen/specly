@@ -34,8 +34,12 @@ enum EffectiveHeadersBridge {
         return preview.headers.map { header in
             guard header.source == .auth, !header.placeholder else { return header }
             var masked = header
+            let lower = header.name.lowercased()
+            if lower == "x-amz-date" || lower == "x-amz-content-sha256" {
+                return header
+            }
             let scheme = header.value.split(separator: " ", maxSplits: 1).first.map(String.init) ?? ""
-            masked.value = ["Bearer", "Basic", "Token"].contains(scheme) ? scheme + " ••••••" : "••••••"
+            masked.value = ["Bearer", "Basic", "Token", "AWS4-HMAC-SHA256"].contains(scheme) ? scheme + " ••••••" : "••••••"
             return masked
         }
     }

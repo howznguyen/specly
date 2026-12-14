@@ -135,12 +135,27 @@ final class HTTP1RequestWriter: ChannelOutboundHandler, RemovableChannelHandler 
         }
         switch unwrapOutboundIn(data) {
         case .head(let head):
-            var text = "\(head.method.rawValue) \(head.uri) HTTP/\(head.version.major).\(head.version.minor)\r\n"
-            for h in head.headers { text += "\(h.name): \(h.value)\r\n" }
-            text += "\r\n"
+            var wireText = "\(head.method.rawValue) \(head.uri) HTTP/\(head.version.major).\(head.version.minor)\r\n"
+            var loggedText = wireText
+            var loggedHeaders: [HTTPHeader] = []
+            loggedHeaders.reserveCapacity(head.headers.count)
+            for h in head.headers {
+                wireText += "\(h.name): \(h.value)\r\n"
+                if h.name.caseInsensitiveCompare("Proxy-Authorization") == .orderedSame {
+                    let scheme = h.value.split(separator: " ", maxSplits: 1).first.map(String.init) ?? ""
+                    let redacted = scheme.isEmpty ? "<redacted>" : "\(scheme) <redacted>"
+                    loggedText += "\(h.name): \(redacted)\r\n"
+                    loggedHeaders.append(HTTPHeader(h.name, redacted))
+                } else {
+                    loggedText += "\(h.name): \(h.value)\r\n"
+                    loggedHeaders.append(HTTPHeader(h.name, h.value))
+                }
+            }
+            wireText += "\r\n"
+            loggedText += "\r\n"
             state.sent = SentRequest(method: head.method.rawValue, url: state.url, httpVersion: "HTTP/1.1",
-                                     headers: head.headers.map { HTTPHeader($0.name, $0.value) }, head: text, body: Data())
-            context.write(wrapOutboundOut(context.channel.allocator.buffer(string: text)), promise: promise)
+                                     headers: loggedHeaders, head: loggedText, body: Data())
+            context.write(wrapOutboundOut(context.channel.allocator.buffer(string: wireText)), promise: promise)
         case .body(.byteBuffer(let b)):
             state.recordSentBody(b.readableBytesView)
             context.write(wrapOutboundOut(b), promise: promise)

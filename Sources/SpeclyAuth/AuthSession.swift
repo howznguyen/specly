@@ -46,10 +46,14 @@ public actor AuthSession {
         return states[k]
     }
 
-    /// Applies the token for `flow`, logging in or refreshing first when there is no fresh token.
+    /// Applies the token for `flow`, logging in or refreshing first when there is no fresh token,
+    /// or signs the request for AWS Signature v4.
     /// `resolver` resolves the flow's templates (identity and environment variables).
     public func authorize(_ request: ResolvedRequest, flow: Auth, resolver: VariableResolver) async throws -> ResolvedRequest {
-        try await authorizeTracked(request, flow: flow, resolver: resolver, onEvent: { _ in }).request
+        if case .awsSigV4(let settings) = flow {
+            return try AWSSigV4Signer.sign(request, settings: settings, resolver: resolver, now: options.now()).request
+        }
+        return try await authorizeTracked(request, flow: flow, resolver: resolver, onEvent: { _ in }).request
     }
 
     /// Sends `request` with this session's cookie jar and identity.
@@ -59,6 +63,7 @@ public actor AuthSession {
     /// once more; a second 401 is returned as the response with ``AuthorizedResponse/unauthorizedAfterResend`` set
     /// (nothing more is sent). Failed login, refresh or token calls throw ``AuthError``. If another send already
     /// replaced the token this request was sent with, it is resent with the new token without another login.
+    /// With ``Auth/awsSigV4(_:)``, the outgoing request is signed with AWS Signature Version 4 right before sending.
     /// `flow` nil (or static auth): only the cookie jar and identity apply.
     public func send(_ request: ResolvedRequest, flow: Auth?, resolver: VariableResolver, options sendOptions: TransportOptions,
                      onEvent: @escaping @Sendable (AuthEvent) -> Void = { _ in }) async throws -> AuthorizedResponse {
@@ -66,6 +71,18 @@ public actor AuthSession {
         opts.cookieJar = cookieJar
         if let identity = key.identity { opts.identity = identity }
         let forward: @Sendable (TransportEvent) -> Void = { onEvent(.transport($0)) }
+        if case .awsSigV4(let settings)? = flow {
+            let signed = try AWSSigV4Signer.sign(
+                request,
+                settings: settings,
+                resolver: resolver,
+                fileRoot: opts.fileRoot,
+                multipartBoundary: opts.multipartBoundary,
+                now: options.now()
+            ).request
+            let response = try await transport.send(signed, options: opts, onEvent: forward)
+            return AuthorizedResponse(response: response, authExchanges: [], resent: false)
+        }
         guard let flow, flow.needsSession else {
             let response = try await transport.send(request, options: opts, onEvent: forward)
             return AuthorizedResponse(response: response, authExchanges: [], resent: false)

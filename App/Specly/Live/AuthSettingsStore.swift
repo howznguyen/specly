@@ -138,6 +138,9 @@ struct CredentialField: Hashable, Sendable {
         case "apiKey": String(localized: "Key")
         case "clientId": String(localized: "Client ID")
         case "clientSecret": String(localized: "Client secret")
+        case "awsAccessKeyId": String(localized: "Access Key ID")
+        case "awsSecretKey": String(localized: "Secret Access Key")
+        case "awsSessionToken": String(localized: "Session Token")
         default: rawValue
         }
     }
@@ -171,6 +174,8 @@ struct CredentialField: Hashable, Sendable {
                 default: break
                 }
             }
+        case let .awsSigV4(settings):
+            templates = [settings.accessKeyID, settings.secretAccessKey, settings.sessionToken, settings.region, settings.service].compactMap { $0 }
         }
         var names: [String] = []
         for template in templates {

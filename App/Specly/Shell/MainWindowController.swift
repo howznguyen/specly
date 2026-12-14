@@ -272,10 +272,11 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
         static let quickSwitch = NSToolbarItem.Identifier("quickSwitch")
         static let share = NSToolbarItem.Identifier("share")
         static let variables = NSToolbarItem.Identifier("variables")
+        static let cookies = NSToolbarItem.Identifier("cookies")
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, Item.environment, Item.identity, Item.variables, .flexibleSpace, Item.sync, .space, Item.quickSwitch, Item.openServer, Item.share]
+        [.toggleSidebar, .sidebarTrackingSeparator, Item.environment, Item.identity, Item.variables, Item.cookies, .flexibleSpace, Item.sync, .space, Item.quickSwitch, Item.openServer, Item.share]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -343,6 +344,16 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
             item.image = NSImage(systemSymbolName: "curlybraces", accessibilityDescription: String(localized: "Variables"))
             item.target = self
             item.action = #selector(showVariables(_:))
+            item.isBordered = true
+            return item
+        case Item.cookies where model.isLive:
+            let item = NSToolbarItem(itemIdentifier: id)
+            item.label = String(localized: "Cookies")
+            item.paletteLabel = String(localized: "Cookies")
+            item.toolTip = String(localized: "Manage cookies for the active session (⌥⌘K)")
+            item.image = NSImage(systemSymbolName: "tray.full", accessibilityDescription: String(localized: "Cookies"))
+            item.target = self
+            item.action = #selector(showCookies(_:))
             item.isBordered = true
             return item
         case Item.quickSwitch:
@@ -702,6 +713,12 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
         presentSheet(VariablesPanel(model: model, addName: name, onClose: { [weak self] in self?.dismissSheet() }))
     }
 
+    /// Request > Cookies… (⌥⌘K) or the Cookies button: inspects and edits the active session's cookie jar.
+    @objc func showCookies(_ sender: Any?) {
+        guard model.isLive, model.live != nil || model.authStore != nil else { NSSound.beep(); return }
+        presentSheet(CookieManagerSheet(model: model, onClose: { [weak self] in self?.dismissSheet() }))
+    }
+
     func showImport(kind: ImportSheet.Kind) {
         presentSheet(ImportSheet(
             model: model,
@@ -854,6 +871,8 @@ extension MainWindowController: NSMenuItemValidation {
             return !model.isLive || model.isDiskCollection || !(model.live?.baseURLs.isEmpty ?? true)
         case #selector(showVariables(_:)):
             return model.isLive && model.authStore != nil
+        case #selector(showCookies(_:)):
+            return model.isLive && (model.live != nil || model.authStore != nil)
         case #selector(copyAsCurl(_:)):
             return model.isLive && model.currentDraft != nil
         case #selector(showCollectionRunner(_:)):

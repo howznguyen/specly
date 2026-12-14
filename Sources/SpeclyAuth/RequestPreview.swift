@@ -109,7 +109,7 @@ public struct RequestPreview: Codable, Equatable, Sendable {
         var withAuth = request
         var session: Auth?
         if let auth {
-            if auth.needsSession { session = auth } else { withAuth = try resolver.applyStaticAuth(auth, to: request) }
+            if auth.needsSession || auth.needsSigning { session = auth } else { withAuth = try resolver.applyStaticAuth(auth, to: request) }
         }
         return try build(withAuth, userCount: userCount, sessionAuth: session, resolver: resolver, options: options,
                          tokenState: tokenState, specHeaders: specHeaders, now: now)
@@ -125,7 +125,27 @@ public struct RequestPreview: Codable, Equatable, Sendable {
         var out = request
         var tokenNote: String?
         var tokenPending = false
-        if let flow = sessionAuth, let placement = placement(of: flow) {
+        if case .awsSigV4(let settings)? = sessionAuth {
+            let signed = try AWSSigV4Signer.sign(
+                out,
+                settings: settings,
+                resolver: resolver,
+                fileRoot: options.fileRoot,
+                multipartBoundary: options.multipartBoundary,
+                now: now
+            )
+            out = signed.request
+            // Redact session token in previews so temporary STS credentials are never leaked in plaintext.
+            out.headers = out.headers.map { header in
+                if header.name.caseInsensitiveCompare("X-Amz-Security-Token") == .orderedSame {
+                    return HTTPHeader(header.name, "<redacted>")
+                }
+                return header
+            }
+            if settings.addAuthDataTo == .query {
+                out.url = BugReportExport.redactURL(out.url)
+            }
+        } else if let flow = sessionAuth, let placement = placement(of: flow) {
             let fresh = tokenState.map { $0.accessToken != nil && $0.isFresh(at: now, skew: skew) } ?? false
             let hasToken = tokenState?.accessToken != nil
             let state = tokenState.flatMap { $0.accessToken == nil ? nil : $0 }

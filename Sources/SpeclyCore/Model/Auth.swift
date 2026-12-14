@@ -24,6 +24,8 @@ public enum Auth: Equatable, Hashable, Sendable {
     case oauth2(OAuth2Settings)
     /// Log in with a request, take the token from the response and put it on every request.
     case login(LoginFlow)
+    /// AWS Signature Version 4 request signing (headers or presigned query parameters).
+    case awsSigV4(AWSSigV4Settings)
 
     /// The `type:` value used on disk and in JSON.
     public var typeName: String {
@@ -35,6 +37,7 @@ public enum Auth: Equatable, Hashable, Sendable {
         case .apiKey: "apiKey"
         case .oauth2: "oauth2"
         case .login: "login"
+        case .awsSigV4: "awsSigV4"
         }
     }
 
@@ -45,12 +48,105 @@ public enum Auth: Equatable, Hashable, Sendable {
         default: false
         }
     }
+
+    /// True for ``awsSigV4(_:)``: signing happens per outgoing request right before transport send.
+    public var needsSigning: Bool {
+        switch self {
+        case .awsSigV4: true
+        default: false
+        }
+    }
 }
 
 /// Where an API key goes.
 public enum APIKeyLocation: String, Codable, Equatable, Hashable, Sendable {
     case header
     case query
+}
+
+// MARK: - AWS Signature v4
+
+/// Where AWS Signature v4 authentication parameters are placed on the request.
+public enum AWSSigV4Location: String, Codable, Equatable, Hashable, Sendable, CaseIterable {
+    /// Standard HTTP headers (`Authorization`, `X-Amz-Date`, optional `X-Amz-Security-Token` / `X-Amz-Content-Sha256`).
+    case headers
+    /// Presigned URL query parameters (`X-Amz-Algorithm`, `X-Amz-Credential`, `X-Amz-Date`, `X-Amz-SignedHeaders`, `X-Amz-Signature`, optional `X-Amz-Security-Token`).
+    case query
+}
+
+/// AWS Signature Version 4 settings. Every text field supports `{{variable}}` templates so credentials
+/// can come from secret variables.
+public struct AWSSigV4Settings: Codable, Equatable, Hashable, Sendable, CustomStringConvertible, CustomDebugStringConvertible {
+    public var accessKeyID: String
+    /// Typically a secret variable such as `{{awsSecretKey}}`.
+    public var secretAccessKey: String
+    /// Optional STS temporary session token (e.g. `{{awsSessionToken}}`).
+    public var sessionToken: String?
+    /// AWS region identifier (e.g. `us-east-1`).
+    public var region: String
+    /// AWS service signing name (e.g. `execute-api`, `s3`, `es`).
+    public var service: String
+    /// Place auth data in HTTP headers (default) or query parameters (presigned URL).
+    public var addAuthDataTo: AWSSigV4Location
+
+    public init(
+        accessKeyID: String = "",
+        secretAccessKey: String = "",
+        sessionToken: String? = nil,
+        region: String = "us-east-1",
+        service: String = "execute-api",
+        addAuthDataTo: AWSSigV4Location = .headers
+    ) {
+        self.accessKeyID = accessKeyID
+        self.secretAccessKey = secretAccessKey
+        self.sessionToken = sessionToken
+        self.region = region
+        self.service = service
+        self.addAuthDataTo = addAuthDataTo
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case accessKeyID = "accessKeyId"
+        case secretAccessKey
+        case sessionToken
+        case region
+        case service
+        case addAuthDataTo
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        accessKeyID = try c.decodeIfPresent(String.self, forKey: .accessKeyID) ?? ""
+        secretAccessKey = try c.decodeIfPresent(String.self, forKey: .secretAccessKey) ?? ""
+        sessionToken = try c.decodeIfPresent(String.self, forKey: .sessionToken)
+        region = try c.decodeIfPresent(String.self, forKey: .region) ?? ""
+        service = try c.decodeIfPresent(String.self, forKey: .service) ?? ""
+        addAuthDataTo = try c.decodeIfPresent(AWSSigV4Location.self, forKey: .addAuthDataTo) ?? .headers
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accessKeyID, forKey: .accessKeyID)
+        try c.encode(secretAccessKey, forKey: .secretAccessKey)
+        try c.encodeIfPresent(sessionToken, forKey: .sessionToken)
+        try c.encode(region, forKey: .region)
+        try c.encode(service, forKey: .service)
+        try c.encode(addAuthDataTo, forKey: .addAuthDataTo)
+    }
+
+    /// Redacted summary safe for logs and diagnostics (never prints raw secretAccessKey or sessionToken).
+    public var description: String {
+        let secretSummary = secretAccessKey.isEmpty ? "<empty>" : (BugReportExport.isOnlyTemplates(secretAccessKey) ? secretAccessKey : "<redacted>")
+        let tokenSummary: String
+        if let token = sessionToken, !token.isEmpty {
+            tokenSummary = BugReportExport.isOnlyTemplates(token) ? token : "<redacted>"
+        } else {
+            tokenSummary = "none"
+        }
+        return "AWSSigV4Settings(accessKeyID: \(accessKeyID), secretAccessKey: \(secretSummary), sessionToken: \(tokenSummary), region: \(region), service: \(service), addAuthDataTo: \(addAuthDataTo.rawValue))"
+    }
+
+    public var debugDescription: String { description }
 }
 
 // MARK: - OAuth 2
@@ -349,6 +445,7 @@ extension Auth: Codable {
                            location: try c.decode(APIKeyLocation.self, forKey: .location))
         case "oauth2": self = .oauth2(try OAuth2Settings(from: decoder))
         case "login": self = .login(try LoginFlow(from: decoder))
+        case "awsSigV4": self = .awsSigV4(try AWSSigV4Settings(from: decoder))
         default:
             throw DecodingError.dataCorruptedError(forKey: .type, in: c, debugDescription: "unknown auth type '\(type)'")
         }
@@ -369,6 +466,7 @@ extension Auth: Codable {
             try c.encode(l, forKey: .location)
         case .oauth2(let s): try s.encode(to: encoder)
         case .login(let f): try f.encode(to: encoder)
+        case .awsSigV4(let s): try s.encode(to: encoder)
         }
     }
 }

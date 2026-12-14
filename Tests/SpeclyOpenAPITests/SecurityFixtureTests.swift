@@ -76,6 +76,13 @@ func describe(_ auth: SuggestedAuth) -> JSONNode {
             "apply": ["in": .string(flow.apply.location.rawValue), "name": .string(flow.apply.name), "value": .string(flow.apply.value)],
             "refresh": flow.refresh.map(describe) ?? .null,
         ]
+    case .awsSigV4(let settings):
+        return [
+            "type": "awsSigV4", "accessKeyId": .string(settings.accessKeyID),
+            "secretAccessKey": .string(settings.secretAccessKey), "sessionToken": optional(settings.sessionToken),
+            "region": .string(settings.region), "service": .string(settings.service),
+            "addAuthDataTo": .string(settings.addAuthDataTo.rawValue),
+        ]
     }
 }
 

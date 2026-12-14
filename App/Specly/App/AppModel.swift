@@ -282,6 +282,7 @@ final class AppModel {
         authStore = AuthSettingsStore(source: api.specURL, secrets: secrets)
         authSessions = AuthSessions(transport: NIOHTTPTransport(), secrets: secrets, options: Self.sessionOptions())
         usedSessionKeys = []
+        activeCookieCount = 0
         authEditorLevel = .request
         selectedRequestID = api.groups.first?.items.first?.id ?? ""
         // `--select "METHOD /path"` (manual and AX checks).
@@ -348,6 +349,7 @@ final class AppModel {
                                       onSave: { [weak self] in self?.persistAuthStoreToDisk() })
         authSessions = AuthSessions(transport: NIOHTTPTransport(), secrets: secrets, options: Self.sessionOptions())
         usedSessionKeys = []
+        activeCookieCount = 0
         authEditorLevel = .request
         selectedRequestID = flat.groups.first?.items.first?.id ?? ""
         ensureDraft()
@@ -579,6 +581,7 @@ final class AppModel {
     /// Switches identity on the current server. Each identity has its own session and cookies.
     func selectIdentity(_ name: String?) {
         authStore?.selectIdentity(name, in: baseURL)
+        Task { await refreshTokenStatus() }
     }
 
     /// The spec's suggestions for the selected operation (from `securitySchemes`).
@@ -644,12 +647,34 @@ final class AppModel {
     /// Token state of the selected request's session auth, for the status row. Refreshed after
     /// sends, sign-in and sign-out.
     private(set) var tokenStatus: TokenState?
+    /// Number of non-expired cookies currently held in the active identity/session cookie jar.
+    var activeCookieCount: Int = 0
 
     private var currentSessionKey: AuthSessionKey? {
         authStore.map { AuthSessionKey(source: $0.sourceID, environment: baseURL, identity: activeIdentity) }
     }
 
+    /// Returns the active session's cookie jar and refreshes ``activeCookieCount``.
+    func activeCookieJar() async -> CookieJar? {
+        let key: AuthSessionKey
+        if let currentSessionKey {
+            key = currentSessionKey
+        } else if let live {
+            key = AuthSessionKey(source: live.specURL.absoluteString, environment: baseURL, identity: activeIdentity)
+        } else {
+            return nil
+        }
+        let jar = await session(for: key).cookieJar
+        activeCookieCount = jar.allCookies().count
+        return jar
+    }
+
+    func refreshCookieCount() async {
+        _ = await activeCookieJar()
+    }
+
     func refreshTokenStatus() async {
+        await refreshCookieCount()
         let auth = effectiveAuth.auth
         guard auth.needsSession, let key = currentSessionKey else { tokenStatus = nil; return }
         let session = await session(for: key)
@@ -745,8 +770,9 @@ final class AppModel {
     /// OAuth 2 `authorization_code` opens the authorize URL in the default browser. Test and scripted runs
     /// (`--in-memory-secrets`) never open a browser: such a sign-in fails with "browser unavailable".
     static func sessionOptions() -> AuthSessionOptions {
-        guard !SecretStoreChoice.inMemory else { return AuthSessionOptions() }
-        return AuthSessionOptions(openURL: { url in
+        let transportOptions = AppSettings.shared.transportOptions()
+        guard !SecretStoreChoice.inMemory else { return AuthSessionOptions(transportOptions: transportOptions) }
+        return AuthSessionOptions(transportOptions: transportOptions, openURL: { url in
             await MainActor.run { _ = NSWorkspace.shared.open(url) }
         })
     }

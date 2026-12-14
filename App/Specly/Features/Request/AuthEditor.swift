@@ -239,6 +239,8 @@ struct AuthEditor: View {
             OAuth2Form(settings: settings, lookup: model.variableInfo, set: { set(.oauth2($0)) })
         case let .login(flow):
             LoginFlowForm(flow: flow, lookup: model.variableInfo, set: { set(.login($0)) })
+        case let .awsSigV4(settings):
+            AWSSigV4Form(settings: settings, lookup: model.variableInfo, set: { set(.awsSigV4($0)) })
         case .inherit:
             EmptyView()
         }
@@ -321,6 +323,7 @@ struct AuthEditor: View {
             model.authChanged()
         }
         for (type, title) in [("bearer", String(localized: "Bearer token")), ("basic", String(localized: "Basic")), ("apiKey", String(localized: "API key")),
+                              ("awsSigV4", String(localized: "AWS SigV4")),
                               ("oauth2", String(localized: "OAuth 2 client credentials")),
                               ("oauth2code", String(localized: "OAuth 2 authorization code (browser)")), ("login", String(localized: "Login flow"))] {
             menu.addItem(ClosureMenuItem(title, checked: currentKey == type) { choose(type) })
@@ -381,6 +384,15 @@ struct AuthEditor: View {
         case "login":
             return .login(model.live.flatMap(LiveAuthSuggestions.loginGuess(api:)) ?? LoginFlow(
                 request: LoginRequest(url: "{{baseUrl}}/auth/login", body: .json(LiveAuthSuggestions.loginBody))))
+        case "awsSigV4":
+            return .awsSigV4(AWSSigV4Settings(
+                accessKeyID: "{{awsAccessKeyId}}",
+                secretAccessKey: "{{awsSecretKey}}",
+                sessionToken: nil,
+                region: "us-east-1",
+                service: "execute-api",
+                addAuthDataTo: .headers
+            ))
         default: return .none
         }
     }
@@ -461,6 +473,64 @@ struct CredentialFieldView: View {
             guard loaded, newValue != store.credential(field, identity: identity, environment: environment) else { return }
             store.setCredential(newValue, for: field, identity: identity, environment: environment)
             onChange()
+        }
+    }
+}
+
+/// AWS Signature Version 4 settings: Access Key ID, Secret Access Key, optional Session Token,
+/// Region, Service Name, and placement (Headers vs Query presigning).
+private struct AWSSigV4Form: View {
+    let settings: AWSSigV4Settings
+    let lookup: (String) -> VariableInfo
+    let set: (AWSSigV4Settings) -> Void
+
+    var body: some View {
+        FormCard {
+            FormRow(String(localized: "Access Key ID")) {
+                TemplateFieldBox(
+                    text: Binding(get: { settings.accessKeyID }, set: { var s = settings; s.accessKeyID = $0; set(s) }),
+                    placeholder: "{{awsAccessKeyId}}",
+                    lookup: lookup
+                )
+            }
+            FormRow(String(localized: "Secret Access Key")) {
+                TemplateFieldBox(
+                    text: Binding(get: { settings.secretAccessKey }, set: { var s = settings; s.secretAccessKey = $0; set(s) }),
+                    placeholder: "{{awsSecretKey}}",
+                    lookup: lookup
+                )
+            }
+            FormRow(String(localized: "Session Token")) {
+                TemplateFieldBox(
+                    text: Binding(get: { settings.sessionToken ?? "" }, set: { var s = settings; s.sessionToken = $0.isEmpty ? nil : $0; set(s) }),
+                    placeholder: String(localized: "Optional (STS temporary credentials)"),
+                    lookup: lookup
+                )
+            }
+            FormRow(String(localized: "AWS Region")) {
+                TemplateFieldBox(
+                    text: Binding(get: { settings.region }, set: { var s = settings; s.region = $0; set(s) }),
+                    placeholder: "us-east-1",
+                    lookup: lookup
+                )
+            }
+            FormRow(String(localized: "Service Name")) {
+                TemplateFieldBox(
+                    text: Binding(get: { settings.service }, set: { var s = settings; s.service = $0; set(s) }),
+                    placeholder: "execute-api",
+                    lookup: lookup
+                )
+            }
+            FormRow(String(localized: "Add to")) {
+                SpeclySegmented(
+                    selection: Binding(get: { settings.addAuthDataTo }, set: { var s = settings; s.addAuthDataTo = $0; set(s) }),
+                    items: [
+                        .init(value: .headers, title: String(localized: "Headers")),
+                        .init(value: .query, title: String(localized: "Query")),
+                    ],
+                    compact: true
+                )
+            }
         }
     }
 }

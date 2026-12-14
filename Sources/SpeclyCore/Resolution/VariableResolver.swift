@@ -282,7 +282,7 @@ public struct VariableResolver: Sendable {
         }
         let auth = Self.effectiveAuth(request: request, folders: folders, collection: collection)
         applyStaticAuth(auth, headers: &headers, query: &query, issues: &issues)
-        if auth.needsSession {
+        if auth.needsSession || auth.needsSigning {
             if deferSessionAuth {
                 sessionAuth = auth
             } else {
@@ -327,7 +327,7 @@ public struct VariableResolver: Sendable {
             case .header: if !headers.contains(named: name) { headers.append(HTTPHeader(name, value)) }
             case .query: query.append((name, value))
             }
-        case .none, .inherit, .oauth2, .login:
+        case .none, .inherit, .oauth2, .login, .awsSigV4:
             break
         }
     }

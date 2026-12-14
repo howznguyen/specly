@@ -56,8 +56,75 @@ public final class CookieJar: @unchecked Sendable {
         }
     }
 
+    /// Returns all non-expired cookies currently in the jar.
+    public func allCookies() -> [Cookie] {
+        cookies
+    }
+
+    /// Returns all non-expired cookies stored for `domain` (case-insensitive, leading dot ignored).
+    public func cookies(forDomain domain: String) -> [Cookie] {
+        let normalized = Self.normalizeDomain(domain)
+        return lock.withLock {
+            purgeExpired(at: now())
+            return stored.map(\.cookie).filter { $0.domain == normalized }
+        }
+    }
+
+    /// Inserts or replaces a single cookie by `(name, domain, path)` and purges expired cookies.
+    public func upsert(_ cookie: Cookie) {
+        var normalized = cookie
+        normalized.domain = Self.normalizeDomain(cookie.domain)
+        if normalized.path.isEmpty { normalized.path = "/" }
+        lock.withLock {
+            if let i = stored.firstIndex(where: {
+                $0.cookie.name == normalized.name
+                    && $0.cookie.domain == normalized.domain
+                    && $0.cookie.path == normalized.path
+            }) {
+                normalized.created = stored[i].cookie.created
+                stored[i].cookie = normalized
+            } else {
+                stored.append((normalized, nextSeq))
+                nextSeq += 1
+            }
+            purgeExpired(at: now())
+        }
+    }
+
+    /// Deletes the cookie matching `name`, `domain`, and `path`.
+    public func delete(name: String, domain: String, path: String) {
+        let normalizedDomain = Self.normalizeDomain(domain)
+        let normalizedPath = path.isEmpty ? "/" : path
+        lock.withLock {
+            stored.removeAll {
+                $0.cookie.name == name
+                    && $0.cookie.domain == normalizedDomain
+                    && $0.cookie.path == normalizedPath
+            }
+        }
+    }
+
+    /// Removes every cookie belonging to `domain` (case-insensitive, leading dot ignored).
+    public func clearDomain(_ domain: String) {
+        let normalized = Self.normalizeDomain(domain)
+        lock.withLock {
+            stored.removeAll { $0.cookie.domain == normalized }
+        }
+    }
+
+    /// Removes every cookie from the jar.
+    public func clearAll() {
+        removeAll()
+    }
+
     public func removeAll() {
         lock.withLock { stored.removeAll() }
+    }
+
+    private static func normalizeDomain(_ raw: String) -> String {
+        var d = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        while d.hasPrefix(".") { d.removeFirst() }
+        return d
     }
 
     /// Stores every `Set-Cookie` value from a response to `url`.

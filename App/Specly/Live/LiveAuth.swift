@@ -51,7 +51,7 @@ enum LiveAuth {
             case .header: if !request.headers.contains(named: key) { request.headers.append(HTTPHeader(key, secret)) }
             case .query: request.url = VariableResolver.appendQuery([(key, secret)], to: request.url)
             }
-        case .oauth2, .login:
+        case .oauth2, .login, .awsSigV4:
             return (request, auth)
         }
         return (request, nil)
@@ -81,6 +81,7 @@ enum LiveAuth {
         case .apiKey: String(localized: "API key")
         case .oauth2: String(localized: "OAuth 2")
         case .login: String(localized: "Login flow")
+        case .awsSigV4: String(localized: "AWS SigV4")
         }
     }
 
@@ -94,6 +95,7 @@ enum LiveAuth {
         case let .apiKey(name, _, location): String(localized: "API key \(name) in \(location == .header ? String(localized: "header") : String(localized: "query"))")
         case .oauth2: String(localized: "OAuth 2 client credentials")
         case .login: String(localized: "Login flow")
+        case let .awsSigV4(settings): String(localized: "AWS SigV4 (\(settings.service.isEmpty ? "aws" : settings.service), \(settings.region.isEmpty ? "region" : settings.region))")
         }
     }
 }
