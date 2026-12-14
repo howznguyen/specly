@@ -32,9 +32,8 @@ struct SpeclyMCPTests {
             }
         }
 
-        private let group = MultiThreadedEventLoopGroup(numberOfThreads: 1)
-        private var channel: Channel?
-        private let store = CapturedStore()
+        private let channel: Channel
+        private let store: CapturedStore
         let port: Int
 
         final class CapturedStore: @unchecked Sendable {
@@ -46,14 +45,22 @@ struct SpeclyMCPTests {
 
         var captured: [CapturedRequest] { store.all }
 
-        init(handler: @escaping @Sendable (CapturedRequest) -> Reply) throws {
-            let store = self.store
+        private init(channel: Channel, store: CapturedStore, port: Int) {
+            self.channel = channel
+            self.store = store
+            self.port = port
+        }
+
+        /// Starts an in-process HTTP server asynchronously on `MultiThreadedEventLoopGroup.singleton`
+        /// (never blocks Swift Concurrency cooperative threads with `.wait()` or `syncShutdownGracefully()`).
+        static func start(handler: @escaping @Sendable (CapturedRequest) -> Reply) async throws -> TestHTTPServer {
+            let store = CapturedStore()
             let serverHandler: @Sendable (CapturedRequest) -> Reply = { req in
                 store.append(req)
                 return handler(req)
             }
 
-            let bootstrap = ServerBootstrap(group: group)
+            let bootstrap = ServerBootstrap(group: MultiThreadedEventLoopGroup.singleton)
                 .serverChannelOption(ChannelOptions.backlog, value: 16)
                 .serverChannelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
                 .childChannelInitializer { channel in
@@ -61,14 +68,13 @@ struct SpeclyMCPTests {
                         channel.pipeline.addHandler(SimpleHTTPHandler(handler: serverHandler))
                     }
                 }
-            let ch = try bootstrap.bind(host: "127.0.0.1", port: 0).wait()
-            self.channel = ch
-            self.port = ch.localAddress?.port ?? 0
+            let ch = try await bootstrap.bind(host: "127.0.0.1", port: 0).get()
+            let port = ch.localAddress?.port ?? 0
+            return TestHTTPServer(channel: ch, store: store, port: port)
         }
 
-        deinit {
-            try? channel?.close().wait()
-            try? group.syncShutdownGracefully()
+        func stop() async {
+            try? await channel.close().get()
         }
 
         private final class SimpleHTTPHandler: ChannelInboundHandler, @unchecked Sendable {
@@ -314,7 +320,7 @@ struct SpeclyMCPTests {
         let superSecretBearer = "sk_live_SUPER_SECRET_BEARER_999"
         let superSecretAdmin = "adm_secret_XYZ_777"
 
-        let server = try TestHTTPServer { req in
+        let server = try await TestHTTPServer.start { req in
             // Echo back headers into body on purpose to verify scrubbing catches even reflected secrets!
             let echoedAuth = req.headers.first { $0.0.lowercased() == "authorization" }?.1 ?? ""
             let echoedAdmin = req.headers.first { $0.0.lowercased() == "x-admin-key" }?.1 ?? ""
@@ -351,6 +357,7 @@ struct SpeclyMCPTests {
         {"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"send_request","arguments":{"endpoint":"catalog/get-featured","environment":"local","identity":"admin"}}}
         """
         let respBytes = try #require(await stdio.handleMessage(Data(callJSON.utf8)))
+        await server.stop()
         let respString = String(decoding: respBytes, as: UTF8.self)
 
         // 1. Verify the wire request actually sent the real secrets to the backend
@@ -376,7 +383,7 @@ struct SpeclyMCPTests {
 
     @Test("ProductionWriteGuard blocks POST to production by default and allows GET")
     func testProductionWriteGuard() async throws {
-        let server = try TestHTTPServer { _ in
+        let server = try await TestHTTPServer.start { _ in
             TestHTTPServer.Reply(status: .created, body: #"{"id":"new_1"}"#)
         }
         let (root, _) = try makeTempCollection(port: server.port)
@@ -419,6 +426,7 @@ struct SpeclyMCPTests {
         let allowedResult = try await allowedEngine.sendRequest(
             .init(endpoint: "catalog/create-item", environment: "production")
         )
+        await server.stop()
         #expect(allowedResult["status"]?.intValue == 201)
         #expect(server.captured.count == 1)
     }
@@ -459,7 +467,7 @@ struct SpeclyMCPTests {
 
     @Test("run_collection chains captures and QuickJS post-response scripts across requests")
     func testRunCollectionWithCapturesAndScripts() async throws {
-        let server = try TestHTTPServer { req in
+        let server = try await TestHTTPServer.start { req in
             if req.uri == "/auth/login" {
                 return TestHTTPServer.Reply(status: .ok, body: #"{"sessionToken":"sess_abc_123"}"#)
             }
@@ -482,6 +490,7 @@ struct SpeclyMCPTests {
             secrets: InMemorySecretStore()
         )
         let report = try await engine.runCollection(workspacePath: nil, folder: "auth", environment: "local")
+        await server.stop()
         #expect(report["total"]?.intValue == 2)
         #expect(report["passed"]?.intValue == 2)
         #expect(report["failed"]?.intValue == 0)
