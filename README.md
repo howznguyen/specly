@@ -30,6 +30,7 @@ Most API clients treat your OpenAPI spec as a one-time import file. Specly keeps
 - **Live OpenAPI 3.0 / 3.1 & Swagger 2.0 validation:** every response is checked against your schema on send, highlighting type mismatches, missing required fields, and enum violations inline in the JSON body.
 - **Spec discovery & drift tracking:** point Specly at `localhost:3000` or a local OpenAPI file; refetch with conditional GET (`ETag` / `Last-Modified` / SHA-256), inspect diffs, and three-way rebase saved requests onto updated operations.
 - **Plain YAML collections in Git:** collections are readable `format: 1` YAML files (`schemas/collection.v1.json`) with live FSEvents reload and conflict resolution. No proprietary cloud database, no login, zero telemetry.
+- **Native MCP server (`SpeclyMCP`) for AI coding agents:** connect Claude Code, Cursor, Antigravity, Codex, or Windsurf in one click from Onboarding or **Settings (`⌘,`) -> MCP**. Agents can inspect workspaces, send authenticated requests using your macOS Keychain without ever seeing secret values, validate responses against OpenAPI, detect spec drift, and run collections, with production writes blocked by default. Includes a companion [Agent Skill](skills/specly/SKILL.md).
 - **Copy for AI:** export a redacted Markdown bug report (request, status, timings, exact schema mismatches, and response body) in one click to paste into an AI coding assistant or issue tracker.
 - **SSE & WebSocket streaming:** real-time Server-Sent Events viewer over SwiftNIO with incremental frame streaming and an AI/LLM delta **Combined Text** view (OpenAI, Anthropic, Gemini, `[DONE]`), plus a bidirectional `ws://` / `wss://` WebSocket workbench with custom headers, ping/pong, and JSON frame preview.
 - **First-class GraphQL:** dedicated Query + Variables split editor (`type: graphql` in YAML), multi-operation selector, live `__schema` introspection with a searchable Schema Explorer, and native Postman GraphQL import.
@@ -103,7 +104,7 @@ On first launch, Specly includes a built-in offline sample API (`127.0.0.1`) so 
 #### Build & Test the Swift Core Package (macOS & Linux)
 
 ```bash
-# Run the full cross-platform test suite (SpeclyCore, SpeclyHTTP, SpeclyOpenAPI, SpeclyAuth, SpeclyImport, SpeclyScript)
+# Run the full cross-platform test suite (SpeclyCore, SpeclyHTTP, SpeclyOpenAPI, SpeclyAuth, SpeclyImport, SpeclyScript, SpeclyMCP)
 swift test
 
 # Build the CLI executable
@@ -124,6 +125,7 @@ Specly is structured as one cross-platform Swift package plus a native macOS app
 | `SpeclyAuth` | Request preview, identity auth sessions, login flows, 401 refresh/retry, OAuth 2.0 Client Credentials & Authorization Code + PKCE (loopback listener + OIDC discovery). |
 | `SpeclyImport` | Postman v2.0/v2.1 (including GraphQL bodies & scripts), Paw / RapidAPI (`.paw`), and cURL importers + `Copy as cURL` exporter with pre-write `ImportReport`. |
 | `SpeclyScript` | Sandboxed QuickJS-NG (`CQuickJS`) + Chai runtime for pre-request and post-response scripts (`pm.*` & `specly.*`) with hard CPU time and memory limits. |
+| `SpeclyMCP` | Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio (`Specly --mcp` and `specly mcp`) with 6 API tools, secret scrubbing, and default Production Write Guard. |
 | `App/` | Native macOS AppKit + SwiftUI client linking the package targets above. |
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries, design rules, and language-neutral fixture details (`fixtures/`).
@@ -140,6 +142,7 @@ Read the illustrated step-by-step guides in [**`docs/guide/`**](docs/guide/READM
 - [**GraphQL, SSE & WebSocket**](docs/guide/graphql-sse-websocket.md): GraphQL Schema Explorer, AI SSE Combined Text streaming, WebSocket workbench
 - [**Pre & Post Scripts**](docs/guide/scripts.md): sandboxed QuickJS-NG + Chai runtime, `pm.*` & `specly.*` API reference
 - [**Auth, Uploads & Imports**](docs/guide/auth-uploads-import.md): Identities, OAuth 2.0 PKCE, streamed & S3/R2/GCS presigned uploads, Postman/Paw/cURL import
+- [**MCP Server for AI Agents**](docs/guide/mcp.md): 1-click setup for Claude Code, Cursor, Antigravity, Codex, and Windsurf, Keychain auth with zero secret leakage, Production Write Guard, and [Agent Skill](skills/specly/SKILL.md)
 
 ---
 
@@ -162,11 +165,11 @@ See the [full shortcut reference](docs/guide/quickstart.md#4-keyboard-shortcuts)
 
 ## Roadmap
 
-Specly `v0.1` already ships live OpenAPI validation, SSE & WebSocket streaming, GraphQL + introspection, and sandboxed Pre/Post scripts. Upcoming milestones:
+Specly `v0.2` ships live OpenAPI validation, native MCP server (`SpeclyMCP`) with 1-click AI client install, SSE & WebSocket streaming, GraphQL + introspection, and sandboxed Pre/Post scripts. Upcoming milestones:
 
 - **Signed & notarized macOS releases** (`.dmg` + Homebrew Cask)
-- **MCP server (`SpeclyMCP`):** let coding agents run saved collection requests and check OpenAPI compliance directly
-- **Collection runner & CLI CI reporter:** headless batch execution with JUnit / Markdown spec-drift reports
+- **CLI CI runner (`specly check` / `specly run`):** headless batch execution with JUnit / Markdown spec-drift reports
+- **Mock server & Spec health:** instant OpenAPI mock server + schema completeness scoring
 - **gRPC & Protobuf:** reflection-first unary and streaming calls over `grpc-swift`
 
 ---

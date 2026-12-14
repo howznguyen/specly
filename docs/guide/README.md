@@ -12,6 +12,7 @@ Welcome to the Specly documentation. Specly is a native macOS API client that ke
 | [**4. GraphQL, SSE & WebSocket**](graphql-sse-websocket.md) | GraphQL Query + Schema Explorer, live AI/LLM SSE token streaming (`Combined Text`), and the bidirectional WebSocket workbench |
 | [**5. Pre & Post Scripts**](scripts.md) | Writing sandboxed JavaScript (`pm.*` & `specly.*`) with Chai assertions, mutating requests, and enabling imported Postman scripts |
 | [**6. Auth, Uploads & Imports**](auth-uploads-import.md) | Identities, OAuth 2.0 PKCE, streamed file uploads, S3/R2/GCS presigned URLs, Production Write Guard, and Postman / Paw / cURL import |
+| [**7. MCP Server for AI Agents**](mcp.md) | Connect Claude Code, Cursor, Antigravity, and Codex via `Specly --mcp` / `specly mcp` with Keychain auth, live OpenAPI checks, spec drift, and zero secret leakage |
 
 ---
 

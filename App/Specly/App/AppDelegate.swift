@@ -6,6 +6,9 @@ import SwiftUI
 enum SpeclyMain {
     @MainActor
     static func main() {
+        if AppMCPRunner.runIfRequested() {
+            exit(0)
+        }
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
@@ -52,9 +55,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppSettings.shared.applyAtLaunch(appearanceOverride: scripted || options.appearance != nil,
                                          accentOverride: scripted || options.accent != nil)
 
-        if !scripted && !SecretStoreChoice.inMemory && AppSettings.shared.checkForUpdatesAutomatically {
-            Task { @MainActor in
+        let willShowOnboarding = options.onboardingStep != nil
+            || (!AppSettings.shared.onboardingCompleted
+                && !options.mock
+                && !scripted
+                && options.screen != "main"
+                && options.openURL == nil)
+
+        if !scripted && !willShowOnboarding && !SecretStoreChoice.inMemory && AppSettings.shared.checkForUpdatesAutomatically {
+            Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(4))
+                guard self?.onboardingController?.window?.isVisible != true else { return }
                 UpdateCoordinator.shared.checkForUpdates(interactive: false)
             }
         }
@@ -96,6 +107,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showMainWindow(nil)
             mainWindow?.pendingImportTab = options.importTab
             mainWindow?.presentOpenServer(instant: false, url: url, autoStart: true)
+            activateUnlessScripted()
+            return
+        }
+        if let stepName = options.onboardingStep {
+            let step: OnboardingModel.Step = switch stepName.lowercased() {
+            case "howitworks", "2": .howItWorks
+            case "livecheck", "3": .liveCheck
+            case "connectai", "mcp", "4": .connectAI
+            case "ready", "5": .ready
+            default: .hero
+            }
+            ensureOnboarding().showAtStep(step, activate: !SecretStoreChoice.inMemory)
             activateUnlessScripted()
             return
         }

@@ -4,14 +4,16 @@ import SpeclyCore
 import SpeclyOpenAPI
 import SwiftUI
 
-/// Interactive 4-step onboarding state modeled after Knowns' calm wizard flow.
+/// Interactive 5-step onboarding state modeled after Knowns' calm wizard flow.
 ///
 /// Steps:
 /// 1. `hero`: Rotating tick dial + tilted Specly preview cards.
 /// 2. `howItWorks`: Three staggered overview cards with animated 3-segment flow bar.
 /// 3. `liveCheck`: Real offline loopback `BuiltInSampleServer` on `127.0.0.1` with live
 ///    `SpecParser` + `ResponseValidator` and redacted `Copy for AI` export.
-/// 4. `ready`: Glowing concentric checkmark emblem, staggered checklist cascade, and quick starts.
+/// 4. `connectAI`: Auto-detects installed AI coding clients on this Mac (Claude Code, Cursor,
+///    Antigravity, Codex, Windsurf) with optional 1-click MCP + Agent Skill install.
+/// 5. `ready`: Glowing concentric checkmark emblem, staggered checklist cascade, and quick starts.
 @MainActor
 @Observable
 final class OnboardingModel {
@@ -19,13 +21,15 @@ final class OnboardingModel {
         case hero = 1
         case howItWorks = 2
         case liveCheck = 3
-        case ready = 4
+        case connectAI = 4
+        case ready = 5
 
         var title: String {
             switch self {
             case .hero: String(localized: "Welcome")
             case .howItWorks: String(localized: "How it works")
             case .liveCheck: String(localized: "Live check")
+            case .connectAI: String(localized: "Connect AI")
             case .ready: String(localized: "All set")
             }
         }
@@ -33,23 +37,25 @@ final class OnboardingModel {
         var showsProgressBar: Bool {
             switch self {
             case .hero, .ready: false
-            case .howItWorks, .liveCheck: true
+            case .howItWorks, .liveCheck, .connectAI: true
             }
         }
 
         var progressFraction: CGFloat {
             switch self {
             case .hero: 0
-            case .howItWorks: 0.45
-            case .liveCheck: 0.85
+            case .howItWorks: 0.33
+            case .liveCheck: 0.62
+            case .connectAI: 0.88
             case .ready: 1
             }
         }
 
         var progressCounter: String {
             switch self {
-            case .howItWorks: "2/4"
-            case .liveCheck: "3/4"
+            case .howItWorks: "2/5"
+            case .liveCheck: "3/5"
+            case .connectAI: "4/5"
             case .hero, .ready: ""
             }
         }
@@ -417,7 +423,12 @@ struct OnboardingView: View {
     @State private var dockRingExpanded = false
     @State private var flightTask: Task<Void, Never>?
 
-    // Step 4 precision finale framing beat
+    // Step 4: Detected AI clients & MCP / Skill install state
+    @State private var detectedClients: [MCPClientDetection] = []
+    @State private var skillInstalled = false
+    @State private var mcpStatusMessage: (text: String, isError: Bool)?
+
+    // Step 5 precision finale framing beat
     @State private var isLaunchingFinale = false
     @State private var finaleTask: Task<Void, Never>?
 
@@ -431,6 +442,7 @@ struct OnboardingView: View {
         case .hero: String(localized: "Get started")
         case .howItWorks: model.isStartingServer ? String(localized: "Starting sample server…") : String(localized: "Try 20-second demo")
         case .liveCheck: String(localized: "Continue")
+        case .connectAI: String(localized: "Continue")
         case .ready: String(localized: "Open Server…")
         }
     }
@@ -495,6 +507,7 @@ struct OnboardingView: View {
         .onAppear {
             isBrandDocked = model.step != .hero
             isLaunchingFinale = false
+            refreshDetectedAIClients()
             if model.step == .ready {
                 triggerDoneCascade()
             }
@@ -612,6 +625,10 @@ struct OnboardingView: View {
                 step3LiveCheck
                     .frame(maxWidth: 720)
                     .transition(stepTransition)
+            case .connectAI:
+                step4ConnectAI
+                    .frame(maxWidth: 560)
+                    .transition(stepTransition)
             case .ready:
                 step4Ready
                     .frame(maxWidth: 540)
@@ -658,11 +675,16 @@ struct OnboardingView: View {
 
                 case .howItWorks:
                     footerLink(symbol: nil, title: String(localized: "Skip live demo")) {
-                        model.navigate(to: .ready)
+                        model.navigate(to: .connectAI)
                     }
 
                 case .liveCheck:
                     footerLink(symbol: "arrow.up.right.square", title: String(localized: "Open this sample in Specly"), action: onOpenSampleInApp)
+
+                case .connectAI:
+                    footerLink(symbol: nil, title: String(localized: "Skip for now")) {
+                        model.navigate(to: .ready)
+                    }
 
                 case .ready:
                     Text("Replay anytime from Help › Show Welcome Tour")
@@ -700,6 +722,8 @@ struct OnboardingView: View {
         case .howItWorks:
             Task { await model.startDemo() }
         case .liveCheck:
+            model.navigate(to: .connectAI)
+        case .connectAI:
             model.navigate(to: .ready)
         case .ready:
             performFinaleAction(onOpenServer)
@@ -1262,7 +1286,282 @@ struct OnboardingView: View {
         }
     }
 
-    // MARK: Step 4 — All Set Celebration
+    // MARK: Step 4 — Connect AI Agents (Optional MCP + Skill Setup)
+
+    private var detectedCount: Int {
+        detectedClients.filter(\.detectedOnMac).count
+    }
+
+    private var hasUninstalledDetectedClient: Bool {
+        detectedClients.contains { $0.detectedOnMac && $0.status != .installedMatching } || !skillInstalled
+    }
+
+    private var step4ConnectAI: some View {
+        VStack(spacing: Space.m) {
+            VStack(spacing: Space.xs) {
+                Text("Connect your AI agents")
+                    .font(.system(size: 24, weight: .semibold))
+                    .tracking(-0.35)
+                    .foregroundStyle(Palette.ink.color)
+                Text(
+                    detectedCount > 0
+                        ? String(localized: "Detected \(detectedCount) AI client\(detectedCount == 1 ? "" : "s") on this Mac. Install Specly MCP in one click to test live APIs without exposing Keychain secrets.")
+                        : String(localized: "No AI coding clients detected yet. You can still pre-install a config below or set it up later in Settings (⌘,).")
+                )
+                .font(.system(size: 12.5))
+                .foregroundStyle(Palette.muted.color)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, Space.m)
+
+            VStack(alignment: .leading, spacing: 0) {
+                // Card header: section label + Install All Detected CTA
+                HStack(spacing: Space.s) {
+                    SectionLabel(text: String(localized: "MCP clients"))
+                    if detectedCount > 0 {
+                        Text("\(detectedCount) detected")
+                            .font(Typo.caption)
+                            .foregroundStyle(theme.accent.base.color)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(theme.accent.soft.color, in: Capsule())
+                    }
+                    Spacer(minLength: 0)
+                    if detectedCount > 0 && hasUninstalledDetectedClient {
+                        Button {
+                            installAllDetectedClients()
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "arrow.down.circle")
+                                    .font(.system(size: 10.5, weight: .semibold))
+                                Text("Install all detected")
+                            }
+                        }
+                        .buttonStyle(.specly(.secondary, size: .small))
+                        .fixedSize()
+                    }
+                }
+                .padding(.horizontal, Space.m)
+                .padding(.vertical, 10)
+
+                Rectangle().fill(Palette.line.color).frame(height: 1)
+
+                // Client rows (detected on Mac first)
+                VStack(spacing: 0) {
+                    ForEach(detectedClients) { item in
+                        onboardingClientRow(item)
+                        Rectangle()
+                            .fill(Palette.line.color)
+                            .frame(height: 1)
+                            .padding(.leading, Space.m)
+                    }
+
+                    // Agent skill row
+                    HStack(spacing: Space.m) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(theme.accent.base.color)
+                            .frame(width: 18, height: 18)
+
+                        VStack(alignment: .leading, spacing: 1) {
+                            HStack(spacing: 6) {
+                                Text("Specly Agent Skill")
+                                    .font(.system(size: 12.5, weight: .medium))
+                                    .foregroundStyle(Palette.ink.color)
+                                Text("SKILL.md")
+                                    .font(Font.system(size: 10, weight: .medium, design: .monospaced))
+                                    .foregroundStyle(Palette.muted.color)
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 1)
+                                    .background(Palette.selection.color, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                            }
+                            Text("~/.agents/skills/specly/SKILL.md")
+                                .font(Font.system(size: 10.5, design: .monospaced))
+                                .foregroundStyle(Palette.faint.color)
+                                .lineLimit(1)
+                        }
+
+                        Spacer(minLength: 0)
+
+                        Button {
+                            toggleOnboardingSkill()
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: skillInstalled ? "checkmark" : "arrow.down.circle")
+                                    .font(.system(size: 10.5, weight: .semibold))
+                                Text(skillInstalled ? String(localized: "Installed") : String(localized: "Install"))
+                            }
+                        }
+                        .buttonStyle(.specly(.secondary, size: .small))
+                        .fixedSize()
+                    }
+                    .padding(.horizontal, Space.m)
+                    .padding(.vertical, 9)
+                }
+            }
+            .background(
+                Palette.raised.color.opacity(colorScheme == .dark ? 0.90 : 0.96),
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Palette.line.color.opacity(0.85), lineWidth: 1)
+            )
+            .shadow(
+                color: Color.black.opacity(colorScheme == .dark ? 0.30 : 0.06),
+                radius: 14,
+                y: 6
+            )
+
+            if let status = mcpStatusMessage {
+                Text(status.text)
+                    .font(Typo.caption)
+                    .foregroundStyle(status.isError ? Palette.bad.color : Palette.ok.color)
+                    .lineLimit(1)
+            } else {
+                Text("Credentials stay in macOS Keychain. Production writes stay blocked by default.")
+                    .font(Typo.caption)
+                    .foregroundStyle(Palette.faint.color)
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, Space.m)
+        .onAppear { refreshDetectedAIClients() }
+    }
+
+    private func onboardingClientRow(_ item: MCPClientDetection) -> some View {
+        HStack(spacing: Space.m) {
+            onboardingClientLogo(item.client, muted: !item.detectedOnMac && !item.isInstalled)
+
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 6) {
+                    Text(item.client.rawValue)
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(item.detectedOnMac || item.isInstalled ? Palette.ink.color : Palette.muted.color)
+                    if item.detectedOnMac {
+                        Text("Detected")
+                            .font(Typo.badge)
+                            .foregroundStyle(Palette.ok.color)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(Palette.okSoft.color, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    } else {
+                        Text("Not installed")
+                            .font(Typo.badge)
+                            .foregroundStyle(Palette.faint.color)
+                    }
+                }
+                Text(item.client.configLocation)
+                    .font(Font.system(size: 10.5, design: .monospaced))
+                    .foregroundStyle(Palette.faint.color)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 0)
+
+            Button {
+                toggleOnboardingClient(item)
+            } label: {
+                HStack(spacing: 4) {
+                    switch item.status {
+                    case .installedMatching:
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 10.5, weight: .semibold))
+                        Text("Installed")
+                    case .installedDifferent:
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 10.5, weight: .semibold))
+                        Text("Update")
+                    case .notInstalled:
+                        Image(systemName: "arrow.down.circle")
+                            .font(.system(size: 10.5, weight: .semibold))
+                        Text("Install")
+                    }
+                }
+            }
+            .buttonStyle(.specly(item.detectedOnMac && item.status != .installedMatching ? .primary : .secondary, size: .small))
+            .fixedSize()
+        }
+        .padding(.horizontal, Space.m)
+        .padding(.vertical, 8)
+        .opacity(item.detectedOnMac || item.isInstalled ? 1 : 0.78)
+    }
+
+    @ViewBuilder
+    private func onboardingClientLogo(_ client: MCPClientKind, muted: Bool) -> some View {
+        if client.isMonochromeTemplate {
+            Image(client.assetName)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 18, height: 18)
+                .foregroundStyle(muted ? Palette.faint.color : Palette.ink.color)
+        } else {
+            Image(client.assetName)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 18, height: 18)
+                .opacity(muted ? 0.55 : 1)
+        }
+    }
+
+    private func refreshDetectedAIClients() {
+        detectedClients = MCPInstaller.detectClients()
+        skillInstalled = MCPInstaller.isSkillInstalled()
+    }
+
+    private func toggleOnboardingClient(_ item: MCPClientDetection) {
+        do {
+            if item.status == .installedMatching {
+                try MCPInstaller.uninstall(client: item.client)
+                mcpStatusMessage = ("Removed Specly MCP from \(item.client.rawValue).", false)
+            } else {
+                try MCPInstaller.install(client: item.client, command: MCPInstaller.defaultExecutablePath, args: ["--mcp"])
+                mcpStatusMessage = ("Installed Specly MCP for \(item.client.rawValue) (\(item.client.configLocation)).", false)
+            }
+            refreshDetectedAIClients()
+        } catch {
+            mcpStatusMessage = (error.localizedDescription, true)
+        }
+    }
+
+    private func toggleOnboardingSkill() {
+        do {
+            if skillInstalled {
+                try MCPInstaller.uninstallSkill()
+                mcpStatusMessage = ("Removed Specly Agent Skill.", false)
+            } else {
+                try MCPInstaller.installSkill()
+                mcpStatusMessage = ("Installed Specly Agent Skill to ~/.agents/skills/specly/SKILL.md.", false)
+            }
+            refreshDetectedAIClients()
+        } catch {
+            mcpStatusMessage = (error.localizedDescription, true)
+        }
+    }
+
+    private func installAllDetectedClients() {
+        var installedNames: [String] = []
+        do {
+            for item in detectedClients where item.detectedOnMac && item.status != .installedMatching {
+                try MCPInstaller.install(client: item.client, command: MCPInstaller.defaultExecutablePath, args: ["--mcp"])
+                installedNames.append(item.client.rawValue)
+            }
+            if !skillInstalled {
+                try MCPInstaller.installSkill()
+                installedNames.append("Agent Skill")
+            }
+            refreshDetectedAIClients()
+            if !installedNames.isEmpty {
+                mcpStatusMessage = ("Installed for \(installedNames.joined(separator: ", ")).", false)
+            }
+        } catch {
+            mcpStatusMessage = (error.localizedDescription, true)
+        }
+    }
+
+    // MARK: Step 5 — All Set Celebration
 
     private var step4Ready: some View {
         VStack(spacing: Space.l) {
@@ -1308,10 +1607,23 @@ struct OnboardingView: View {
                         detail: String(localized: "YAML collections in Git · Zero telemetry")
                     )
 
+                    let connectedNames = detectedClients.filter(\.isInstalled).map(\.client.rawValue)
+                    let aiDetail: String = {
+                        if !connectedNames.isEmpty && skillInstalled {
+                            return connectedNames.prefix(2).joined(separator: ", ") + (connectedNames.count > 2 ? " +\(connectedNames.count - 2)" : "") + " · Skill ready"
+                        } else if !connectedNames.isEmpty {
+                            return connectedNames.prefix(3).joined(separator: ", ")
+                        } else if skillInstalled {
+                            return String(localized: "Agent Skill ready · Set up MCP in ⌘,")
+                        } else {
+                            return String(localized: "Catch drift and copy redacted AI reports")
+                        }
+                    }()
+
                     doneChecklistRow(
                         visible: doneRevealCount >= 2 || reduceMotion,
-                        title: String(localized: "Live OpenAPI checks"),
-                        detail: String(localized: "Catch drift and copy redacted AI reports")
+                        title: connectedNames.isEmpty ? String(localized: "Live OpenAPI checks") : String(localized: "OpenAPI + MCP ready"),
+                        detail: aiDetail
                     )
 
                     // Active highlighted shortcut row

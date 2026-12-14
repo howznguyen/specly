@@ -13,6 +13,7 @@ let package = Package(
         .library(name: "SpeclyAuth", targets: ["SpeclyAuth"]),
         .library(name: "SpeclyImport", targets: ["SpeclyImport"]),
         .library(name: "SpeclyScript", targets: ["SpeclyScript"]),
+        .library(name: "SpeclyMCP", targets: ["SpeclyMCP"]),
         .executable(name: "specly", targets: ["specly"]),
     ],
     dependencies: [
@@ -94,10 +95,17 @@ let package = Package(
                 .copy("Resources/LICENSE-chai"),
             ]
         ),
+        // Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio.
+        .target(
+            name: "SpeclyMCP",
+            dependencies: [
+                "SpeclyCore", "SpeclyHTTP", "SpeclyOpenAPI", "SpeclyAuth", "SpeclyScript",
+            ]
+        ),
         .executableTarget(
             name: "specly",
             dependencies: [
-                "SpeclyCore", "SpeclyHTTP", "SpeclyOpenAPI", "SpeclyAuth", "SpeclyScript",
+                "SpeclyCore", "SpeclyHTTP", "SpeclyOpenAPI", "SpeclyAuth", "SpeclyScript", "SpeclyMCP",
                 // The hidden `dev-auth-server` subcommand (a local HTTP server for live auth checks).
                 .product(name: "NIOCore", package: "swift-nio"),
                 .product(name: "NIOPosix", package: "swift-nio"),
@@ -143,6 +151,15 @@ let package = Package(
         .testTarget(
             name: "SpeclyScriptTests",
             dependencies: ["SpeclyScript", "SpeclyCore"]
+        ),
+        .testTarget(
+            name: "SpeclyMCPTests",
+            dependencies: [
+                "SpeclyMCP", "SpeclyCore", "SpeclyHTTP", "SpeclyOpenAPI", "SpeclyAuth", "SpeclyScript",
+                .product(name: "NIOCore", package: "swift-nio"),
+                .product(name: "NIOPosix", package: "swift-nio"),
+                .product(name: "NIOHTTP1", package: "swift-nio"),
+            ]
         ),
     ]
 )

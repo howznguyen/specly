@@ -51,6 +51,8 @@ struct LaunchOptions {
     var importTab: String?
     /// `--show-settings <tab>`: open Settings on this tab at launch.
     var settingsTab: String?
+    /// `--onboarding-step <step>`: open Onboarding directly on a specific step (`hero`, `howItWorks`, `liveCheck`, `connectAI`, `ready`).
+    var onboardingStep: String?
 
     static func parse(_ arguments: [String]) -> LaunchOptions {
         var options = LaunchOptions()
@@ -106,6 +108,8 @@ struct LaunchOptions {
                 options.importTab = iterator.next() ?? "postman"
             case "--show-settings":
                 options.settingsTab = iterator.next() ?? "general"
+            case "--onboarding-step":
+                options.onboardingStep = iterator.next() ?? "hero"
             case "--screen":
                 options.screen = iterator.next() ?? "welcome"
             default:

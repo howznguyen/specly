@@ -4,6 +4,16 @@ import SpeclyCore
 
 let arguments = Array(CommandLine.arguments.dropFirst())
 switch arguments.first {
+case "mcp":
+    let subArgs = Array(arguments.dropFirst())
+    let group = DispatchGroup()
+    group.enter()
+    Task.detached {
+        await MCPCommand.run(arguments: subArgs)
+        group.leave()
+    }
+    group.wait()
+
 case "dev-auth-server":
     // Hidden: a local server for live auth checks (see DevAuthServer.swift).
     do {
@@ -12,6 +22,8 @@ case "dev-auth-server":
         FileHandle.standardError.write(Data("dev-auth-server: \(error)\n".utf8))
         exit(1)
     }
+
 default:
     print("specly (collection format \(CollectionFormat.current))")
+    print("Subcommands: mcp")
 }
