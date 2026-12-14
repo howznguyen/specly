@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://specly.howznguyen.dev"><img src="https://img.shields.io/badge/website-specly.howznguyen.dev-135F52.svg" alt="Website: specly.howznguyen.dev" /></a>
+  <a href="https://mac.knowns.dev/specly"><img src="https://img.shields.io/badge/website-mac.knowns.dev%2Fspecly-135F52.svg" alt="Website: mac.knowns.dev/specly" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0%20%7C%20Commercial-135F52.svg" alt="License: AGPL-3.0 | Commercial" /></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-informational.svg" alt="macOS 14+" />
   <img src="https://img.shields.io/badge/Swift-6.0-F05138.svg" alt="Swift 6.0" />
@@ -64,10 +64,10 @@ Most API clients treat your OpenAPI spec as a one-time import file. Specly keeps
 Install the latest release in one command (downloads the `.dmg`, verifies SHA-256, copies `Specly.app` to `/Applications`, and clears the unsigned preview quarantine flag):
 
 ```bash
-curl -fsSL https://specly.howznguyen.dev/install.sh | bash
+curl -fsSL https://mac.knowns.dev/specly/install.sh | bash
 ```
 
-Or download the `.dmg` manually from [**specly.howznguyen.dev**](https://specly.howznguyen.dev) / [**GitHub Releases**](https://github.com/howznguyen/specly/releases/latest) and drag **Specly** to **Applications**.
+Or download the `.dmg` manually from [**mac.knowns.dev/specly**](https://mac.knowns.dev/specly) / [**GitHub Releases**](https://github.com/howznguyen/specly/releases/latest) and drag **Specly** to **Applications**.
 
 > **Manual install note (unsigned preview build):** Because `v0.1` preview releases are ad-hoc signed (not yet notarized with an Apple Developer ID), macOS Gatekeeper may show *"Specly is damaged and can't be opened"* after downloading from a browser. Clear the quarantine flag once after copying to `/Applications`:
 > ```bash
