@@ -253,6 +253,7 @@ struct ResponseDiffSheet: View {
             .padding(.horizontal, Space.l)
             .padding(.vertical, Space.s + 2)
         }
+        .fixedSize(horizontal: false, vertical: true)
         .background(Palette.codeBackground.color)
     }
 
@@ -463,28 +464,47 @@ struct ResponseDiffSheet: View {
                 ? ResponseDiffReport.compactHunks(lines: report.lines, context: 2)
                 : report.lines.map { .line($0) }
 
-            ScrollView([.vertical, .horizontal]) {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                        switch row {
-                        case .separator(let skipped):
-                            HStack(spacing: Space.s) {
-                                Text(verbatim: "... \(skipped) unchanged line\(skipped == 1 ? "" : "s") ...")
-                                    .font(Typo.caption)
-                                    .foregroundStyle(Palette.faint.color)
-                                Spacer(minLength: 0)
-                            }
-                            .padding(.horizontal, Space.l)
-                            .padding(.vertical, Space.xs)
-                            .background(Palette.codeBackground.color)
-
-                        case .line(let line):
-                            unifiedDiffRow(line)
+            if rows.count <= 2_000 {
+                // Avoid LazyVStack inside bidirectional ScrollView([.vertical, .horizontal]) on macOS,
+                // which can collapse row layout to zero height when cross-axis proposal is unbounded.
+                GeometryReader { proxy in
+                    ScrollView([.vertical, .horizontal]) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            unifiedDiffRows(rows)
                         }
+                        .frame(minWidth: proxy.size.width, alignment: .leading)
+                        .padding(.vertical, Space.xs)
                     }
                 }
-                .frame(minWidth: 760, alignment: .leading)
+            } else {
+                ScrollView(.vertical) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        unifiedDiffRows(rows)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, Space.xs)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func unifiedDiffRows(_ rows: [ResponseDiffReport.HunkRow]) -> some View {
+        ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+            switch row {
+            case .separator(let skipped):
+                HStack(spacing: Space.s) {
+                    Text(verbatim: "... \(skipped) unchanged line\(skipped == 1 ? "" : "s") ...")
+                        .font(Typo.caption)
+                        .foregroundStyle(Palette.faint.color)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, Space.l)
                 .padding(.vertical, Space.xs)
+                .background(Palette.codeBackground.color)
+
+            case .line(let line):
+                unifiedDiffRow(line)
             }
         }
     }
@@ -527,6 +547,8 @@ struct ResponseDiffSheet: View {
             Text(verbatim: line.text.isEmpty ? " " : line.text)
                 .font(Typo.codeSmall)
                 .foregroundStyle(Palette.ink.color)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .textSelection(.enabled)
                 .padding(.trailing, Space.l)
 
