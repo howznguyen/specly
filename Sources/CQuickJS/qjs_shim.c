@@ -68,6 +68,8 @@ static char *dup_cstring(JSContext *ctx, JSValueConst v) {
 
 int qjs_eval(qjs_box *box, const char *code, size_t len, const char *filename, char **out) {
     if (!box || !box->ctx || !out) return 1;
+    // Swift actors may migrate across cooperative worker threads between sequential evaluations.
+    JS_UpdateStackTop(box->rt);
     box->timed_out = 0;
     if (box->time_limit_ms > 0) {
         clock_gettime(CLOCK_MONOTONIC, &box->deadline);

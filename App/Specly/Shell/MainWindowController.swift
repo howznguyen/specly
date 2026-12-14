@@ -13,6 +13,7 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
     private lazy var quickSwitch = QuickSwitchPanel(model: model)
     private var driftWindow: NSWindow?
     private var timelineWindow: NSWindow?
+    private var runnerWindow: CollectionRunnerWindowController?
     private weak var sidebarItem: NSSplitViewItem?
     private weak var contentSplit: NSSplitViewController?
     private weak var requestItem: NSSplitViewItem?
@@ -744,6 +745,21 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
 
     @objc func showTimelineWindow(_ sender: Any?) { showTimeline() }
 
+    @objc func showCollectionRunner(_ sender: Any?) {
+        let folder = (sender as? NSMenuItem)?.representedObject as? String
+        showRunner(folder: folder)
+    }
+
+    func showRunner(folder: String? = nil) {
+        if let existing = runnerWindow {
+            existing.show(folder: folder)
+        } else {
+            let controller = CollectionRunnerWindowController(appModel: model, initialFolder: folder)
+            runnerWindow = controller
+            controller.show(folder: folder)
+        }
+    }
+
     func showTimeline() {
         if timelineWindow == nil {
             timelineWindow = makeAuxWindow(title: "Timeline · POST /orders", size: NSSize(width: 980, height: 640), view: TimelineScreen())
@@ -840,6 +856,8 @@ extension MainWindowController: NSMenuItemValidation {
             return model.isLive && model.authStore != nil
         case #selector(copyAsCurl(_:)):
             return model.isLive && model.currentDraft != nil
+        case #selector(showCollectionRunner(_:)):
+            return !model.isLive || model.diskStore != nil || model.live != nil
         default:
             return true
         }

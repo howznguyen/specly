@@ -3,6 +3,7 @@ import SpeclyAuth
 import SpeclyCore
 import SpeclyHTTP
 import SpeclyOpenAPI
+import SpeclyRunner
 import SpeclyScript
 
 /// Configuration for `WorkspaceEngine` and `SpeclyMCPServer`.
@@ -570,77 +571,128 @@ public actor WorkspaceEngine {
             throw MCPWorkspaceError.collectionLoadFailed("Workspace '\(ws.identifier)' is an OpenAPI spec without a saved collection. Use send_request to call individual operations.")
         }
 
-        let flat = flattenRequests(collection)
-        let folderFilter = folder?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let selected: [FlattenedRequest]
+        let target: CollectionRunTarget
         if let endpoints, !endpoints.isEmpty {
-            let wanted = Set(endpoints)
-            selected = flat.filter { wanted.contains($0.path) || wanted.contains($0.request.name) }
-        } else if let folderFilter, !folderFilter.isEmpty {
-            selected = flat.filter {
-                let fp = $0.folderPath.lowercased()
-                return fp == folderFilter || fp.hasPrefix(folderFilter + "/")
-            }
+            target = .requests(endpoints)
+        } else if let folder, !folder.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            target = .folder(folder)
         } else {
-            selected = flat
+            target = .all
         }
 
-        var passedCount = 0
-        var failedCount = 0
-        var totalFindings = 0
-        var results: [JSONNode] = []
+        let timeoutSeconds = Double(config.requestTimeout.components.seconds)
+            + Double(config.requestTimeout.components.attoseconds) / 1e18
+        let options = CollectionRunOptions(
+            target: target,
+            environment: environment,
+            identity: identity,
+            iterations: 1,
+            delayMs: 0,
+            stopOnFailure: stopOnFailure,
+            runScripts: runScripts,
+            validateSpec: validateSpec,
+            allowProductionWrites: config.allowProductionWrites,
+            requestTimeoutSeconds: max(1, timeoutSeconds),
+            maxBodyBytes: 1024,
+            fileRootPath: ws.rootDirectory?.path
+        )
 
-        for entry in selected {
-            do {
-                let outcome = try await executeSingleRequest(
-                    ws: ws,
-                    input: SendRequestInput(
-                        workspace: ws.identifier,
-                        endpoint: entry.path,
-                        environment: environment,
-                        identity: identity,
-                        runScripts: runScripts,
-                        validateSpec: validateSpec,
-                        maxBodyBytes: 1024
-                    )
-                )
-                let status = outcome["status"]?.intValue ?? 0
-                let matchesSpec = outcome["spec_validation"]?["matches_spec"]?.boolValue ?? true
-                let findingCount = outcome["spec_validation"]?["finding_count"]?.intValue ?? 0
-                let scriptsPassed = outcome["scripts"]?["all_passed"]?.boolValue ?? true
-                let ok = (200...399).contains(status) && matchesSpec && scriptsPassed
-                if ok { passedCount += 1 } else { failedCount += 1 }
-                totalFindings += findingCount
-
-                var row: [(String, JSONNode)] = [
-                    ("endpoint", .string(entry.path)),
-                    ("method", .string(entry.request.method.uppercased())),
-                    ("ok", .bool(ok)),
-                    ("status", .int(status)),
-                    ("duration_ms", outcome["duration_ms"] ?? .null),
-                    ("matches_spec", .bool(matchesSpec)),
-                    ("finding_count", .int(findingCount)),
-                    ("scripts_passed", .bool(scriptsPassed)),
-                ]
-                if let findings = outcome["spec_validation"]?["findings"], findingCount > 0 {
-                    row.append(("findings", findings))
-                }
-                if !scriptsPassed, let scripts = outcome["scripts"] {
-                    row.append(("scripts", scripts))
-                }
-                results.append(.object(JSONObject(row)))
-
-                if !ok && stopOnFailure { break }
-            } catch {
-                failedCount += 1
-                results.append(.object(JSONObject([
-                    ("endpoint", .string(entry.path)),
-                    ("method", .string(entry.request.method.uppercased())),
-                    ("ok", .bool(false)),
-                    ("error", .string(error.localizedDescription)),
-                ])))
-                if stopOnFailure { break }
+        let runner = CollectionRunner(
+            transport: transport,
+            secrets: secrets,
+            scriptRunner: scriptRunner
+        )
+        let initialRunVars = runVariablesByWorkspace[ws.identifier] ?? RunVariables()
+        let report: CollectionRunReport
+        let updatedRunVars: RunVariables
+        do {
+            (report, updatedRunVars) = try await runner.runWithVariables(
+                collection: collection,
+                parsedSpec: ws.parsedSpec,
+                baseURLs: ws.baseURLs,
+                options: options,
+                initialRunVariables: initialRunVars
+            )
+        } catch let err as CollectionRunnerError {
+            switch err {
+            case .environmentNotFound(let msg):
+                throw MCPWorkspaceError.environmentNotFound(msg)
+            case .identityNotFound(let msg):
+                throw MCPWorkspaceError.identityNotFound(msg)
+            case .noRequestsMatched:
+                return .object(JSONObject([
+                    ("workspace", .string(ws.identifier)),
+                    ("collection", .string(collection.name)),
+                    ("environment", environment.map(JSONNode.string) ?? .null),
+                    ("identity", identity.map(JSONNode.string) ?? .null),
+                    ("total", .int(0)),
+                    ("passed", .int(0)),
+                    ("failed", .int(0)),
+                    ("total_spec_findings", .int(0)),
+                    ("results", .array([])),
+                ]))
+            default:
+                throw MCPWorkspaceError.collectionLoadFailed(err.localizedDescription)
             }
+        }
+        runVariablesByWorkspace[ws.identifier] = updatedRunVars
+
+        let results: [JSONNode] = report.results.map { item in
+            if let error = item.error, item.status == nil {
+                return .object(JSONObject([
+                    ("endpoint", .string(item.endpoint)),
+                    ("method", .string(item.method)),
+                    ("ok", .bool(false)),
+                    ("error", .string(error)),
+                ]))
+            }
+            let matchesSpec = item.specValidation?.matchesSpec ?? true
+            let findingCount = item.specValidation?.findings.count ?? 0
+            let scriptsPassed = item.scripts?.allPassed ?? true
+            var row: [(String, JSONNode)] = [
+                ("endpoint", .string(item.endpoint)),
+                ("method", .string(item.method)),
+                ("ok", .bool(item.passed)),
+                ("status", .int(item.status ?? 0)),
+                ("duration_ms", .int(item.durationMs)),
+                ("matches_spec", .bool(matchesSpec)),
+                ("finding_count", .int(findingCount)),
+                ("scripts_passed", .bool(scriptsPassed)),
+            ]
+            if let spec = item.specValidation, !spec.findings.isEmpty {
+                let findingNodes: [JSONNode] = spec.findings.map { f in
+                    var fFields: [(String, JSONNode)] = [
+                        ("pointer", .string(f.pointer)),
+                        ("rule", .string(f.rule)),
+                        ("message", .string(f.message)),
+                    ]
+                    if let sp = f.schemaPointer { fFields.append(("schema_pointer", .string(sp))) }
+                    return .object(JSONObject(fFields))
+                }
+                row.append(("findings", .array(findingNodes)))
+            }
+            if !scriptsPassed, let scripts = item.scripts {
+                row.append(("scripts", .object(JSONObject([
+                    ("all_passed", .bool(scripts.allPassed)),
+                    ("passed_count", .int(scripts.passedCount)),
+                    ("failed_count", .int(scripts.failedCount)),
+                    ("script_error", scripts.scriptError.map(JSONNode.string) ?? .null),
+                    ("tests", .array(scripts.tests.map { t in
+                        .object(JSONObject([
+                            ("name", .string(t.name)),
+                            ("passed", .bool(t.passed)),
+                            ("error", t.error.map(JSONNode.string) ?? .null),
+                        ]))
+                    })),
+                    ("logs", .array(scripts.logs.map { l in
+                        .object(JSONObject([
+                            ("level", .string(l.level)),
+                            ("message", .string(l.message)),
+                        ]))
+                    })),
+                ]))))
+            }
+            return .object(JSONObject(row))
         }
 
         return .object(JSONObject([
@@ -648,10 +700,10 @@ public actor WorkspaceEngine {
             ("collection", .string(collection.name)),
             ("environment", environment.map(JSONNode.string) ?? .null),
             ("identity", identity.map(JSONNode.string) ?? .null),
-            ("total", .int(results.count)),
-            ("passed", .int(passedCount)),
-            ("failed", .int(failedCount)),
-            ("total_spec_findings", .int(totalFindings)),
+            ("total", .int(report.summary.totalRequests)),
+            ("passed", .int(report.summary.passedRequests)),
+            ("failed", .int(report.summary.failedRequests)),
+            ("total_spec_findings", .int(report.summary.totalSpecFindings)),
             ("results", .array(results)),
         ]))
     }
@@ -1355,89 +1407,11 @@ public actor WorkspaceEngine {
     /// Matches a concrete or templated URL/path (`{{baseUrl}}/users/42?a=1`, `http://localhost:3000/users/42`)
     /// against an OpenAPI operation (`GET /users/{id}`).
     static func matchOperation(method: String, urlOrPath: String, in spec: APISpec, baseURLs: [String]) -> APIOperation? {
-        guard let coreMethod = HTTPMethod(rawValue: method.lowercased()) else { return nil }
-        let normalizedPath = extractNormalizedPath(urlOrPath, baseURLs: baseURLs)
-        let reqSegments = normalizedPath.split(separator: "/").map(String.init)
-
-        var bestMatch: (op: APIOperation, literalCount: Int)?
-        for op in spec.operations where op.method == coreMethod {
-            let opSegments = op.path.split(separator: "/").map(String.init)
-            guard opSegments.count == reqSegments.count else { continue }
-            var matched = true
-            var literals = 0
-            for (opSeg, reqSeg) in zip(opSegments, reqSegments) {
-                if opSeg.hasPrefix("{") && opSeg.hasSuffix("}") {
-                    continue
-                }
-                if reqSeg.hasPrefix("{{") && reqSeg.hasSuffix("}}") {
-                    continue
-                }
-                if opSeg == reqSeg {
-                    literals += 1
-                } else {
-                    matched = false
-                    break
-                }
-            }
-            if matched {
-                if bestMatch == nil || literals > bestMatch!.literalCount {
-                    bestMatch = (op, literals)
-                }
-            }
-        }
-        return bestMatch?.op
-    }
-
-    private static func extractNormalizedPath(_ raw: String, baseURLs: [String]) -> String {
-        var path = raw
-        // Strip query and fragment
-        if let q = path.firstIndex(of: "?") { path = String(path[..<q]) }
-        if let h = path.firstIndex(of: "#") { path = String(path[..<h]) }
-
-        if let url = URL(string: path), url.scheme != nil {
-            path = url.path
-        } else if path.hasPrefix("{{") {
-            if let close = path.range(of: "}}") {
-                path = String(path[close.upperBound...])
-            }
-        }
-
-        // Strip matching server base path prefix if present (e.g. /v1)
-        for base in baseURLs {
-            if let baseURL = URL(string: base), !baseURL.path.isEmpty, baseURL.path != "/" {
-                let prefix = baseURL.path.hasSuffix("/") ? String(baseURL.path.dropLast()) : baseURL.path
-                if path.hasPrefix(prefix + "/") {
-                    path = String(path.dropFirst(prefix.count))
-                    break
-                }
-            }
-        }
-
-        if !path.hasPrefix("/") { path = "/" + path }
-        return path
+        OpenAPIOperationMatcher.match(method: method, urlOrPath: urlOrPath, in: spec, baseURLs: baseURLs)
     }
 
     private static func deriveBaseURLs(servers: [Server], specURL: URL) -> [String] {
-        var origin: String
-        if specURL.isFileURL {
-            origin = "http://localhost:3000"
-        } else {
-            origin = "\(specURL.scheme ?? "https")://\(specURL.host ?? "localhost")"
-            if let port = specURL.port { origin += ":\(port)" }
-        }
-        var urls: [String] = []
-        for server in servers {
-            var url = server.url
-            for variable in server.variables {
-                url = url.replacingOccurrences(of: "{\(variable.name)}", with: variable.defaultValue)
-            }
-            if url.hasPrefix("/") { url = origin + url }
-            if !url.contains("://") { url = origin + "/" + url }
-            while url.hasSuffix("/") { url.removeLast() }
-            if !urls.contains(url) { urls.append(url) }
-        }
-        if urls.isEmpty { urls = [origin] }
-        return urls
+        OpenAPIOperationMatcher.deriveBaseURLs(servers: servers, specURL: specURL)
     }
 
     private static func joinBaseURL(_ base: String, path: String) -> String {

@@ -103,6 +103,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let tab = options.settingsTab {
             DispatchQueue.main.async { SettingsWindowController.shared.show(tab: tab) }
         }
+        if options.showRunner {
+            showMainWindow(nil)
+            DispatchQueue.main.async { [weak self] in
+                self?.mainWindow?.showRunner()
+            }
+            activateUnlessScripted()
+            return
+        }
         if let url = options.openURL, model.isLive {
             showMainWindow(nil)
             mainWindow?.pendingImportTab = options.importTab

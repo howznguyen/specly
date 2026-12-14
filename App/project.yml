@@ -65,6 +65,8 @@ targets:
       - package: Specly
         product: SpeclyScript
       - package: Specly
+        product: SpeclyRunner
+      - package: Specly
         product: SpeclyMCP
     settings:
       base:

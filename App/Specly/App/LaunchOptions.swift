@@ -51,6 +51,8 @@ struct LaunchOptions {
     var importTab: String?
     /// `--show-settings <tab>`: open Settings on this tab at launch.
     var settingsTab: String?
+    /// `--show-runner`: open the Collection Runner window at launch.
+    var showRunner = false
     /// `--onboarding-step <step>`: open Onboarding directly on a specific step (`hero`, `howItWorks`, `liveCheck`, `connectAI`, `ready`).
     var onboardingStep: String?
 
@@ -108,6 +110,8 @@ struct LaunchOptions {
                 options.importTab = iterator.next() ?? "postman"
             case "--show-settings":
                 options.settingsTab = iterator.next() ?? "general"
+            case "--show-runner":
+                options.showRunner = true
             case "--onboarding-step":
                 options.onboardingStep = iterator.next() ?? "hero"
             case "--screen":

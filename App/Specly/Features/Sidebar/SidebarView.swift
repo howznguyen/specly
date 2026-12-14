@@ -65,6 +65,16 @@ struct SidebarView: View {
                                     .font(Typo.digits(10.5))
                                     .foregroundStyle(Palette.faint.color)
                             }
+                            .contentShape(Rectangle())
+                            .contextMenu {
+                                Button {
+                                    let item = NSMenuItem()
+                                    item.representedObject = group.tag
+                                    NSApp.sendAction(#selector(MainWindowController.showCollectionRunner(_:)), to: nil, from: item)
+                                } label: {
+                                    Label("Run Folder…", systemImage: "play.circle")
+                                }
+                            }
                         }
                     }
                 }
@@ -141,6 +151,15 @@ struct SidebarView: View {
         .padding(.horizontal, Space.m)
         .padding(.top, Space.s)
         .padding(.bottom, Space.xs)
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button {
+                NSApp.sendAction(#selector(MainWindowController.showCollectionRunner(_:)), to: nil, from: nil)
+            } label: {
+                Label("Run Collection…", systemImage: "play.circle")
+            }
+            .disabled(model.isLive && model.diskStore == nil && model.live == nil)
+        }
     }
 }
 

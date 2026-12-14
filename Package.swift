@@ -13,6 +13,7 @@ let package = Package(
         .library(name: "SpeclyAuth", targets: ["SpeclyAuth"]),
         .library(name: "SpeclyImport", targets: ["SpeclyImport"]),
         .library(name: "SpeclyScript", targets: ["SpeclyScript"]),
+        .library(name: "SpeclyRunner", targets: ["SpeclyRunner"]),
         .library(name: "SpeclyMCP", targets: ["SpeclyMCP"]),
         .executable(name: "specly", targets: ["specly"]),
     ],
@@ -95,17 +96,24 @@ let package = Package(
                 .copy("Resources/LICENSE-chai"),
             ]
         ),
+        // Cross-platform Collection Runner engine (sequential runs, captures, scripts, OpenAPI checks, JUnit/JSON/Markdown reports).
+        .target(
+            name: "SpeclyRunner",
+            dependencies: [
+                "SpeclyCore", "SpeclyHTTP", "SpeclyOpenAPI", "SpeclyAuth", "SpeclyScript",
+            ]
+        ),
         // Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio.
         .target(
             name: "SpeclyMCP",
             dependencies: [
-                "SpeclyCore", "SpeclyHTTP", "SpeclyOpenAPI", "SpeclyAuth", "SpeclyScript",
+                "SpeclyCore", "SpeclyHTTP", "SpeclyOpenAPI", "SpeclyAuth", "SpeclyScript", "SpeclyRunner",
             ]
         ),
         .executableTarget(
             name: "specly",
             dependencies: [
-                "SpeclyCore", "SpeclyHTTP", "SpeclyOpenAPI", "SpeclyAuth", "SpeclyScript", "SpeclyMCP",
+                "SpeclyCore", "SpeclyHTTP", "SpeclyOpenAPI", "SpeclyAuth", "SpeclyScript", "SpeclyRunner", "SpeclyMCP",
                 // The hidden `dev-auth-server` subcommand (a local HTTP server for live auth checks).
                 .product(name: "NIOCore", package: "swift-nio"),
                 .product(name: "NIOPosix", package: "swift-nio"),
@@ -151,6 +159,15 @@ let package = Package(
         .testTarget(
             name: "SpeclyScriptTests",
             dependencies: ["SpeclyScript", "SpeclyCore"]
+        ),
+        .testTarget(
+            name: "SpeclyRunnerTests",
+            dependencies: [
+                "SpeclyRunner", "SpeclyCore", "SpeclyHTTP", "SpeclyOpenAPI", "SpeclyAuth", "SpeclyScript",
+                .product(name: "NIOCore", package: "swift-nio"),
+                .product(name: "NIOPosix", package: "swift-nio"),
+                .product(name: "NIOHTTP1", package: "swift-nio"),
+            ]
         ),
         .testTarget(
             name: "SpeclyMCPTests",

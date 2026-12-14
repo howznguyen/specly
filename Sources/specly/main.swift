@@ -4,6 +4,21 @@ import SpeclyCore
 
 let arguments = Array(CommandLine.arguments.dropFirst())
 switch arguments.first {
+case "run":
+    let subArgs = Array(arguments.dropFirst())
+    final class ExitCodeBox: @unchecked Sendable {
+        var code: Int32 = 0
+    }
+    let exitBox = ExitCodeBox()
+    let group = DispatchGroup()
+    group.enter()
+    Task.detached {
+        exitBox.code = await RunCommand.run(arguments: subArgs)
+        group.leave()
+    }
+    group.wait()
+    exit(exitBox.code)
+
 case "mcp":
     let subArgs = Array(arguments.dropFirst())
     let group = DispatchGroup()
@@ -25,5 +40,5 @@ case "dev-auth-server":
 
 default:
     print("specly (collection format \(CollectionFormat.current))")
-    print("Subcommands: mcp")
+    print("Subcommands: run, mcp")
 }

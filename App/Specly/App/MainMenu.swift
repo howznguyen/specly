@@ -101,6 +101,7 @@ enum MainMenu {
         let menu = NSMenu(title: String(localized: "Request"))
         menu.addItem(item("Send", #selector(MainWindowController.send(_:)), "\r"))
         menu.addItem(item("Stop", #selector(MainWindowController.stop(_:)), "."))
+        menu.addItem(item("Run Collection…", #selector(MainWindowController.showCollectionRunner(_:)), "r", [.command, .shift]))
         menu.addItem(item("Edit Request…", #selector(MainWindowController.editRequest(_:)), "e", [.command, .option]))
         menu.addItem(item("Quick Switch…", #selector(MainWindowController.quickSwitch(_:)), "k"))
         menu.addItem(item("Switch Environment…", #selector(MainWindowController.switchEnvironment(_:)), "e"))
