@@ -1,7 +1,9 @@
 import AppKit
 import SpeclyCore
 import SpeclyImport
+import SpeclyOpenAPI
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// File > Import (⇧⌘I): a Postman collection or a cURL command. The import report (what maps, what changes, what
 /// is dropped, which values look like secrets) is shown before anything is written.
@@ -11,12 +13,18 @@ struct ImportSheet: View {
     var onOpenCollection: (URL) throws -> Void = { _ in }
     var onClose: () -> Void = {}
 
-    enum Kind: Hashable { case postman, curl, postmanGuide }
+    enum Kind: Hashable { case postman, openAPI, curl, postmanGuide }
 
     @State private var kind: Kind = .postman
     @State private var curlText = ""
     @State private var postman: ImportResult?
+    @State private var postmanURL: URL?
     @State private var postmanName = ""
+    @State private var extractBaseURL = true
+    @State private var openAPIBuild: OpenAPICollectionBuilder.BuildResult?
+    @State private var openAPISourceURL: URL?
+    @State private var openAPISourceData: Data?
+    @State private var openAPIName = ""
     @State private var curl: CurlImportResult?
     @State private var error: String?
     @State private var done: String?
@@ -59,11 +67,13 @@ struct ImportSheet: View {
                 Spacer()
                 SpeclySegmented(selection: $kind, items: [
                     .init(value: .postman, title: String(localized: "Postman")),
+                    .init(value: .openAPI, title: String(localized: "OpenAPI")),
                     .init(value: .curl, title: String(localized: "cURL")),
                 ])
             }
             switch kind {
             case .postman, .postmanGuide: postmanPane
+            case .openAPI: openAPIPane
             case .curl: curlPane
             }
             if let error {
@@ -90,9 +100,16 @@ struct ImportSheet: View {
                 Button("Choose Collection File…", action: choosePostmanFile).buttonStyle(.speclySecondary)
                 if !postmanName.isEmpty { Text(verbatim: postmanName).font(Typo.callout).foregroundStyle(Palette.muted.color).lineLimit(1) }
             }
+            Toggle(String(localized: "Extract common host into {{baseUrl}} and Environment"), isOn: $extractBaseURL)
+                .toggleStyle(.checkbox)
+                .font(Typo.callout)
+                .foregroundStyle(Palette.ink.color)
+                .onChange(of: extractBaseURL) { _, _ in
+                    if let url = postmanURL { readPostman(url) }
+                }
             if let postman { ReportView(report: postman.report) }
             else {
-                Text("A Postman v2.1 collection (.json). You see what maps before choosing where to write it.")
+                Text("A Postman v2.1 collection (.json). Hardcoded hosts are turned into {{baseUrl}} and saved as an environment before writing.")
                     .font(Typo.callout).foregroundStyle(Palette.muted.color)
             }
         }
@@ -108,13 +125,123 @@ struct ImportSheet: View {
 
     private func readPostman(_ url: URL) {
         error = nil; done = nil
+        postmanURL = url
         do {
-            postman = try PostmanImport.collection(try Data(contentsOf: url))
+            let options = PostmanImport.Options(extractBaseURL: extractBaseURL)
+            postman = try PostmanImport.collection(try Data(contentsOf: url), options: options)
             postmanName = url.lastPathComponent
         } catch let failure as ImportError {
             postman = nil; error = failure.message
         } catch {
             postman = nil; self.error = String(localized: "Could not read \(url.lastPathComponent).")
+        }
+    }
+
+    // MARK: OpenAPI
+
+    private var openAPIPane: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            HStack(spacing: Space.s) {
+                Button("Choose OpenAPI File…", action: chooseOpenAPIFile).buttonStyle(.speclySecondary)
+                if !openAPIName.isEmpty { Text(verbatim: openAPIName).font(Typo.callout).foregroundStyle(Palette.muted.color).lineLimit(1) }
+            }
+            if let built = openAPIBuild {
+                VStack(alignment: .leading, spacing: Space.s) {
+                    HStack(spacing: Space.l) {
+                        openAPIStat(built.requestCount, String(localized: "requests"))
+                        openAPIStat(built.folderCount, String(localized: "folders"))
+                        openAPIStat(built.environmentNames.count, String(localized: "environments"))
+                    }
+                    Divider().overlay(Palette.line.color)
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        Text(String(localized: "Default {{baseUrl}}: \(built.defaultBaseURL)"))
+                            .font(Typo.codeSmall)
+                            .foregroundStyle(Palette.ink.color)
+                        Text(String(localized: "Environments: \(built.environmentNames.joined(separator: ", "))"))
+                            .font(Typo.caption)
+                            .foregroundStyle(Palette.muted.color)
+                        Text(String(localized: "Every request uses {{baseUrl}} and stays linked to the OpenAPI spec for live validation."))
+                            .font(Typo.caption)
+                            .foregroundStyle(Palette.muted.color)
+                    }
+                }
+                .padding(Space.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .speclyCard()
+            } else {
+                Text("An OpenAPI 3.0 / 3.1 or Swagger 2.0 file (.json, .yaml). Generates a Git YAML collection using {{baseUrl}} on every request and one environment per server.")
+                    .font(Typo.callout).foregroundStyle(Palette.muted.color)
+            }
+        }
+    }
+
+    private func openAPIStat(_ value: Int, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: "\(value)").font(Typo.digits(15, weight: .semibold)).foregroundStyle(Palette.ink.color)
+            Text(verbatim: label).font(Typo.caption).foregroundStyle(Palette.muted.color)
+        }
+    }
+
+    private func chooseOpenAPIFile() {
+        let panel = NSOpenPanel()
+        var types: [UTType] = [.json, .yaml]
+        if let yml = UTType(filenameExtension: "yml") { types.append(yml) }
+        panel.allowedContentTypes = types
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        readOpenAPI(url)
+    }
+
+    private func readOpenAPI(_ url: URL) {
+        error = nil; done = nil
+        do {
+            let data = try Data(contentsOf: url)
+            let parsed = try SpecParser.parse(data)
+            let specFileName = url.lastPathComponent.isEmpty ? "openapi.yaml" : url.lastPathComponent
+            let built = OpenAPICollectionBuilder.build(
+                from: parsed,
+                specURL: url,
+                openAPISource: "\(CollectionFiles.filesDirectory)/\(specFileName)"
+            )
+            openAPISourceURL = url
+            openAPISourceData = data
+            openAPIName = specFileName
+            openAPIBuild = built
+        } catch {
+            openAPIBuild = nil
+            openAPISourceData = nil
+            self.error = String(localized: "Could not parse \(url.lastPathComponent) as OpenAPI or Swagger: \(error.localizedDescription)")
+        }
+    }
+
+    private func writeOpenAPI() {
+        guard let built = openAPIBuild, let data = openAPISourceData else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.prompt = String(localized: "Import Here")
+        panel.message = String(localized: "Choose a new or empty folder for the OpenAPI collection.")
+        guard panel.runModal() == .OK, let root = panel.url else { return }
+        do {
+            let fm = FileManager.default
+            if fm.fileExists(atPath: root.path) {
+                let entries = (try? fm.contentsOfDirectory(atPath: root.path).filter { !$0.hasPrefix(".") }) ?? []
+                guard entries.isEmpty else { throw ImportResult.WriteError.folderNotEmpty(root.path) }
+            } else {
+                try fm.createDirectory(at: root, withIntermediateDirectories: true)
+            }
+            let filesDir = root.appendingPathComponent(CollectionFiles.filesDirectory, isDirectory: true)
+            try fm.createDirectory(at: filesDir, withIntermediateDirectories: true)
+            let fileName = openAPIName.isEmpty ? "openapi.yaml" : openAPIName
+            try data.write(to: filesDir.appendingPathComponent(fileName), options: .atomic)
+            try CollectionWriter().write(built.collection, to: root)
+            try onOpenCollection(root)
+            onClose()
+        } catch ImportResult.WriteError.folderNotEmpty {
+            error = String(localized: "That folder is not empty. An import only writes into a new or empty folder.")
+        } catch {
+            self.error = String(localized: "Could not write the collection: \(error.localizedDescription)")
         }
     }
 
@@ -191,6 +318,9 @@ struct ImportSheet: View {
         case .postman, .postmanGuide:
             Button("Choose Folder and Import…", action: writePostman)
                 .buttonStyle(.speclyPrimary).disabled(postman == nil)
+        case .openAPI:
+            Button("Choose Folder and Import…", action: writeOpenAPI)
+                .buttonStyle(.speclyPrimary).disabled(openAPIBuild == nil)
         case .curl:
             Button("Apply to This Request", action: applyCurl)
                 .buttonStyle(.speclyPrimary).disabled(curl == nil || model.currentDraft == nil)

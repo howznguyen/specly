@@ -70,6 +70,7 @@ enum MainMenu {
         menu.addItem(item("Open Server…", #selector(AppDelegate.openServerFromAnywhere(_:)), "o", target: target))
         menu.addItem(item("Open Folder…", #selector(AppDelegate.openFolderFromAnywhere(_:)), "o", [.command, .shift], target: target))
         menu.addItem(item("Import…", #selector(AppDelegate.showImportFromAnywhere(_:)), "i", [.command, .shift], target: target))
+        menu.addItem(item("Save as Collection…", #selector(MainWindowController.saveAsCollection(_:)), "s", [.command, .option]))
         menu.addItem(.separator())
         menu.addItem(item("Welcome Window", #selector(AppDelegate.showWelcome(_:)), "1", [.command, .shift], target: target))
         menu.addItem(item("Collection Window", #selector(AppDelegate.showMainWindow(_:)), "0", [.command, .shift], target: target))

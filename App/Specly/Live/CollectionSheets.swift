@@ -319,6 +319,11 @@ struct SwitchEnvironmentSheet: View {
     let options: [Option]
     let currentID: String
     let canCreateEnvironment: Bool
+    var startCreating: Bool = false
+    var nameOptional: Bool = false
+    var createButtonTitle: String = String(localized: "New Environment")
+    var createSectionTitle: String = String(localized: "New environment")
+    var createConfirmTitle: String = String(localized: "Add Environment")
     var onSelect: (String) -> Void
     var onCreate: ((String, String?) throws -> Void)?
     var onClose: () -> Void
@@ -400,11 +405,13 @@ struct SwitchEnvironmentSheet: View {
 
             if canCreateEnvironment && creating {
                 VStack(alignment: .leading, spacing: Space.xs) {
-                    SectionLabel(text: String(localized: "New environment"))
+                    SectionLabel(text: createSectionTitle)
                     FormCard {
-                        FormRow(String(localized: "Name")) {
-                            CommitFieldBox(text: $newName, placeholder: String(localized: "local, staging, production"),
-                                           accessibilityLabel: String(localized: "Environment name"))
+                        if !nameOptional {
+                            FormRow(String(localized: "Name")) {
+                                CommitFieldBox(text: $newName, placeholder: String(localized: "local, staging, production"),
+                                               accessibilityLabel: String(localized: "Environment name"))
+                            }
                         }
                         FormRow(String(localized: "Base URL")) {
                             CommitFieldBox(text: $newBaseURL, placeholder: "http://localhost:3000",
@@ -424,7 +431,7 @@ struct SwitchEnvironmentSheet: View {
             HStack {
                 if canCreateEnvironment && !creating && !options.isEmpty {
                     Button { creating = true } label: {
-                        Label("New Environment", systemImage: "plus")
+                        Label(createButtonTitle, systemImage: "plus")
                     }
                     .buttonStyle(.specly(.ghost, size: .small))
                 }
@@ -433,17 +440,22 @@ struct SwitchEnvironmentSheet: View {
                     .buttonStyle(.speclySecondary)
                     .keyboardShortcut(.cancelAction)
                 if creating {
-                    Button("Add Environment", action: createEnvironment)
+                    Button(createConfirmTitle, action: createEnvironment)
                         .buttonStyle(.speclyPrimary)
                         .keyboardShortcut(.defaultAction)
-                        .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(nameOptional
+                                  ? newBaseURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                  : newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
         }
         .padding(Space.xl)
         .frame(width: 460)
         .sheetBackground()
-        .onAppear { selectedID = currentID }
+        .onAppear {
+            selectedID = currentID
+            if startCreating && canCreateEnvironment { creating = true }
+        }
     }
 
     private func dotColor(for kind: EnvironmentKind) -> Color {
@@ -456,13 +468,18 @@ struct SwitchEnvironmentSheet: View {
 
     private func createEnvironment() {
         guard let onCreate else { return }
-        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        let trimmedName = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedURL = newBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        if nameOptional {
+            guard !trimmedURL.isEmpty else { return }
+        } else {
+            guard !trimmedName.isEmpty else { return }
+        }
         do {
-            try onCreate(trimmed, newBaseURL)
+            try onCreate(trimmedName, trimmedURL)
             onClose()
         } catch {
-            self.error = String(localized: "Could not create the environment: \(error.localizedDescription)")
+            self.error = error.localizedDescription
         }
     }
 }

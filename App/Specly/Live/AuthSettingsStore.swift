@@ -42,6 +42,8 @@ struct LiveAuthSettings: Codable, Equatable, Sendable {
     var apiScripts: [Script]?
     var tagScripts: [String: [Script]]?
     var operationScripts: [String: [Script]]?
+    /// Custom server base URLs added by the user in Live Mode (for example testing a prod spec against localhost or dev).
+    var customServers: [String]?
 }
 
 /// An edited request whose operation the spec no longer has.
@@ -447,6 +449,45 @@ final class AuthSettingsStore {
 
     private func scopeName(identity: String?, environment: String) -> String {
         identity.map { String(localized: "\(environment) as \($0)") } ?? environment
+    }
+
+    var customServers: [String] { settings.customServers ?? [] }
+
+    /// Normalizes and remembers a custom server base URL for this spec (for example `http://localhost:3000` or `https://dev.api.com`).
+    @discardableResult
+    func addCustomServer(_ rawURL: String) throws -> String {
+        let normalized = try Self.normalizeCustomServerURL(rawURL)
+        var list = settings.customServers ?? []
+        if !list.contains(normalized) {
+            list.append(normalized)
+            settings.customServers = list
+            save()
+        }
+        return normalized
+    }
+
+    static func normalizeCustomServerURL(_ rawURL: String) throws -> String {
+        var text = rawURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else {
+            throw NSError(domain: "Specly.CustomServer", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: String(localized: "Enter a base URL such as http://localhost:3000 or https://dev.api.com."),
+            ])
+        }
+        if !text.contains("://") {
+            let lower = text.lowercased()
+            let isLocal = lower.hasPrefix("localhost") || lower.hasPrefix("127.0.0.1") || lower.hasPrefix("[::1]")
+            text = (isLocal ? "http://" : "https://") + text
+        }
+        while text.hasSuffix("/") { text.removeLast() }
+        guard let url = URL(string: text),
+              let scheme = url.scheme?.lowercased(),
+              (scheme == "http" || scheme == "https"),
+              let host = url.host, !host.isEmpty else {
+            throw NSError(domain: "Specly.CustomServer", code: 2, userInfo: [
+                NSLocalizedDescriptionKey: String(localized: "Enter a valid HTTP or HTTPS base URL."),
+            ])
+        }
+        return text
     }
 
     // MARK: Environments and identities

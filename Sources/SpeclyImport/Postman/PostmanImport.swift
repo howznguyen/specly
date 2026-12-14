@@ -8,9 +8,13 @@ public enum PostmanImport {
     public struct Options: Sendable {
         /// The new collection's ``SpeclyCollection/id``. Nil: the Postman `_postman_id` (lower-cased), else a new UUID.
         public var collectionID: String?
+        /// When true, extracts the most common literal HTTP/HTTPS origin into `{{baseUrl}}`,
+        /// sets it as a default collection variable, and creates a matching environment if none defines `baseUrl`.
+        public var extractBaseURL: Bool
 
-        public init(collectionID: String? = nil) {
+        public init(collectionID: String? = nil, extractBaseURL: Bool = false) {
             self.collectionID = collectionID
+            self.extractBaseURL = extractBaseURL
         }
     }
 
@@ -95,6 +99,27 @@ public enum PostmanImport {
             e.report = ImportReport(source: .postmanEnvironment)
         }
         collection.environments.sort { $0.name < $1.name }
+        if options.extractBaseURL, let extracted = BaseURLExtractor.extract(into: &collection) {
+            w.report.counts.variables += 1
+            if let envName = extracted.environmentName {
+                w.report.counts.environments += 1
+                w.report.add(.init(
+                    .mapped,
+                    path: "environments/\(envName).yaml",
+                    location: "/item",
+                    what: "variable baseUrl",
+                    why: "Extracted \(extracted.baseURL) from \(extracted.rewrittenCount) request(s) into {{baseUrl}} and environment '\(envName)'"
+                ))
+            } else {
+                w.report.add(.init(
+                    .mapped,
+                    path: "collection.yaml",
+                    location: "/item",
+                    what: "variable baseUrl",
+                    why: "Extracted \(extracted.baseURL) from \(extracted.rewrittenCount) request(s) into {{baseUrl}}"
+                ))
+            }
+        }
         let source = ImportSource(kind: .postmanCollection, sourceID: info["_postman_id"]?.stringValue?.lowercased(),
                                   items: w.ids, base: collection)
         return ImportResult(collection: collection, report: w.report, secrets: secrets, source: source)

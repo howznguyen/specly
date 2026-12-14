@@ -4,6 +4,7 @@ import Observation
 import SpeclyAuth
 import SpeclyCore
 import SpeclyHTTP
+import SpeclyImport
 import SpeclyOpenAPI
 import SpeclyScript
 
@@ -446,6 +447,15 @@ final class AppModel {
         selectedRequestID = newID
     }
 
+    /// All server base URLs available in Live Mode: spec-declared servers plus any saved custom overrides.
+    var liveServerURLs: [String] {
+        var out = live?.baseURLs ?? []
+        for custom in authStore?.customServers ?? [] where !out.contains(custom) {
+            out.append(custom)
+        }
+        return out
+    }
+
     /// Switches the active environment (disk collection) or base URL (OpenAPI server).
     func selectEnvironment(_ name: String) {
         if let diskStore {
@@ -455,6 +465,54 @@ final class AppModel {
             baseURL = name
         }
         Task { await refreshTokenStatus() }
+    }
+
+    /// Adds a custom base URL in Live Mode (persisted per spec) and switches to it immediately.
+    @discardableResult
+    func addLiveCustomServer(_ rawURL: String) throws -> String {
+        let normalized: String
+        if let authStore {
+            normalized = try authStore.addCustomServer(rawURL)
+        } else {
+            normalized = try AuthSettingsStore.normalizeCustomServerURL(rawURL)
+        }
+        baseURL = normalized
+        Task { await refreshTokenStatus() }
+        return normalized
+    }
+
+    /// Saves the currently open Live OpenAPI spec as a `format: 1` Git YAML collection folder
+    /// with `{{baseUrl}}` on every request, environments from all servers, and an offline spec copy.
+    @discardableResult
+    func saveLiveAsCollection(to root: URL) throws -> OpenAPICollectionBuilder.BuildResult {
+        guard let live, live.hasSpec else {
+            throw CollectionError(.unreadable, file: CollectionFiles.collectionFileName, "no OpenAPI spec is open")
+        }
+        let fm = FileManager.default
+        if fm.fileExists(atPath: root.path) {
+            let entries = (try? fm.contentsOfDirectory(atPath: root.path).filter { !$0.hasPrefix(".") }) ?? []
+            guard entries.isEmpty else {
+                throw ImportResult.WriteError.folderNotEmpty(root.path)
+            }
+        } else {
+            try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        }
+
+        let specFileName = "openapi.json"
+        let filesDir = root.appendingPathComponent(CollectionFiles.filesDirectory, isDirectory: true)
+        try fm.createDirectory(at: filesDir, withIntermediateDirectories: true)
+        let specJSON = live.parsed.document.root.jsonText(pretty: true)
+        try Data(specJSON.utf8).write(to: filesDir.appendingPathComponent(specFileName), options: .atomic)
+
+        let built = OpenAPICollectionBuilder.build(
+            from: live.parsed,
+            specURL: live.specURL,
+            openAPISource: "\(CollectionFiles.filesDirectory)/\(specFileName)",
+            extraBaseURLs: authStore?.customServers ?? []
+        )
+        try CollectionWriter().write(built.collection, to: root)
+        try openDiskCollection(at: root)
+        return built
     }
 
     /// Adds a new environment file (`environments/<name>.yaml`) to the open disk collection and selects it.

@@ -1,4 +1,5 @@
 import AppKit
+import SpeclyImport
 import SwiftUI
 
 /// The collection window: AppKit `NSWindow` + `NSSplitViewController` (sidebar | content) + `NSToolbar`.
@@ -423,11 +424,14 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
             if let index = environments.firstIndex(where: { $0.name == model.baseURL }) {
                 popup.selectItem(at: index)
             }
+            popup.menu?.addItem(.separator())
+            popup.addItem(withTitle: String(localized: "New Environment…"))
+            popup.lastItem?.representedObject = Self.addCustomEnvironmentSentinel
             popup.isEnabled = true
             popup.sizeToFit()
             return
         }
-        let urls = model.live?.baseURLs ?? []
+        let urls = model.liveServerURLs
         if urls.isEmpty {
             popup.addItem(withTitle: String(localized: "No API open"))
             popup.lastItem?.image = NSImage(systemSymbolName: "server.rack", accessibilityDescription: nil)?.withSymbolConfiguration(config)
@@ -440,14 +444,26 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
             popup.lastItem?.toolTip = "\(kind.title) · \(url)"
             popup.lastItem?.image = kind.dot
         }
+        if !urls.isEmpty {
+            popup.menu?.addItem(.separator())
+            popup.addItem(withTitle: String(localized: "Custom Server…"))
+            popup.lastItem?.representedObject = Self.addCustomEnvironmentSentinel
+        }
         if let index = urls.firstIndex(of: model.baseURL) { popup.selectItem(at: index) }
         popup.isEnabled = !urls.isEmpty
         popup.sizeToFit()
     }
 
+    private static let addCustomEnvironmentSentinel = "__specly_add_custom_env__"
+
     @objc private func environmentChanged(_ sender: NSPopUpButton) {
         if model.isLive {
             if let value = sender.selectedItem?.representedObject as? String {
+                if value == Self.addCustomEnvironmentSentinel {
+                    refreshLivePopUps()
+                    presentSwitchEnvironment(startCreating: true)
+                    return
+                }
                 model.selectEnvironment(value)
                 window?.subtitle = model.baseURL
             }
@@ -582,6 +598,10 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
 
     /// Request > Switch Environment… (`⌘E`): switches environment for the open collection or server.
     @objc func switchEnvironment(_ sender: Any?) {
+        presentSwitchEnvironment(startCreating: false)
+    }
+
+    func presentSwitchEnvironment(startCreating: Bool) {
         if !model.isLive {
             let options = MockData.environments.map { env in
                 SwitchEnvironmentSheet.Option(
@@ -616,6 +636,7 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
                 options: options,
                 currentID: model.baseURL,
                 canCreateEnvironment: true,
+                startCreating: startCreating,
                 onSelect: { [weak self] name in
                     guard let self else { return }
                     self.model.selectEnvironment(name)
@@ -631,7 +652,7 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
                 onClose: { [weak self] in self?.dismissSheet() }))
             return
         }
-        let urls = model.live?.baseURLs ?? []
+        let urls = model.liveServerURLs
         guard !urls.isEmpty else { NSSound.beep(); return }
         let options = urls.map { url in
             SwitchEnvironmentSheet.Option(
@@ -643,14 +664,66 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
         presentSheet(SwitchEnvironmentSheet(
             options: options,
             currentID: model.baseURL,
-            canCreateEnvironment: false,
+            canCreateEnvironment: true,
+            startCreating: startCreating,
+            nameOptional: true,
+            createButtonTitle: String(localized: "Custom Server"),
+            createSectionTitle: String(localized: "Custom server URL"),
+            createConfirmTitle: String(localized: "Use Server"),
             onSelect: { [weak self] url in
                 guard let self else { return }
                 self.model.selectEnvironment(url)
                 self.window?.subtitle = self.model.baseURL
                 self.refreshLivePopUps()
             },
+            onCreate: { [weak self] _, baseURL in
+                guard let self else { return }
+                try self.model.addLiveCustomServer(baseURL ?? "")
+                self.window?.subtitle = self.model.baseURL
+                self.refreshLivePopUps()
+            },
             onClose: { [weak self] in self?.dismissSheet() }))
+    }
+
+    /// Saves the currently open Live OpenAPI spec into a `format: 1` Git YAML collection folder
+    /// with `{{baseUrl}}` on every request and one environment per server.
+    @objc func saveAsCollection(_ sender: Any?) {
+        guard model.isLive, !model.isDiskCollection, let live = model.live, live.hasSpec else {
+            NSSound.beep()
+            return
+        }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.prompt = String(localized: "Save Collection Here")
+        panel.message = String(localized: "Choose a new or empty folder to save \(live.title) as a YAML collection with {{baseUrl}} and environments.")
+        guard panel.runModal() == .OK, let root = panel.url else { return }
+        do {
+            let built = try model.saveLiveAsCollection(to: root)
+            window?.title = built.collection.name
+            window?.subtitle = model.baseURL
+            refreshLivePopUps()
+            model.reloadToasts.push(
+                String(localized: "Saved as Collection"),
+                detail: String(localized: "\(built.requestCount) requests · \(built.environmentNames.count) env(s) with {{baseUrl}}"),
+                symbol: "folder.badge.plus",
+                tone: .ok,
+                key: "save-as-collection"
+            )
+        } catch ImportResult.WriteError.folderNotEmpty {
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = String(localized: "Folder is not empty")
+            alert.informativeText = String(localized: "Choose a new or empty folder so existing files are not overwritten.")
+            alert.runModal()
+        } catch {
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = String(localized: "Could not save collection")
+            alert.informativeText = error.localizedDescription
+            alert.runModal()
+        }
     }
 
     /// Opens the spec Open server found and closes the sheet.
@@ -868,7 +941,9 @@ extension MainWindowController: NSMenuItemValidation {
         case #selector(editRequest(_:)):
             return model.isDiskCollection && !model.selectedRequestID.isEmpty
         case #selector(switchEnvironment(_:)):
-            return !model.isLive || model.isDiskCollection || !(model.live?.baseURLs.isEmpty ?? true)
+            return !model.isLive || model.isDiskCollection || !model.liveServerURLs.isEmpty
+        case #selector(saveAsCollection(_:)):
+            return model.isLive && !model.isDiskCollection && (model.live?.hasSpec == true)
         case #selector(showVariables(_:)):
             return model.isLive && model.authStore != nil
         case #selector(showCookies(_:)):

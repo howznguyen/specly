@@ -72,8 +72,8 @@ targets:
       base:
         PRODUCT_NAME: Specly
         PRODUCT_BUNDLE_IDENTIFIER: dev.specly.app
-        MARKETING_VERSION: "0.3.0"
-        CURRENT_PROJECT_VERSION: "3"
+        MARKETING_VERSION: "0.3.1"
+        CURRENT_PROJECT_VERSION: "4"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Specly
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
