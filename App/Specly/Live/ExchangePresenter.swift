@@ -74,6 +74,7 @@ enum ExchangePresenter {
             totalIssueCount: issues.count,
             unchecked: report == nil || (report?.schemaPointer == nil && findings.isEmpty))
         display.notInSpec = operation == nil || report == nil
+        display.rawData = record.body
         display.rawBody = record.body.isEmpty ? "" : String(data: record.body, encoding: .utf8)
             ?? String(localized: "<\(Int64(record.body.count).fileSizeText) of binary data>")
         display.pointerNotes = findings.filter { !$0.pointer.isEmpty }.map { finding in

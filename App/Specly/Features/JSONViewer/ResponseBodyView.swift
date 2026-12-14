@@ -9,12 +9,16 @@ struct ResponseBodyView: View {
     let source: JSONDocument
     /// The body as received; nil when there is nothing different to show (mock samples).
     var raw: String?
+    /// Raw decoded payload bytes for native HTML/Image/SVG/PDF preview and binary hex inspection.
+    var rawData: Data? = nil
+    /// Response `Content-Type` header value, if present.
+    var contentType: String? = nil
     var notes: [PointerNote] = []
     var revealLine: Int?
     /// Live: "Save as Variable…" on a value, with its JSON pointer.
     var saveAsVariable: ((String) -> Void)?
 
-    enum Mode: Hashable { case pretty, raw }
+    enum Mode: Hashable { case pretty, raw, preview }
 
     @State private var mode: Mode = .pretty
     @State private var folded: Set<Int> = []
@@ -33,6 +37,16 @@ struct ResponseBodyView: View {
         var error: String?
     }
 
+    private var previewKind: ResponsePreviewKind? {
+        ResponsePreviewKind.detect(contentType: contentType, data: rawData, text: raw ?? source.text)
+    }
+
+    private var previewPayloadData: Data {
+        if let rawData { return rawData }
+        if let raw { return Data(raw.utf8) }
+        return Data(JSONDocument.strippingGhostLines(source.text).utf8)
+    }
+
     /// What folding applies to: the pretty body, the raw body or the filter's result.
     private var base: JSONDocument {
         if mode == .raw, let rawDocument { return rawDocument }
@@ -43,50 +57,85 @@ struct ResponseBodyView: View {
     var body: some View {
         VStack(spacing: 0) {
             toolbar.fixedSize(horizontal: false, vertical: true)
-            if filtering { filterBar.fixedSize(horizontal: false, vertical: true) }
+            if filtering && mode == .pretty { filterBar.fixedSize(horizontal: false, vertical: true) }
             Divider().overlay(Palette.line.color)
-            JSONViewer(document: shown ?? base, revealLine: shown == nil && base.id == source.id ? revealLine : nil,
-                       foldMark: foldMark, toggle: toggle, command: command, filterShortcut: openFilter,
-                       saveAsVariable: saveAsVariable)
-                .frame(maxHeight: .infinity)
+            if mode == .preview, let previewKind {
+                ResponsePreviewView(kind: previewKind, data: previewPayloadData, contentType: contentType)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                JSONViewer(document: shown ?? base, revealLine: shown == nil && base.id == source.id ? revealLine : nil,
+                           foldMark: foldMark, toggle: toggle, command: command, filterShortcut: openFilter,
+                           saveAsVariable: saveAsVariable)
+                    .frame(maxHeight: .infinity)
+            }
         }
         .task(id: source.id) {
             folded = []
-            mode = .pretty
+            let detected = previewKind
+            mode = (detected?.prefersPreviewByDefault == true) ? .preview : .pretty
             filter = nil
             parsed = nil
-            if let raw { rawDocument = await JSONDocument.make(text: raw) } else { rawDocument = nil }
+            if let detected, detected.prefersPreviewByDefault, let rawData, String(data: rawData, encoding: .utf8) == nil {
+                rawDocument = await JSONDocument.make(text: BinaryRawFormatter.hexPreview(rawData))
+            } else if let raw {
+                rawDocument = await JSONDocument.make(text: raw)
+            } else {
+                rawDocument = nil
+            }
             await rebuild()
         }
         .onChange(of: folded) { _, _ in Task { await rebuild() } }
-        .onChange(of: mode) { _, _ in folded = []; Task { await rebuild() } }
+        .onChange(of: mode) { _, newMode in
+            folded = []
+            if newMode != .pretty { filtering = false }
+            Task { await rebuild() }
+        }
     }
 
     // MARK: Toolbar
 
+    private var modeItems: [SpeclySegmented<Mode>.Item] {
+        var items: [SpeclySegmented<Mode>.Item] = []
+        let isBinaryPreview = previewKind?.prefersPreviewByDefault == true
+        if isBinaryPreview {
+            items.append(.init(value: .preview, title: String(localized: "Preview")))
+            items.append(.init(value: .raw, title: String(localized: "Raw")))
+        } else {
+            items.append(.init(value: .pretty, title: String(localized: "Pretty")))
+            if raw != nil {
+                items.append(.init(value: .raw, title: String(localized: "Raw")))
+            }
+            if previewKind != nil {
+                items.append(.init(value: .preview, title: String(localized: "Preview")))
+            }
+        }
+        return items
+    }
+
     private var toolbar: some View {
         HStack(spacing: Space.s) {
-            if raw != nil {
-                SpeclySegmented(selection: $mode, items: [
-                    .init(value: .pretty, title: String(localized: "Pretty")),
-                    .init(value: .raw, title: String(localized: "Raw")),
-                ], compact: true)
-                .help("Raw shows the body exactly as received")
+            if modeItems.count > 1 {
+                SpeclySegmented(selection: $mode, items: modeItems, compact: true)
+                    .help(previewKind != nil
+                          ? String(localized: "Switch between formatted text, raw payload, and native preview")
+                          : String(localized: "Raw shows the body exactly as received"))
             }
             Spacer()
-            if !folded.isEmpty {
-                Button(String(localized: "Unfold all")) { folded = [] }
-                    .buttonStyle(.plain).font(Typo.caption.weight(.medium)).foregroundStyle(Theme.shared.accent.base.color)
-                    .help("Unfold every object and array (⌥⇧⌘→)")
+            if mode != .preview {
+                if !folded.isEmpty {
+                    Button(String(localized: "Unfold all")) { folded = [] }
+                        .buttonStyle(.plain).font(Typo.caption.weight(.medium)).foregroundStyle(Theme.shared.accent.base.color)
+                        .help("Unfold every object and array (⌥⇧⌘→)")
+                }
+                Button { filtering ? closeFilter() : openFilter() } label: {
+                    Image(systemName: filtering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                        .foregroundStyle(filtering ? Theme.shared.accent.base.color : Palette.muted.color)
+                }
+                .buttonStyle(.plain)
+                .disabled(mode != .pretty)
+                .help("Filter with JSONPath (⇧⌘F)")
+                .accessibilityLabel(String(localized: "Filter with JSONPath"))
             }
-            Button { filtering ? closeFilter() : openFilter() } label: {
-                Image(systemName: filtering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-                    .foregroundStyle(filtering ? Theme.shared.accent.base.color : Palette.muted.color)
-            }
-            .buttonStyle(.plain)
-            .disabled(mode == .raw)
-            .help("Filter with JSONPath (⇧⌘F)")
-            .accessibilityLabel(String(localized: "Filter with JSONPath"))
         }
         .padding(.horizontal, Space.m)
         .padding(.vertical, Space.xs)

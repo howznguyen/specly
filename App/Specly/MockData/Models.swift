@@ -114,6 +114,8 @@ struct ResponseDisplay: Sendable {
     var notInSpec = false
     /// The body exactly as received (Raw view); nil for the mock samples.
     var rawBody: String?
+    /// Raw decoded response bytes for native Preview (HTML, Image, SVG, PDF) and binary hex fallback.
+    var rawData: Data? = nil
     /// Spec findings by JSON pointer, so a filtered view can still mark its lines.
     var pointerNotes: [PointerNote] = []
     /// Sign-in calls made for this send (login, refresh, OAuth 2 token), in order.
@@ -129,6 +131,9 @@ struct ResponseDisplay: Sendable {
 
     var mismatchCount: Int { issues.filter { $0.kind == .mismatch }.count }
     var hasWarningsOnly: Bool { mismatchCount == 0 && !issues.isEmpty }
+    var contentTypeHeader: String? {
+        headers.first { $0.0.caseInsensitiveCompare("content-type") == .orderedSame }?.1
+    }
 }
 
 /// One phase of a request's timeline.

@@ -15,6 +15,7 @@ struct ResponsePane: View {
     @State private var toasts = StateToastCenter()
     @State private var specTabMode: SpecTabMode = .check
     @State private var ignoredFindingKeys: Set<String> = []
+    @State private var showingDiffSheet = false
 
     private var liveSpecContext: (live: LiveAPI, operation: APIOperation)? {
         guard model.isLive, let live = model.live, live.hasSpec, let operation = model.currentOperation else {
@@ -66,6 +67,18 @@ struct ResponsePane: View {
         }
         .sheet(item: $model.saveVariable) { request in
             SaveVariableSheet(model: model, request: request, onClose: { model.saveVariable = nil }).speclyTheme()
+        }
+        .sheet(isPresented: $showingDiffSheet) {
+            if let pair = model.defaultDiffPair() {
+                ResponseDiffSheet(
+                    snapshots: model.snapshotsForCurrentComparison,
+                    pinnedBaselineID: model.pinnedBaselineForCurrentEndpoint?.id,
+                    initialLeftID: pair.left.id,
+                    initialRightID: pair.right.id,
+                    onClose: { showingDiffSheet = false }
+                )
+                .speclyTheme()
+            }
         }
         .onChange(of: model.selectedRequestID) { _, _ in
             specTabMode = .check
@@ -177,6 +190,21 @@ struct ResponsePane: View {
                 sample: sample,
                 openTimeline: { withMotion(Motion.fast) { model.responseTab = .timeline } },
                 openTests: { withMotion(Motion.fast) { model.responseTab = .tests } },
+                canCompare: model.canCompareCurrentResponse,
+                isPinnedBaseline: model.isCurrentResponsePinnedAsBaseline,
+                openCompare: {
+                    showingDiffSheet = true
+                },
+                togglePinBaseline: model.currentResponseSnapshot != nil ? {
+                    let pinned = model.togglePinCurrentResponseAsBaseline()
+                    toasts.push(
+                        pinned ? String(localized: "Pinned as baseline") : String(localized: "Baseline unpinned"),
+                        detail: pinned ? String(localized: "Switch environment or send again to compare") : nil,
+                        symbol: pinned ? "pin.fill" : "pin.slash",
+                        tone: pinned ? .ok : .neutral,
+                        key: "pin-baseline"
+                    )
+                } : nil,
                 copyForAI: {
                     let copied = AICopyBridge.copyForAI(model: model, sample: sample)
                     if copied {
@@ -238,7 +266,8 @@ struct ResponsePane: View {
             Group {
                 switch model.responseTab {
                 case .body:
-                    ResponseBodyView(source: document, raw: sample.rawBody, notes: sample.pointerNotes,
+                    ResponseBodyView(source: document, raw: sample.rawBody, rawData: sample.rawData,
+                                     contentType: sample.contentTypeHeader, notes: sample.pointerNotes,
                                      revealLine: firstAnnotatedLine(document),
                                      saveAsVariable: model.isLive && model.authStore != nil ? { pointer in
                                          model.saveVariable = SaveVariableRequest(pointer: pointer, body: sample.rawBody ?? sample.body)
@@ -391,6 +420,10 @@ struct ResponseHeader: View {
     let sample: ResponseDisplay
     var openTimeline: () -> Void = {}
     var openTests: () -> Void = {}
+    var canCompare: Bool = false
+    var isPinnedBaseline: Bool = false
+    var openCompare: (() -> Void)? = nil
+    var togglePinBaseline: (() -> Void)? = nil
     var copyForAI: (() -> Bool)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -519,6 +552,43 @@ struct ResponseHeader: View {
                 .help(MiniTimeline.summary(sample.timeline) + "\n" + String(localized: "Click to open the Timeline tab"))
                 .accessibilityLabel(String(localized: "Timing: ") + MiniTimeline.summary(sample.timeline))
                 .accessibilityHint("Opens the Timeline tab")
+            }
+            if canCompare, let openCompare {
+                HStack(spacing: Space.xs) {
+                    if let togglePinBaseline {
+                        Button(action: togglePinBaseline) {
+                            Image(systemName: isPinnedBaseline ? "pin.fill" : "pin")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(isPinnedBaseline ? Theme.shared.accent.base.color : Palette.muted.color)
+                        }
+                        .buttonStyle(.specly(.secondary, size: .small))
+                        .help(isPinnedBaseline
+                              ? String(localized: "Pinned as baseline for comparison (click to unpin)")
+                              : String(localized: "Pin this response as baseline for comparison"))
+                        .accessibilityLabel(isPinnedBaseline
+                                            ? String(localized: "Unpin baseline")
+                                            : String(localized: "Pin as baseline"))
+                    }
+                    Button(action: openCompare) {
+                        Label(String(localized: "Compare…"), systemImage: "arrow.left.arrow.right")
+                            .oneLine()
+                    }
+                    .buttonStyle(.specly(.secondary, size: .small))
+                    .help(String(localized: "Compare this response against baseline or previous runs"))
+                }
+            } else if let togglePinBaseline {
+                Button(action: togglePinBaseline) {
+                    Label(
+                        isPinnedBaseline ? String(localized: "Pinned") : String(localized: "Pin Baseline"),
+                        systemImage: isPinnedBaseline ? "pin.fill" : "pin"
+                    )
+                    .foregroundStyle(isPinnedBaseline ? Theme.shared.accent.base.color : Palette.ink.color)
+                    .oneLine()
+                }
+                .buttonStyle(.specly(.secondary, size: .small))
+                .help(isPinnedBaseline
+                      ? String(localized: "Pinned as baseline. Send another request to compare.")
+                      : String(localized: "Pin this response as baseline to compare with the next send"))
             }
             if let copyForAI {
                 CopyActionButton(
