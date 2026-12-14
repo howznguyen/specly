@@ -15,6 +15,18 @@ Configure authentication at the collection, folder, or request level (using `typ
 - **Identities & Cookie Jars:** define multiple identities (for example `admin` and `member`) in your collection, each with its own isolated cookie jar, login flow, and automatic **401 Refresh + Retry** handling. Switch identities directly from the toolbar.
 - **OAuth 2.0 Client Credentials:** automatic token fetch and caching against your token endpoint.
 - **OAuth 2.0 Authorization Code + PKCE:** supports OIDC discovery (`.well-known/openid-configuration`), launches your system browser, captures the callback on a local loopback listener, exchanges the PKCE verifier, and stores tokens securely in macOS Keychain.
+- **AWS Signature v4:** pure Swift 6 SigV4 signing for AWS API Gateway (`execute-api`), S3 (`s3`), OpenSearch (`es`), and IAM. Supports `Access Key ID`, `Secret Access Key` (recommended as a Keychain secret variable like `{{awsSecretKey}}`), optional STS `Session Token`, `Region`, `Service`, and adding signature parameters to either **Headers** (`Authorization`, `X-Amz-Date`, `X-Amz-Content-Sha256`) or **Query** (presigned URLs).
+
+```yaml
+auth:
+  type: awsSigV4
+  accessKeyID: "{{awsAccessKey}}"
+  secretAccessKey: "{{awsSecretKey}}"
+  sessionToken: "{{awsSessionToken}}"
+  region: us-east-1
+  service: execute-api
+  addAuthDataTo: headers
+```
 
 ### Production Write Guard
 
