@@ -35,7 +35,9 @@ Most API clients treat your OpenAPI spec as a one-time import file. Specly keeps
 - **SSE & WebSocket streaming:** real-time Server-Sent Events viewer over SwiftNIO with incremental frame streaming and an AI/LLM delta **Combined Text** view (OpenAI, Anthropic, Gemini, `[DONE]`), plus a bidirectional `ws://` / `wss://` WebSocket workbench with custom headers, ping/pong, and JSON frame preview.
 - **First-class GraphQL:** dedicated Query + Variables split editor (`type: graphql` in YAML), multi-operation selector, live `__schema` introspection with a searchable Schema Explorer, and native Postman GraphQL import.
 - **Sandboxed Pre/Post-request scripts:** embedded QuickJS-NG + Chai runtime (`SpeclyScript`) with `pm.*` and `specly.*` APIs, hard CPU timeout & memory limits, live request mutation, Chai test result summaries, secret-redacted variable updates, and 1-click enablement for imported Postman scripts.
-- **Built for real auth & uploads:** identities with per-identity cookie jars, login flows, 401 refresh + retry, OAuth 2.0 Client Credentials and Authorization Code + PKCE (with OIDC discovery), macOS Keychain secret storage, and streamed multipart/file uploads over SwiftNIO (HTTP/1.1, TLS, HTTP/2 ALPN, Happy Eyeballs).
+- **Collection Runner & CLI (`SpeclyRunner` + `specly run`):** run full collections or folders sequentially with chained captures, per-identity sessions, CSV/JSON data-driven iterations, QuickJS `pm.test` assertions, live OpenAPI contract checks, JUnit XML / JSON / Markdown export, and zero monthly run limits.
+- **Response Preview & Response Diff:** render HTML (sandboxed `WKWebView` with JS blocked by default), PNG/JPEG/GIF/WebP images, vector SVG, and PDFs natively, and compare any two responses side by side with Semantic JSON path diffs, Unified line diffs, header diffs, and baseline pinning.
+- **Built for real auth, proxies & mTLS:** identities with per-identity cookie jars + Cookie Manager UI (`⌥⌘K`), login flows, 401 refresh + retry, OAuth 2.0 (Client Credentials, Auth Code + PKCE, OIDC discovery), AWS Signature v4 (header & presigned query), HTTP/HTTPS CONNECT and SOCKS5 proxies, per-host mTLS client certificates (`.pem`/`.p12` + custom CA), SSL verification toggle, macOS Keychain secret storage, and streamed multipart/file uploads over SwiftNIO (HTTP/1.1, TLS, HTTP/2 ALPN, Happy Eyeballs).
 - **Import from Postman, Paw / RapidAPI, and cURL:** previews a full import report before writing files, keeps secrets out of YAML, and supports round-trip Copy as cURL.
 - **Native macOS speed:** AppKit + SwiftUI with Liquid Glass (macOS 26+) and material/solid fallbacks (macOS 14-15), fast 5 MB+ JSON viewer with code folding and RFC 9535 JSONPath filtering, and a Production Write Guard (`hold-to-confirm`).
 
@@ -70,7 +72,7 @@ curl -fsSL https://mac.knowns.dev/specly/install.sh | bash
 
 Or download the `.dmg` manually from [**mac.knowns.dev/specly**](https://mac.knowns.dev/specly) / [**GitHub Releases**](https://github.com/howznguyen/specly/releases/latest) and drag **Specly** to **Applications**.
 
-> **Manual install note (unsigned preview build):** Because `v0.1` preview releases are ad-hoc signed (not yet notarized with an Apple Developer ID), macOS Gatekeeper may show *"Specly is damaged and can't be opened"* after downloading from a browser. Clear the quarantine flag once after copying to `/Applications`:
+> **Manual install note (unsigned preview build):** Because `v0.x` preview releases are ad-hoc signed (not yet notarized with an Apple Developer ID), macOS Gatekeeper may show *"Specly is damaged and can't be opened"* after downloading from a browser. Clear the quarantine flag once after copying to `/Applications`:
 > ```bash
 > xattr -cr /Applications/Specly.app
 > ```

@@ -658,6 +658,7 @@ struct CollectionRunnerView: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Space.m)
         }
     }
