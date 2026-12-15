@@ -112,6 +112,7 @@ enum MainMenu {
         menu.addItem(item("Spec Drift for Response", #selector(MainWindowController.showDriftWindow(_:)), "d", [.command, .shift]))
         menu.addItem(item("Show Timeline", #selector(MainWindowController.showTimelineWindow(_:)), "t", [.command, .shift]))
         menu.addItem(item("Copy as cURL", #selector(MainWindowController.copyAsCurl(_:)), "c", [.command, .option, .shift]))
+        menu.addItem(item("Generate Code…", #selector(MainWindowController.showCodeSnippets(_:)), "g", [.command, .option]))
         #if DEBUG
         if includePrototype {
             menu.addItem(.separator())
@@ -141,7 +142,7 @@ enum MainMenu {
         menu.addItem(item("Filter Response…", #selector(JSONTextView.filterResponse(_:)), "f", [.command, .shift]))
         menu.addItem(item("Format JSON Body", #selector(TemplateTextView.formatJSONBody(_:)), "f", [.command, .shift]))
         menu.addItem(.separator())
-        menu.addItem(item("Force Liquid Glass Fallback (macOS 14-15 look)", #selector(AppDelegate.toggleGlassFallback(_:)), "g", [.command, .option], target: target))
+        menu.addItem(item("Force Liquid Glass Fallback (macOS 14-15 look)", #selector(AppDelegate.toggleGlassFallback(_:)), "g", [.command, .option, .control], target: target))
         menu.addItem(item("Simulate Reduce Transparency", #selector(AppDelegate.toggleSimulatedSolid(_:)), target: target))
         let accent = NSMenu(title: String(localized: "Accent"))
         for choice in AccentChoice.allCases {

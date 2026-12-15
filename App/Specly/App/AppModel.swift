@@ -896,14 +896,16 @@ final class AppModel {
                 let (prerequestResult, prerequestChanges) = await self.runPrerequestScripts(for: id, initialRequest: fallbackRequest)
                 guard !Task.isCancelled else { return }
 
-                // 2. Resolve templates with variables updated by pre-request scripts, apply request mutations, and send.
+                // 2. Resolve dynamic template functions (enabled plugins) and variables, apply request mutations, and send.
                 let resolver = self.authStore?.resolver(identity: identity, environment: self.baseURL, run: self.runVariables, operation: id, tag: self.currentTag)
-                let request = try draft.resolvingPathValues { value in
+                let pluginRegistry = PluginManager.shared.registry
+                let expandedDraft = await Self.expandDynamicTemplates(in: draft, registry: pluginRegistry, resolver: resolver)
+                let request = try expandedDraft.resolvingPathValues { value in
                     try resolver.map { try $0.resolve(value, location: "path") } ?? value
                 }.resolved(baseURL: self.baseURL)
                 activeRequest = request
 
-                var templated = request
+                var templated = await Self.expandDynamicTemplates(in: request, registry: pluginRegistry, resolver: resolver)
                 if let resolver {
                     // `{{variables}}` typed in the URL, query, headers and body.
                     if templated.url.contains("{{") { templated.url = try resolver.resolve(templated.url, location: "url") }
@@ -911,6 +913,8 @@ final class AppModel {
                         header.value.contains("{{") ? HTTPHeader(header.name, try resolver.resolve(header.value, location: "header \(header.name)")) : header
                     }
                     templated.body = try Self.resolveBodyTemplates(templated.body, resolver: resolver)
+                    // Second pass in case an environment/collection variable expanded into a dynamic function call.
+                    templated = await Self.expandDynamicTemplates(in: templated, registry: pluginRegistry, resolver: resolver)
                 }
                 if let mutations = prerequestResult?.requestMutations, !mutations.isEmpty {
                     templated = mutations.applying(to: templated)

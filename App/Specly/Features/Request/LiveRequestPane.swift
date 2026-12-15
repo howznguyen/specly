@@ -225,6 +225,16 @@ struct LiveRequestPane: View {
                 }
                 return copied
             }
+            Button {
+                NSApp.sendAction(#selector(MainWindowController.showCodeSnippets(_:)), to: nil, from: nil)
+            } label: {
+                Image(systemName: "chevron.left.forwardslash.chevron.right")
+                    .font(.system(size: 11, weight: .medium))
+            }
+            .buttonStyle(.specly(.ghost, size: .small))
+            .fixedSize()
+            .help(String(localized: "Generate Code Snippets… (⌥⌘G)"))
+            .accessibilityLabel(String(localized: "Code Snippets"))
             if model.isSending {
                 Button { model.cancelSend() } label: {
                     HStack(spacing: 5) {

@@ -10,6 +10,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     case network
     case spec
     case mcp
+    case plugins
 
     var id: String { rawValue }
 
@@ -20,6 +21,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .network: String(localized: "Network & TLS")
         case .spec: String(localized: "Spec")
         case .mcp: String(localized: "MCP")
+        case .plugins: String(localized: "Plugins")
         }
     }
 
@@ -30,6 +32,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .network: String(localized: "SSL verification, HTTP or SOCKS5 proxy, and mTLS client certificates.")
         case .spec: String(localized: "Automatic OpenAPI refetch and drift checks.")
         case .mcp: String(localized: "Connect AI coding agents to Specly without leaking secrets.")
+        case .plugins: String(localized: "Built-in extensions, code generators, and sandboxed QuickJS plugins.")
         }
     }
 
@@ -40,6 +43,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .network: "network.badge.shield.half.filled"
         case .spec: "doc.text.magnifyingglass"
         case .mcp: "cpu"
+        case .plugins: "puzzlepiece.extension"
         }
     }
 }
@@ -184,6 +188,8 @@ private struct SettingsRootView: View {
                     SpecSettingsView()
                 case .mcp:
                     MCPSettingsView()
+                case .plugins:
+                    PluginsSettingsView()
                 }
             }
             .padding(.horizontal, Space.xl)
@@ -196,7 +202,7 @@ private struct SettingsRootView: View {
 
 // MARK: - Reusable calm settings primitives
 
-private struct SettingsSection<Content: View>: View {
+struct SettingsSection<Content: View>: View {
     let title: String?
     let footer: String?
     @ViewBuilder let content: Content
@@ -236,7 +242,7 @@ private struct SettingsSection<Content: View>: View {
     }
 }
 
-private struct SettingsRow<Control: View>: View {
+struct SettingsRow<Control: View>: View {
     let title: String
     let subtitle: String?
     var showsDivider: Bool

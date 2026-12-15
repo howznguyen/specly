@@ -13,6 +13,7 @@ let package = Package(
         .library(name: "SpeclyAuth", targets: ["SpeclyAuth"]),
         .library(name: "SpeclyImport", targets: ["SpeclyImport"]),
         .library(name: "SpeclyScript", targets: ["SpeclyScript"]),
+        .library(name: "SpeclyPlugins", targets: ["SpeclyPlugins"]),
         .library(name: "SpeclyRunner", targets: ["SpeclyRunner"]),
         .library(name: "SpeclyMCP", targets: ["SpeclyMCP"]),
         .executable(name: "specly", targets: ["specly"]),
@@ -96,6 +97,16 @@ let package = Package(
                 .copy("Resources/LICENSE-chai"),
             ]
         ),
+        // Cross-platform sandboxed Plugin System (QuickJS-NG host, built-in code generators & dynamic template functions).
+        .target(
+            name: "SpeclyPlugins",
+            dependencies: [
+                "SpeclyCore",
+                "CQuickJS",
+                .product(name: "Yams", package: "Yams"),
+                .product(name: "Crypto", package: "swift-crypto"),
+            ]
+        ),
         // Cross-platform Collection Runner engine (sequential runs, captures, scripts, OpenAPI checks, JUnit/JSON/Markdown reports).
         .target(
             name: "SpeclyRunner",
@@ -159,6 +170,10 @@ let package = Package(
         .testTarget(
             name: "SpeclyScriptTests",
             dependencies: ["SpeclyScript", "SpeclyCore"]
+        ),
+        .testTarget(
+            name: "SpeclyPluginsTests",
+            dependencies: ["SpeclyPlugins", "SpeclyCore"]
         ),
         .testTarget(
             name: "SpeclyRunnerTests",

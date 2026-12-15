@@ -810,6 +810,12 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
         if !model.copyAsCurl() { NSSound.beep() }
     }
 
+    /// Request > Generate Code… (⌥⌘G): opens the Code Snippets sheet powered by enabled code generator plugins.
+    @objc func showCodeSnippets(_ sender: Any?) {
+        guard model.codeGenRequest(maskSecrets: true) != nil else { NSSound.beep(); return }
+        presentSheet(CodeSnippetsSheet(model: model, onClose: { [weak self] in self?.dismissSheet() }))
+    }
+
     func showDrift() {
         let context: DriftContext
         if model.isLive {
@@ -950,6 +956,8 @@ extension MainWindowController: NSMenuItemValidation {
             return model.isLive && (model.live != nil || model.authStore != nil)
         case #selector(copyAsCurl(_:)):
             return model.isLive && model.currentDraft != nil
+        case #selector(showCodeSnippets(_:)):
+            return model.codeGenRequest(maskSecrets: true) != nil
         case #selector(showCollectionRunner(_:)):
             return !model.isLive || model.diskStore != nil || model.live != nil
         default:

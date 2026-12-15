@@ -82,6 +82,7 @@ final class AppSettings {
         static let proxyUsername = "settings.network.proxyUsername"
         static let proxyBypassHosts = "settings.network.proxyBypassHosts"
         static let clientCertificates = "settings.network.clientCertificates"
+        static let disabledPluginIDs = "settings.plugins.disabledIDs"
     }
 
     private static let proxyPasswordKey = SecretKey(collection: "app-settings", environment: "network", name: "proxy.password")
@@ -140,6 +141,13 @@ final class AppSettings {
     /// Per-host mTLS client certificates and optional custom CA bundles. Passphrases are stored in the Keychain only.
     var clientCertificates: [ClientCertificateConfig] {
         didSet { persistClientCertificates() }
+    }
+
+    // MARK: Plugins settings
+
+    /// Plugin identifiers disabled by the user in Settings > Plugins.
+    var disabledPluginIDs: Set<String> {
+        didSet { defaults.set(disabledPluginIDs.sorted(), forKey: Key.disabledPluginIDs) }
     }
 
     /// Test and scripted runs (``SecretStoreChoice/inMemory``) write to a throwaway suite that is
@@ -208,6 +216,12 @@ final class AppSettings {
             }
         } else {
             clientCertificates = []
+        }
+
+        if let savedDisabled = defaults.stringArray(forKey: Key.disabledPluginIDs) {
+            disabledPluginIDs = Set(savedDisabled)
+        } else {
+            disabledPluginIDs = []
         }
     }
 
