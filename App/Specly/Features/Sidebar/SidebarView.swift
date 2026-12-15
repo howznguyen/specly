@@ -136,6 +136,25 @@ struct SidebarView: View {
 
     private var header: some View {
         HStack(spacing: Space.s) {
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(Theme.shared.accent.base.color.gradient)
+                .frame(width: 26, height: 26)
+                .overlay(Text(verbatim: String(collectionName.prefix(1)).uppercased()).font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Theme.shared.accent.onAccent.color))
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: collectionName)
+                    .font(Typo.heading)
+                    .foregroundStyle(Palette.ink.color)
+                    .lineLimit(1)
+                HostText(address: serverText + model.sharedPathPrefix,
+                         suffix: String(localized: " · \(model.endpointCount) endpoints"),
+                         font: NSFont.systemFont(ofSize: 11))
+                    .help(model.isLive ? model.baseURL + model.sharedPathPrefix : serverText)
+                    .foregroundStyle(Palette.muted.color)
+            }
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+
             Menu {
                 Button {
                     NSApp.sendAction(#selector(MainWindowController.closeWorkspaceAndShowWelcome(_:)), to: nil, from: nil)
@@ -177,35 +196,15 @@ struct SidebarView: View {
                     }
                 }
             } label: {
-                HStack(spacing: Space.s) {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(Theme.shared.accent.base.color.gradient)
-                        .frame(width: 26, height: 26)
-                        .overlay(Text(verbatim: String(collectionName.prefix(1)).uppercased()).font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Theme.shared.accent.onAccent.color))
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 1) {
-                        HStack(spacing: 4) {
-                            Text(verbatim: collectionName)
-                                .font(Typo.heading)
-                                .foregroundStyle(Palette.ink.color)
-                                .lineLimit(1)
-                            Image(systemName: "chevron.up.chevron.down")
-                                .font(.system(size: 9, weight: .semibold))
-                                .foregroundStyle(Palette.faint.color)
-                        }
-                        HostText(address: serverText + model.sharedPathPrefix,
-                                 suffix: String(localized: " · \(model.endpointCount) endpoints"),
-                                 font: NSFont.systemFont(ofSize: 11))
-                            .help(model.isLive ? model.baseURL + model.sharedPathPrefix : serverText)
-                            .foregroundStyle(Palette.muted.color)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .contentShape(Rectangle())
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Palette.muted.color)
+                    .frame(width: 22, height: 22)
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
-            .help(String(localized: "Switch workspace, open another API, or return to Welcome"))
+            .fixedSize()
+            .help(String(localized: "Switch workspace or open another API"))
 
             Button {
                 NSApp.sendAction(#selector(MainWindowController.closeWorkspaceAndShowWelcome(_:)), to: nil, from: nil)
@@ -213,7 +212,7 @@ struct SidebarView: View {
                 Image(systemName: "house")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Palette.muted.color)
-                    .frame(width: 24, height: 24)
+                    .frame(width: 22, height: 22)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
