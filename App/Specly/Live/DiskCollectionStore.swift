@@ -238,6 +238,37 @@ final class DiskCollectionStore {
         return (safeSegments + [finalName]).joined(separator: "/")
     }
 
+    /// Adds a fully populated `SpeclyCore.Request` (preserving query, headers, auth, and body) to the
+    /// collection and writes it cleanly via `CollectionWriter`. Returns the new request's ID.
+    @discardableResult
+    func addRequest(_ request: SpeclyCore.Request, folderPath: String? = nil) throws -> String {
+        let segments = (folderPath ?? "")
+            .split(separator: "/")
+            .map { Self.sanitiseFileName(String($0), fallback: "folder", reserved: []) }
+            .filter { !$0.isEmpty }
+        let safeSegments: [String] = segments.enumerated().map { index, segment in
+            if index == 0, segment == CollectionFiles.environmentsDirectory || segment == CollectionFiles.filesDirectory {
+                return "\(segment)-requests"
+            }
+            return segment
+        }
+        let reservedRequestNames: Set<String> = safeSegments.isEmpty ? ["collection"] : ["folder"]
+        let baseName = Self.sanitiseFileName(request.name, fallback: "captured-request", reserved: reservedRequestNames)
+        let existing = existingRequestNames(in: safeSegments)
+        let finalName = Self.uniqueName(baseName, existing: existing.union(reservedRequestNames))
+
+        var saved = request
+        saved.name = finalName
+        let cleanMethod = saved.method.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        saved.method = cleanMethod.isEmpty ? "GET" : cleanMethod
+        let cleanURL = saved.url.trimmingCharacters(in: .whitespacesAndNewlines)
+        saved.url = cleanURL.isEmpty ? "{{baseUrl}}/" : cleanURL
+
+        insertRequest(saved, into: safeSegments)
+        try persist()
+        return (safeSegments + [finalName]).joined(separator: "/")
+    }
+
     /// Updates a request's method, query, headers, body, and URL from an edited `RequestDraft`.
     /// Only writes to disk when the model actually changed.
     func updateRequest(id: String, from draft: RequestDraft) throws {

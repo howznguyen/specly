@@ -16,6 +16,7 @@ let package = Package(
         .library(name: "SpeclyPlugins", targets: ["SpeclyPlugins"]),
         .library(name: "SpeclyRunner", targets: ["SpeclyRunner"]),
         .library(name: "SpeclyMCP", targets: ["SpeclyMCP"]),
+        .library(name: "SpeclyProxy", targets: ["SpeclyProxy"]),
         .executable(name: "specly", targets: ["specly"]),
     ],
     dependencies: [
@@ -121,6 +122,21 @@ let package = Package(
                 "SpeclyCore", "SpeclyHTTP", "SpeclyOpenAPI", "SpeclyAuth", "SpeclyScript", "SpeclyRunner",
             ]
         ),
+        // Cross-platform local HTTP/HTTPS MITM capture proxy with live OpenAPI validation and Map Local rules.
+        .target(
+            name: "SpeclyProxy",
+            dependencies: [
+                "SpeclyCore",
+                "SpeclyHTTP",
+                "SpeclyOpenAPI",
+                .product(name: "NIOCore", package: "swift-nio"),
+                .product(name: "NIOPosix", package: "swift-nio"),
+                .product(name: "NIOHTTP1", package: "swift-nio"),
+                .product(name: "NIOSSL", package: "swift-nio-ssl"),
+                .product(name: "X509", package: "swift-certificates"),
+                .product(name: "Crypto", package: "swift-crypto"),
+            ]
+        ),
         .executableTarget(
             name: "specly",
             dependencies: [
@@ -191,6 +207,21 @@ let package = Package(
                 .product(name: "NIOCore", package: "swift-nio"),
                 .product(name: "NIOPosix", package: "swift-nio"),
                 .product(name: "NIOHTTP1", package: "swift-nio"),
+            ]
+        ),
+        .testTarget(
+            name: "SpeclyProxyTests",
+            dependencies: [
+                "SpeclyProxy",
+                "SpeclyCore",
+                "SpeclyHTTP",
+                "SpeclyOpenAPI",
+                .product(name: "NIOCore", package: "swift-nio"),
+                .product(name: "NIOPosix", package: "swift-nio"),
+                .product(name: "NIOHTTP1", package: "swift-nio"),
+                .product(name: "NIOSSL", package: "swift-nio-ssl"),
+                .product(name: "X509", package: "swift-certificates"),
+                .product(name: "Crypto", package: "swift-crypto"),
             ]
         ),
     ]

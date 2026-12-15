@@ -103,6 +103,7 @@ enum MainMenu {
         menu.addItem(item("Send", #selector(MainWindowController.send(_:)), "\r"))
         menu.addItem(item("Stop", #selector(MainWindowController.stop(_:)), "."))
         menu.addItem(item("Run Collection…", #selector(MainWindowController.showCollectionRunner(_:)), "r", [.command, .shift]))
+        menu.addItem(item("Capture Proxy…", #selector(MainWindowController.showCaptureProxy(_:)), "p", [.command, .option]))
         menu.addItem(item("Edit Request…", #selector(MainWindowController.editRequest(_:)), "e", [.command, .option]))
         menu.addItem(item("Quick Switch…", #selector(MainWindowController.quickSwitch(_:)), "k"))
         menu.addItem(item("Switch Environment…", #selector(MainWindowController.switchEnvironment(_:)), "e"))
