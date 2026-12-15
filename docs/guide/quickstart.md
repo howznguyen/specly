@@ -4,11 +4,29 @@ Get from download to your first live OpenAPI check in under two minutes.
 
 ## 1. Install Specly
 
+### Homebrew (Recommended)
+
+```bash
+brew install --cask speclyapp/tap/specly
+```
+
+Upgrade later with:
+
+```bash
+brew upgrade --cask speclyapp/tap/specly
+```
+
+### One-line Installer (clears Gatekeeper quarantine automatically)
+
+```bash
+curl -fsSL https://specly.app/install.sh | bash
+```
+
 ### Download the macOS DMG (Apple Silicon)
 
 1. Download the latest `Specly-*-arm64.dmg` from [GitHub Releases](https://github.com/speclyapp/specly/releases/latest).
 2. Open the DMG and drag **Specly** into **Applications**.
-3. Because `v0.1` preview releases are ad-hoc signed (not yet notarized with an Apple Developer ID), macOS Gatekeeper may display *"Specly is damaged and can't be opened"* when opening a browser-downloaded build. Clear the browser quarantine flag once:
+3. Because `v0.x` preview releases are ad-hoc signed (not yet notarized with an Apple Developer ID), macOS Gatekeeper may display *"Specly is damaged and can't be opened"* after a Homebrew or browser DMG install. Clear the quarantine flag once:
 
 ```bash
 xattr -cr /Applications/Specly.app

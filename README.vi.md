@@ -59,10 +59,11 @@ Specly đi theo hướng thứ tư: app native cho macOS, lưu YAML thuần tron
 
 | Nền tảng | Thành phần | Cách cài |
 | --- | --- | --- |
-| macOS 14+ (Apple Silicon) | App desktop (`Specly.app`) | `curl -fsSL https://specly.app/install.sh \| bash` hoặc [GitHub Releases](https://github.com/speclyapp/specly/releases/latest) |
+| macOS 14+ (Apple Silicon) | App desktop qua Homebrew | `brew install --cask speclyapp/tap/specly` |
+| macOS 14+ (Apple Silicon) | App desktop (script 1 dòng / DMG) | `curl -fsSL https://specly.app/install.sh \| bash` hoặc [GitHub Releases](https://github.com/speclyapp/specly/releases/latest) |
 | macOS 14+ & Linux | CLI (`specly run`, `specly mcp`) | Build từ mã nguồn bằng Swift 6 (`swift build -c release --product specly`) |
 
-> **Lưu ý khi tự tải file DMG (bản preview chưa notarize):** Các bản `v0.x` hiện ký ad-hoc nên macOS Gatekeeper có thể báo *"Specly is damaged and can't be opened"* nếu tải qua trình duyệt. Lệnh cài một dòng ở trên đã tự gỡ cờ quarantine; nếu bạn tự kéo từ `.dmg` vào `/Applications`, chạy lệnh sau một lần:
+> **Lưu ý bản preview chưa notarize:** Các bản `v0.x` hiện ký ad-hoc nên macOS Gatekeeper có thể báo *"Specly is damaged and can't be opened"* lần đầu mở sau khi cài bằng Homebrew hoặc tải file `.dmg`. Lệnh `curl` một dòng đã tự gỡ cờ quarantine; nếu cài qua Homebrew hoặc `.dmg`, chạy lệnh sau một lần:
 > ```bash
 > xattr -cr /Applications/Specly.app
 > ```

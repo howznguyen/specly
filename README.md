@@ -59,10 +59,11 @@ Specly is the missing fourth: native on macOS, plain YAML in Git, live OpenAPI c
 
 | Platform | Component | Install |
 | --- | --- | --- |
-| macOS 14+ (Apple Silicon) | Desktop App (`Specly.app`) | `curl -fsSL https://specly.app/install.sh \| bash` or [GitHub Releases](https://github.com/speclyapp/specly/releases/latest) |
+| macOS 14+ (Apple Silicon) | Desktop App via Homebrew | `brew install --cask speclyapp/tap/specly` |
+| macOS 14+ (Apple Silicon) | Desktop App (one-line script / DMG) | `curl -fsSL https://specly.app/install.sh \| bash` or [GitHub Releases](https://github.com/speclyapp/specly/releases/latest) |
 | macOS 14+ & Linux | CLI (`specly run`, `specly mcp`) | Build from source with Swift 6 (`swift build -c release --product specly`) |
 
-> **Manual DMG install note (unsigned preview build):** Because `v0.x` preview releases are ad-hoc signed and not yet notarized with an Apple Developer ID, macOS Gatekeeper may show *"Specly is damaged and can't be opened"* if downloaded via a browser. The one-line installer clears quarantine automatically; if you install the `.dmg` manually, run once after dragging to `/Applications`:
+> **Unsigned preview build note:** Because `v0.x` preview releases are ad-hoc signed and not yet notarized with an Apple Developer ID, macOS Gatekeeper may show *"Specly is damaged and can't be opened"* on first launch after installing via Homebrew or manual DMG. The one-line `curl` installer clears quarantine automatically; otherwise run once:
 > ```bash
 > xattr -cr /Applications/Specly.app
 > ```
