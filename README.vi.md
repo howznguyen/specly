@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://mac.knowns.dev/specly">Trang chủ</a> ·
-  <a href="https://mac.knowns.dev/specly/docs">Tài liệu</a> ·
+  <a href="https://specly.app">Trang chủ</a> ·
+  <a href="https://specly.app/docs">Tài liệu</a> ·
   <a href="https://github.com/howznguyen/specly/releases/latest">Tải về</a> ·
   <a href="docs/guide/mcp.md">MCP Server</a>
 </p>
@@ -59,7 +59,7 @@ Specly đi theo hướng thứ tư: app native cho macOS, lưu YAML thuần tron
 
 | Nền tảng | Thành phần | Cách cài |
 | --- | --- | --- |
-| macOS 14+ (Apple Silicon) | App desktop (`Specly.app`) | `curl -fsSL https://mac.knowns.dev/specly/install.sh \| bash` hoặc [GitHub Releases](https://github.com/howznguyen/specly/releases/latest) |
+| macOS 14+ (Apple Silicon) | App desktop (`Specly.app`) | `curl -fsSL https://specly.app/install.sh \| bash` hoặc [GitHub Releases](https://github.com/howznguyen/specly/releases/latest) |
 | macOS 14+ & Linux | CLI (`specly run`, `specly mcp`) | Build từ mã nguồn bằng Swift 6 (`swift build -c release --product specly`) |
 
 > **Lưu ý khi tự tải file DMG (bản preview chưa notarize):** Các bản `v0.x` hiện ký ad-hoc nên macOS Gatekeeper có thể báo *"Specly is damaged and can't be opened"* nếu tải qua trình duyệt. Lệnh cài một dòng ở trên đã tự gỡ cờ quarantine; nếu bạn tự kéo từ `.dmg` vào `/Applications`, chạy lệnh sau một lần:
@@ -123,7 +123,7 @@ Xem thêm [ARCHITECTURE.md](ARCHITECTURE.md) để nắm ranh giới từng modu
 
 ## Tài liệu hướng dẫn
 
-Toàn bộ hướng dẫn có hình minh họa tại [**mac.knowns.dev/specly/docs**](https://mac.knowns.dev/specly/docs) hoặc trong thư mục [`docs/guide/`](docs/guide/README.md):
+Toàn bộ hướng dẫn có hình minh họa tại [**specly.app/docs**](https://specly.app/docs) hoặc trong thư mục [`docs/guide/`](docs/guide/README.md):
 
 - [Bắt đầu nhanh & Phím tắt](docs/guide/quickstart.md)
 - [Kiểm tra OpenAPI, Drift & Timeline](docs/guide/openapi-and-drift.md)

@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://mac.knowns.dev/specly">Website</a> ·
-  <a href="https://mac.knowns.dev/specly/docs">Docs</a> ·
+  <a href="https://specly.app">Website</a> ·
+  <a href="https://specly.app/docs">Docs</a> ·
   <a href="https://github.com/howznguyen/specly/releases/latest">Download</a> ·
   <a href="docs/guide/mcp.md">MCP Server</a>
 </p>
@@ -59,7 +59,7 @@ Specly is the missing fourth: native on macOS, plain YAML in Git, live OpenAPI c
 
 | Platform | Component | Install |
 | --- | --- | --- |
-| macOS 14+ (Apple Silicon) | Desktop App (`Specly.app`) | `curl -fsSL https://mac.knowns.dev/specly/install.sh \| bash` or [GitHub Releases](https://github.com/howznguyen/specly/releases/latest) |
+| macOS 14+ (Apple Silicon) | Desktop App (`Specly.app`) | `curl -fsSL https://specly.app/install.sh \| bash` or [GitHub Releases](https://github.com/howznguyen/specly/releases/latest) |
 | macOS 14+ & Linux | CLI (`specly run`, `specly mcp`) | Build from source with Swift 6 (`swift build -c release --product specly`) |
 
 > **Manual DMG install note (unsigned preview build):** Because `v0.x` preview releases are ad-hoc signed and not yet notarized with an Apple Developer ID, macOS Gatekeeper may show *"Specly is damaged and can't be opened"* if downloaded via a browser. The one-line installer clears quarantine automatically; if you install the `.dmg` manually, run once after dragging to `/Applications`:
@@ -123,7 +123,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries and [CONTRIBUTING.m
 
 ## Docs
 
-Full illustrated handbook at [**mac.knowns.dev/specly/docs**](https://mac.knowns.dev/specly/docs) and in [`docs/guide/`](docs/guide/README.md):
+Full illustrated handbook at [**specly.app/docs**](https://specly.app/docs) and in [`docs/guide/`](docs/guide/README.md):
 
 - [Quickstart & Shortcuts](docs/guide/quickstart.md)
 - [OpenAPI Validation, Drift & Timeline](docs/guide/openapi-and-drift.md)
