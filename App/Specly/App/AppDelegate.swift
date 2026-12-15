@@ -24,6 +24,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     lazy var model = AppModel(mode: options.usesMock ? .mock : .live)
     private(set) var mainWindow: MainWindowController?
     private(set) var welcomeWindow: NSWindow?
+    private var welcomeSheetController: NSViewController?
+    private var welcomeOpenServerModel: OpenServerModel?
     private(set) var onboardingController: OnboardingWindowController?
     private var didFinishLaunching = false
     private var pendingOpenURLs: [URL] = []
@@ -392,9 +394,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    // MARK: Welcome window sheet helpers (avoid showing an empty collection window before creation/import)
+
+    private var shouldPresentOnWelcome: Bool {
+        mainWindow?.window?.isVisible != true
+    }
+
+    private func presentOnWelcome<V: View>(_ view: V) {
+        onboardingController?.dismissSilently()
+        showWelcome(nil)
+        dismissWelcomeSheet()
+        guard let content = welcomeWindow?.contentViewController else { return }
+        let controller = NSHostingController(rootView: view.speclyTheme())
+        controller.sizingOptions = [.preferredContentSize]
+        welcomeSheetController = controller
+        content.presentAsSheet(controller)
+    }
+
+    private func dismissWelcomeSheet() {
+        guard let sheet = welcomeSheetController, let content = welcomeWindow?.contentViewController else { return }
+        content.dismiss(sheet)
+        welcomeSheetController = nil
+        welcomeOpenServerModel = nil
+    }
+
     // MARK: Menu actions that need no main window
 
     @objc func openServerFromAnywhere(_ sender: Any?) {
+        if shouldPresentOnWelcome {
+            let serverModel = OpenServerModel(isLive: model.isLive)
+            welcomeOpenServerModel = serverModel
+            let view = OpenServerSheet(
+                model: serverModel,
+                onClose: { [weak self] in self?.dismissWelcomeSheet() },
+                onOpen: { [weak self] in
+                    guard let self else { return }
+                    let foundAPI = serverModel.api
+                    let headers = foundAPI.map { serverModel.specHeaders(for: $0.specURL) } ?? []
+                    self.dismissWelcomeSheet()
+                    if let foundAPI {
+                        let controller = self.ensureMainWindow()
+                        self.model.open(foundAPI, specHeaders: headers)
+                        controller.window?.title = foundAPI.title
+                        controller.window?.subtitle = self.model.baseURL
+                        controller.refreshLivePopUps()
+                        self.showMainWindow(nil)
+                    }
+                }
+            )
+            presentOnWelcome(view)
+            return
+        }
         showMainWindow(nil)
         mainWindow?.presentOpenServer(instant: false)
     }
@@ -407,25 +457,59 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.prompt = String(localized: "Open Folder")
         panel.message = String(localized: "Choose a Specly YAML collection folder containing collection.yaml.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        let controller = ensureMainWindow()
+        controller.openFolder(at: url)
         showMainWindow(nil)
-        mainWindow?.openFolder(at: url)
     }
 
     @objc func newCollectionFromAnywhere(_ sender: Any?) {
+        if shouldPresentOnWelcome {
+            let view = NewCollectionSheet(
+                onCreate: { [weak self] root, name, firstRequest in
+                    guard let self else { return }
+                    try self.model.createDiskCollection(at: root, name: name, firstRequest: firstRequest)
+                    self.dismissWelcomeSheet()
+                    let controller = self.ensureMainWindow()
+                    controller.window?.title = self.model.live?.title ?? name
+                    controller.window?.subtitle = self.model.baseURL
+                    controller.refreshLivePopUps()
+                    self.showMainWindow(nil)
+                },
+                onClose: { [weak self] in self?.dismissWelcomeSheet() }
+            )
+            presentOnWelcome(view)
+            return
+        }
         showMainWindow(nil)
         mainWindow?.presentNewCollection()
     }
 
     @objc func newRequestFromAnywhere(_ sender: Any?) {
-        showMainWindow(nil)
-        if model.isDiskCollection {
+        if model.isDiskCollection, mainWindow?.window?.isVisible == true {
+            showMainWindow(nil)
             mainWindow?.presentNewRequest()
         } else {
-            mainWindow?.presentNewCollection()
+            newCollectionFromAnywhere(sender)
         }
     }
 
     @objc func showImportFromAnywhere(_ sender: Any?) {
+        if shouldPresentOnWelcome {
+            let view = ImportSheet(
+                model: model,
+                initialKind: .postman,
+                onOpenCollection: { [weak self] root in
+                    guard let self else { return }
+                    let controller = self.ensureMainWindow()
+                    try controller.openDiskCollectionOrThrow(at: root)
+                    self.dismissWelcomeSheet()
+                    self.showMainWindow(nil)
+                },
+                onClose: { [weak self] in self?.dismissWelcomeSheet() }
+            )
+            presentOnWelcome(view)
+            return
+        }
         showMainWindow(nil)
         mainWindow?.showImport(kind: .postman)
     }

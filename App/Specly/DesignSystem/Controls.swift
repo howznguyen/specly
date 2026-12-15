@@ -203,6 +203,7 @@ struct StatusPill: View {
     var systemImage: String?
     var showsDot = true
     var monospacedDigits = false
+    var capsule = false
 
     var body: some View {
         HStack(spacing: 6) {
@@ -216,9 +217,15 @@ struct StatusPill: View {
                 .lineLimit(1)
         }
         .foregroundStyle(tone.foreground)
-        .padding(.horizontal, 10)
-        .frame(height: 24)
-        .background(tone.soft, in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
+        .padding(.horizontal, capsule ? 12 : 10)
+        .frame(height: capsule ? 26 : 24)
+        .background {
+            if capsule {
+                Capsule().fill(tone.soft)
+            } else {
+                RoundedRectangle(cornerRadius: Radius.s, style: .continuous).fill(tone.soft)
+            }
+        }
         .accessibilityElement(children: .combine)
     }
 }

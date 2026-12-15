@@ -9,7 +9,9 @@ import SwiftUI
 final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindowDelegate {
     let model: AppModel
     let openServerModel: OpenServerModel
-    private weak var environmentPopUp: NSPopUpButton?
+    private weak var environmentMenuItem: NSMenuToolbarItem?
+    private weak var identityMenuItem: NSMenuToolbarItem?
+    private weak var pluginsMenu: NSMenu?
     private var sheetController: NSViewController?
     private lazy var quickSwitch = QuickSwitchPanel(model: model)
     private var driftWindow: NSWindow?
@@ -177,8 +179,13 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
     }
 
     func windowWillClose(_ notification: Notification) {
-        model.stopWatchingDiskCollection()
-        model.stopSpecChecks()
+        dismissSheet()
+        runnerWindow?.close()
+        captureProxyWindow?.close()
+        model.closeWorkspace()
+        window?.title = "Specly"
+        window?.subtitle = ""
+        refreshLivePopUps()
         if !SecretStoreChoice.inMemory, let delegate = NSApp.delegate as? AppDelegate, !delegate.isTerminating {
             DispatchQueue.main.async {
                 delegate.showWelcome(nil)
@@ -296,7 +303,7 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, Item.environment, Item.identity, Item.variables, Item.cookies, .flexibleSpace, Item.sync, .space, Item.quickSwitch, Item.openServer, Item.plugins]
+        [.toggleSidebar, .sidebarTrackingSeparator, Item.environment, Item.identity, .space, Item.variables, Item.cookies, .flexibleSpace, Item.sync, .space, Item.quickSwitch, Item.openServer, Item.plugins]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -306,35 +313,38 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
         switch id {
         case Item.environment where model.isLive:
-            let popup = makePopUp(titles: [String(localized: "No API open")], symbols: ["server.rack"], selected: 0, action: #selector(environmentChanged(_:)))
-            environmentPopUp = popup
+            let item = makeMenuToolbarItem(
+                id,
+                label: String(localized: "Environment"),
+                toolTip: String(localized: "Environment or server base URL (⌘E). Click to switch or add an environment."),
+                title: String(localized: "No environment"),
+                image: Self.toolbarSymbol("server.rack"))
+            environmentMenuItem = item
             refreshLivePopUps()
-            return popUpItem(id, label: String(localized: "Server"), toolTip: String(localized: "Server to send to, from the spec's servers. The dot shows local, staging or production."), popup: popup)
+            return item
         case Item.identity where model.isLive:
             // Live mode picks the identity on the URL bar (`as: admin`), per server; one control per job.
             return nil
         case Item.environment:
-            let popup = makePopUp(
-                titles: MockData.environments.map(\.name),
-                symbols: MockData.environments.map { _ in "server.rack" },
-                selected: MockData.environments.firstIndex(of: model.environment) ?? 0,
-                action: #selector(environmentChanged(_:)))
-            for (index, environment) in MockData.environments.enumerated() {
-                let kind = EnvironmentKind(name: environment.name, isProduction: environment.isProduction)
-                popup.item(at: index)?.image = kind.dot
-                popup.item(at: index)?.toolTip = kind.title
-            }
-            return popUpItem(id, label: String(localized: "Environment"), toolTip: String(localized: "Environment (⌘E). The dot shows local, staging or production."), popup: popup)
+            let item = makeMenuToolbarItem(
+                id,
+                label: String(localized: "Environment"),
+                toolTip: String(localized: "Environment (⌘E). The dot shows local, staging or production."),
+                title: model.environment.name,
+                image: EnvironmentKind(name: model.environment.name, isProduction: model.environment.isProduction).dot)
+            environmentMenuItem = item
+            refreshMockEnvironmentMenu()
+            return item
         case Item.identity:
-            let popup = makePopUp(
-                titles: MockData.identities.map(\.name),
-                symbols: MockData.identities.map { $0.name == "guest" ? "person.crop.circle.badge.questionmark" : "person.crop.circle" },
-                selected: MockData.identities.firstIndex(of: model.identity) ?? 0,
-                action: #selector(identityChanged(_:)))
-            for (index, identity) in MockData.identities.enumerated() {
-                popup.item(at: index)?.toolTip = identity.detail
-            }
-            return popUpItem(id, label: String(localized: "Account"), toolTip: String(localized: "Account the request is sent as"), popup: popup)
+            let item = makeMenuToolbarItem(
+                id,
+                label: String(localized: "Account"),
+                toolTip: String(localized: "Account the request is sent as"),
+                title: model.identity.name,
+                image: Self.toolbarSymbol(model.identity.name == "guest" ? "person.crop.circle.badge.questionmark" : "person.crop.circle"))
+            identityMenuItem = item
+            refreshMockIdentityMenu()
+            return item
         case Item.sync:
             return hostedItem(id, label: String(localized: "Spec sync"), toolTip: String(localized: "Whether this collection matches the latest spec"), view: SpecSyncPill(model: model, onOpenChanges: { [weak self] in self?.showSpecChanged() }))
         case Item.openServer:
@@ -357,6 +367,7 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
             item.showsIndicator = false
             let menu = NSMenu(title: String(localized: "Plugins"))
             menu.delegate = self
+            pluginsMenu = menu
             item.menu = menu
             return item
         case Item.variables where model.isLive:
@@ -393,112 +404,196 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
         }
     }
 
-    private func makePopUp(titles: [String], symbols: [String], selected: Int, action: Selector) -> NSPopUpButton {
-        let popup = NSPopUpButton(frame: .zero, pullsDown: false)
-        popup.controlSize = .regular
-        popup.font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+    private static func toolbarSymbol(_ name: String) -> NSImage? {
         let config = NSImage.SymbolConfiguration(pointSize: 12, weight: .regular)
-        for (title, symbol) in zip(titles, symbols) {
-            popup.addItem(withTitle: title)
-            popup.lastItem?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(config)
-        }
-        popup.selectItem(at: selected)
-        popup.target = self
-        popup.action = action
-        popup.sizeToFit()
-        return popup
+        return NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(config)
     }
 
-    private func popUpItem(_ id: NSToolbarItem.Identifier, label: String, toolTip: String, popup: NSPopUpButton) -> NSToolbarItem {
-        let item = NSToolbarItem(itemIdentifier: id)
+    private func makeMenuToolbarItem(
+        _ id: NSToolbarItem.Identifier,
+        label: String,
+        toolTip: String,
+        title: String,
+        image: NSImage?
+    ) -> NSMenuToolbarItem {
+        let item = NSMenuToolbarItem(itemIdentifier: id)
         item.label = label
-        item.toolTip = toolTip
-        popup.toolTip = toolTip
-        popup.setAccessibilityLabel(label)
         item.paletteLabel = label
-        item.view = popup
+        item.toolTip = toolTip
+        item.title = title
+        item.image = image
+        item.isBordered = true
+        item.showsIndicator = true
+        item.menu = NSMenu(title: label)
         return item
     }
 
-    /// Live mode: the pop-up lists the open disk collection's environments or the spec's base URLs.
+    /// Live mode: the menu lists the open disk collection's environments or the spec's base URLs.
+    /// Uses native `NSMenuToolbarItem` so macOS 14-26 renders a consistent toolbar bezel and never
+    /// falls back to a square push button or disables environment creation when 0 environments exist.
     func refreshLivePopUps() {
-        guard model.isLive, let popup = environmentPopUp else { return }
-        popup.removeAllItems()
-        let config = NSImage.SymbolConfiguration(pointSize: 12, weight: .regular)
+        guard model.isLive, let item = environmentMenuItem else { return }
+        let menu = NSMenu(title: String(localized: "Environment"))
+
         if let diskStore = model.diskStore {
             let environments = diskStore.collection.environments
             if environments.isEmpty {
-                popup.addItem(withTitle: String(localized: "No environment"))
-                popup.lastItem?.image = NSImage(systemSymbolName: "server.rack", accessibilityDescription: nil)?.withSymbolConfiguration(config)
-                popup.isEnabled = false
-                popup.sizeToFit()
+                item.title = String(localized: "No environment")
+                item.image = Self.toolbarSymbol("server.rack")
+                let current = NSMenuItem(title: String(localized: "No environment"), action: #selector(noopMenuItem(_:)), keyEquivalent: "")
+                current.target = self
+                current.state = .on
+                current.image = Self.toolbarSymbol("server.rack")
+                menu.addItem(current)
+                menu.addItem(.separator())
+                let addNew = NSMenuItem(title: String(localized: "New Environment…"), action: #selector(selectEnvironmentMenuItem(_:)), keyEquivalent: "")
+                addNew.target = self
+                addNew.representedObject = Self.addCustomEnvironmentSentinel
+                addNew.image = Self.toolbarSymbol("plus")
+                menu.addItem(addNew)
+                item.menu = menu
+                item.isEnabled = true
                 return
+            }
+
+            let activeEnv = environments.first(where: { $0.name == model.baseURL }) ?? environments.first
+            if let activeEnv {
+                let isProd = activeEnv.name.lowercased().contains("prod")
+                let kind = EnvironmentKind(name: activeEnv.name, isProduction: isProd)
+                item.title = activeEnv.name
+                item.image = kind.dot
             }
             for env in environments {
                 let isProd = env.name.lowercased().contains("prod")
                 let kind = EnvironmentKind(name: env.name, isProduction: isProd)
-                popup.addItem(withTitle: env.name)
-                popup.lastItem?.representedObject = env.name
+                let row = NSMenuItem(title: env.name, action: #selector(selectEnvironmentMenuItem(_:)), keyEquivalent: "")
+                row.target = self
+                row.representedObject = env.name
                 let baseValue = env.variables.first { $0.name == "baseUrl" }?.value
-                popup.lastItem?.toolTip = baseValue.map { "\(env.name) · \($0)" } ?? "\(kind.title) · \(env.name)"
-                popup.lastItem?.image = kind.dot
+                row.toolTip = baseValue.map { "\(env.name) · \($0)" } ?? "\(kind.title) · \(env.name)"
+                row.image = kind.dot
+                row.state = env.name == activeEnv?.name ? .on : .off
+                menu.addItem(row)
             }
-            if let index = environments.firstIndex(where: { $0.name == model.baseURL }) {
-                popup.selectItem(at: index)
-            }
-            popup.menu?.addItem(.separator())
-            popup.addItem(withTitle: String(localized: "New Environment…"))
-            popup.lastItem?.representedObject = Self.addCustomEnvironmentSentinel
-            popup.isEnabled = true
-            popup.sizeToFit()
+            menu.addItem(.separator())
+            let addNew = NSMenuItem(title: String(localized: "New Environment…"), action: #selector(selectEnvironmentMenuItem(_:)), keyEquivalent: "")
+            addNew.target = self
+            addNew.representedObject = Self.addCustomEnvironmentSentinel
+            addNew.image = Self.toolbarSymbol("plus")
+            menu.addItem(addNew)
+            let manage = NSMenuItem(title: String(localized: "Manage Environments…"), action: #selector(switchEnvironment(_:)), keyEquivalent: "e")
+            manage.keyEquivalentModifierMask = .command
+            manage.target = self
+            manage.image = Self.toolbarSymbol("slider.horizontal.3")
+            menu.addItem(manage)
+            item.menu = menu
+            item.isEnabled = true
             return
         }
+
         let urls = model.liveServerURLs
         if urls.isEmpty {
-            popup.addItem(withTitle: String(localized: "No API open"))
-            popup.lastItem?.image = NSImage(systemSymbolName: "server.rack", accessibilityDescription: nil)?.withSymbolConfiguration(config)
+            item.title = String(localized: "No API open")
+            item.image = Self.toolbarSymbol("server.rack")
+            let openServer = NSMenuItem(title: String(localized: "Open Server…"), action: #selector(openServer(_:)), keyEquivalent: "o")
+            openServer.keyEquivalentModifierMask = .command
+            openServer.target = self
+            openServer.image = Self.toolbarSymbol("link.badge.plus")
+            menu.addItem(openServer)
+            item.menu = menu
+            item.isEnabled = true
+            return
         }
+
+        let activeURL = urls.first(where: { $0 == model.baseURL }) ?? urls.first ?? ""
+        let activeTitle = activeURL.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: "http · ")
+        item.title = activeTitle
+        item.image = EnvironmentKind(baseURL: activeURL).dot
+
         for url in urls {
             let title = url.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: "http · ")
             let kind = EnvironmentKind(baseURL: url)
-            popup.addItem(withTitle: title)
-            popup.lastItem?.representedObject = url
-            popup.lastItem?.toolTip = "\(kind.title) · \(url)"
-            popup.lastItem?.image = kind.dot
+            let row = NSMenuItem(title: title, action: #selector(selectEnvironmentMenuItem(_:)), keyEquivalent: "")
+            row.target = self
+            row.representedObject = url
+            row.toolTip = "\(kind.title) · \(url)"
+            row.image = kind.dot
+            row.state = url == activeURL ? .on : .off
+            menu.addItem(row)
         }
-        if !urls.isEmpty {
-            popup.menu?.addItem(.separator())
-            popup.addItem(withTitle: String(localized: "Custom Server…"))
-            popup.lastItem?.representedObject = Self.addCustomEnvironmentSentinel
+        menu.addItem(.separator())
+        let custom = NSMenuItem(title: String(localized: "Custom Server…"), action: #selector(selectEnvironmentMenuItem(_:)), keyEquivalent: "")
+        custom.target = self
+        custom.representedObject = Self.addCustomEnvironmentSentinel
+        custom.image = Self.toolbarSymbol("plus")
+        menu.addItem(custom)
+        item.menu = menu
+        item.isEnabled = true
+    }
+
+    private func refreshMockEnvironmentMenu() {
+        guard !model.isLive, let item = environmentMenuItem else { return }
+        let activeKind = EnvironmentKind(name: model.environment.name, isProduction: model.environment.isProduction)
+        item.title = model.environment.name
+        item.image = activeKind.dot
+        let menu = NSMenu(title: String(localized: "Environment"))
+        for (index, environment) in MockData.environments.enumerated() {
+            let kind = EnvironmentKind(name: environment.name, isProduction: environment.isProduction)
+            let row = NSMenuItem(title: environment.name, action: #selector(selectMockEnvironmentItem(_:)), keyEquivalent: "")
+            row.target = self
+            row.tag = index
+            row.image = kind.dot
+            row.toolTip = kind.title
+            row.state = environment == model.environment ? .on : .off
+            menu.addItem(row)
         }
-        if let index = urls.firstIndex(of: model.baseURL) { popup.selectItem(at: index) }
-        popup.isEnabled = !urls.isEmpty
-        popup.sizeToFit()
+        item.menu = menu
+        item.isEnabled = true
+    }
+
+    private func refreshMockIdentityMenu() {
+        guard !model.isLive, let item = identityMenuItem else { return }
+        item.title = model.identity.name
+        item.image = Self.toolbarSymbol(model.identity.name == "guest" ? "person.crop.circle.badge.questionmark" : "person.crop.circle")
+        let menu = NSMenu(title: String(localized: "Account"))
+        for (index, identity) in MockData.identities.enumerated() {
+            let row = NSMenuItem(title: identity.name, action: #selector(selectMockIdentityItem(_:)), keyEquivalent: "")
+            row.target = self
+            row.tag = index
+            row.image = Self.toolbarSymbol(identity.name == "guest" ? "person.crop.circle.badge.questionmark" : "person.crop.circle")
+            row.toolTip = identity.detail
+            row.state = identity == model.identity ? .on : .off
+            menu.addItem(row)
+        }
+        item.menu = menu
+        item.isEnabled = true
     }
 
     private static let addCustomEnvironmentSentinel = "__specly_add_custom_env__"
 
-    @objc private func environmentChanged(_ sender: NSPopUpButton) {
-        if model.isLive {
-            if let value = sender.selectedItem?.representedObject as? String {
-                if value == Self.addCustomEnvironmentSentinel {
-                    refreshLivePopUps()
-                    presentSwitchEnvironment(startCreating: true)
-                    return
-                }
-                model.selectEnvironment(value)
-                window?.subtitle = model.baseURL
-            }
+    @objc private func noopMenuItem(_ sender: NSMenuItem) {}
+
+    @objc private func selectEnvironmentMenuItem(_ sender: NSMenuItem) {
+        guard model.isLive, let value = sender.representedObject as? String else { return }
+        if value == Self.addCustomEnvironmentSentinel {
+            presentSwitchEnvironment(startCreating: true)
             return
         }
-        let index = sender.indexOfSelectedItem
-        if MockData.environments.indices.contains(index) { model.environment = MockData.environments[index] }
+        model.selectEnvironment(value)
+        window?.subtitle = model.baseURL
+        refreshLivePopUps()
     }
 
-    @objc private func identityChanged(_ sender: NSPopUpButton) {
-        guard !model.isLive else { return }
-        let index = sender.indexOfSelectedItem
-        if MockData.identities.indices.contains(index) { model.identity = MockData.identities[index] }
+    @objc private func selectMockEnvironmentItem(_ sender: NSMenuItem) {
+        guard !model.isLive, MockData.environments.indices.contains(sender.tag) else { return }
+        model.environment = MockData.environments[sender.tag]
+        refreshMockEnvironmentMenu()
+    }
+
+    @objc private func selectMockIdentityItem(_ sender: NSMenuItem) {
+        guard !model.isLive, MockData.identities.indices.contains(sender.tag) else { return }
+        model.identity = MockData.identities[sender.tag]
+        refreshMockIdentityMenu()
     }
 
     private func hostedItem<V: View>(_ id: NSToolbarItem.Identifier, label: String, toolTip: String, view: V) -> NSToolbarItem {
@@ -560,7 +655,7 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
         }
     }
 
-    private func openDiskCollectionOrThrow(at url: URL) throws {
+    func openDiskCollectionOrThrow(at url: URL) throws {
         try model.openDiskCollection(at: url)
         window?.title = model.live?.title ?? url.lastPathComponent
         window?.subtitle = model.baseURL
@@ -639,6 +734,7 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
                 onSelect: { [weak self] name in
                     guard let self, let match = MockData.environments.first(where: { $0.name == name }) else { return }
                     self.model.environment = match
+                    self.refreshMockEnvironmentMenu()
                 },
                 onClose: { [weak self] in self?.dismissSheet() }))
             return
@@ -980,6 +1076,7 @@ private struct ReloadToastOverlay: View {
 
 extension MainWindowController: NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
+        guard menu === pluginsMenu else { return }
         menu.removeAllItems()
         let pm = PluginManager.shared
 

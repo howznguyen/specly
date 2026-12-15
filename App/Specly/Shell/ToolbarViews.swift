@@ -11,21 +11,21 @@ struct SpecSyncPill: View {
         } label: {
             switch model.specSync {
             case _ where model.isLive && model.live == nil:
-                StatusPill(tone: .neutral, text: String(localized: "No spec connected"))
+                StatusPill(tone: .neutral, text: String(localized: "No spec connected"), capsule: true)
             case let .inSync(ago):
-                StatusPill(tone: .ok, text: String(localized: "In sync with \(fileName) · \(ago)"))
+                StatusPill(tone: .ok, text: String(localized: "In sync with \(fileName) · \(ago)"), capsule: true)
             case .checking:
-                StatusPill(tone: .neutral, text: String(localized: "Checking \(fileName)…"))
+                StatusPill(tone: .neutral, text: String(localized: "Checking \(fileName)…"), capsule: true)
             case let .checked(at):
                 // The age moves on its own: re-rendered every 30 s from the real check time.
                 TimelineView(.periodic(from: .now, by: 30)) { context in
-                    StatusPill(tone: .ok, text: String(localized: "In sync with \(fileName) · \(Self.ago(at, now: context.date))"))
+                    StatusPill(tone: .ok, text: String(localized: "In sync with \(fileName) · \(Self.ago(at, now: context.date))"), capsule: true)
                 }
             case let .changed(count):
                 StatusPill(tone: .warn, text: count == 1 ? String(localized: "Spec changed · 1 change · review")
-                           : String(localized: "Spec changed · \(count) changes · review"), systemImage: "arrow.triangle.2.circlepath")
+                           : String(localized: "Spec changed · \(count) changes · review"), systemImage: "arrow.triangle.2.circlepath", capsule: true)
             case .notChecked:
-                StatusPill(tone: .neutral, text: String(localized: "Spec not checked"), systemImage: "exclamationmark.circle")
+                StatusPill(tone: .neutral, text: String(localized: "Spec not checked"), systemImage: "exclamationmark.circle", capsule: true)
             }
         }
         .buttonStyle(.plain)
