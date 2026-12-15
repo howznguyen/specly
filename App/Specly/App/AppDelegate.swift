@@ -151,6 +151,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         activateUnlessScripted()
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        isTerminating = true
+        return .terminateNow
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         isTerminating = true
         BuiltInSampleServer.shared.stop()
@@ -536,9 +541,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func showAbout(_ sender: Any?) {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.4.0"
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "Specly",
-            .applicationVersion: String(localized: "0.1"),
+            .applicationVersion: version,
         ])
     }
 }

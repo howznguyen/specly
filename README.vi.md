@@ -43,7 +43,7 @@ Specly là API client viết native hoàn toàn cho macOS bằng Swift 6, AppKit
 
 Collection được lưu thành file YAML thuần (`format: 1`) để đưa thẳng vào Git, mật khẩu và token cất riêng trong macOS Keychain, còn file hoặc URL OpenAPI luôn gắn sống cạnh từng request để bắt lỗi lệch schema ngay khi bấm Send.
 
-Phần lõi (`SpeclyCore`, `SpeclyHTTP`, `SpeclyOpenAPI`, `SpeclyAuth`, `SpeclyScript`, `SpeclyRunner`, `SpeclyMCP`) và CLI `specly` đều build và chạy test được trên cả macOS 14+ lẫn Linux.
+Phần lõi (`SpeclyCore`, `SpeclyHTTP`, `SpeclyOpenAPI`, `SpeclyAuth`, `SpeclyScript`, `SpeclyPlugins`, `SpeclyProxy`, `SpeclyRunner`, `SpeclyMCP`) và CLI `specly` đều build và chạy test được trên cả macOS 14+ lẫn Linux.
 
 ## Tại sao làm Specly
 
@@ -74,8 +74,9 @@ Specly đi theo hướng thứ tư: app native cho macOS, lưu YAML thuần tron
 | Giao thức | REST (HTTP/1.1, HTTP/2 ALPN, TLS), GraphQL + Schema Explorer, SSE (tự gom chữ cho stream OpenAI, Anthropic, Gemini), WebSocket (`ws://` / `wss://`) |
 | Spec | OpenAPI 3.0, OpenAPI 3.1, Swagger 2.0 (validate trực tiếp, kéo lại bằng ETag / SHA-256, rebase 3 chiều) |
 | Xác thực & Bảo mật | Bearer, Basic, API Key, OAuth 2.0 (Client Credentials, Auth Code + PKCE, OIDC discovery), Login Flow + tự refresh khi 401, AWS Signature v4, Cookie Jar tách riêng theo từng tài khoản, macOS Keychain |
-| Mạng & TLS | Proxy HTTP / HTTPS CONNECT, SOCKS5 (RFC 1928 / 1929), chứng chỉ client mTLS theo từng domain (`.pem` / `.p12`) + Custom CA, bật/tắt kiểm tra SSL |
-| Import / Export | Postman v2.0 / v2.1 (tự rút `{{baseUrl}}` + tạo environment), OpenAPI sang Collection (`{{baseUrl}}` + environments), Paw / RapidAPI, cURL hai chiều, Copy for AI (Markdown đã che secret) |
+| Mạng & TLS | Local Capture Proxy (`⌥⌘P`, kiểu Proxyman với ECDSA Root CA nội bộ, kiểm tra OpenAPI drift trực tiếp & Map Local), Proxy HTTP / HTTPS CONNECT & SOCKS5, chứng chỉ client mTLS (`.pem` / `.p12`) + Custom CA, bật/tắt SSL |
+| Mở rộng & Plugin | Hệ thống Plugin QuickJS sandbox (`~/.specly/plugins/`), 6 bộ sinh Code Snippet sẵn có (`⌥⌘G`), 11 hàm Dynamic Template (`{{$uuid}}`, `{{$hmacSha256(...)}}`...) |
+| Import / Export | Postman v2.0 / v2.1 (tự rút `{{baseUrl}}` + tạo environment), OpenAPI sang Collection (`{{baseUrl}}` + environments), hướng dẫn chuyển từ Bruno & Yaak, Paw / RapidAPI, cURL hai chiều, Copy for AI (Markdown đã che secret) |
 
 ## Tính năng chính
 
@@ -84,8 +85,9 @@ Specly đi theo hướng thứ tư: app native cho macOS, lưu YAML thuần tron
 - **Response Preview & Response Diff:** xem trực tiếp HTML (sandboxed `WKWebView`, mặc định chặn JS), ảnh PNG/JPEG/GIF/WebP, SVG, PDF (`PDFKit`), và so sánh 2 response theo Semantic JSON / Unified Diff / Headers.
 - **Script Pre/Post chạy trong sandbox QuickJS-NG + Chai:** hỗ trợ cú pháp `pm.*` và `specly.*`, có giới hạn CPU và bộ nhớ cứng.
 - **MCP Server tích hợp sẵn (`SpeclyMCP`):** cài 1 chạm cho Claude Code, Cursor, Antigravity, Codex, Windsurf; agent gửi được request bằng secret trong Keychain mà không bao giờ thấy giá trị secret thật, kèm [Agent Skill](skills/specly/SKILL.md).
+- **Local Capture Proxy (`⌥⌘P`):** bắt và soi lưu lượng HTTP/HTTPS kiểu Proxyman ngay trong app với ECDSA Root CA nội bộ, tự đối chiếu OpenAPI drift trên request vừa bắt, hỗ trợ Map Local, lưu thẳng vào Collection và Copy for AI.
+- **Hệ thống Plugin sandbox & Code Snippets (`⌥⌘G`):** sinh code sẵn cho cURL, JS Fetch, Node Axios, Python Requests, Go net/http, Swift URLSession, 11 hàm Dynamic Template (`{{$uuid}}`, `{{$timestamp}}`, `{{$hmacSha256(...)}}`...) và hỗ trợ cài plugin QuickJS riêng tại `~/.specly/plugins/`.
 - **Quản lý mạng và Cookie trực quan:** Cookie Manager (`⌥⌘K`), cấu hình Proxy HTTP/SOCKS5, chứng chỉ mTLS, thêm `Custom Server…` ngay ở Live Mode, và Production Write Guard giữ nút để xác nhận khi ghi lên production.
-- **Server demo chạy offline sẵn trong app:** mở app lần đầu có sẵn API mẫu ở `127.0.0.1` đủ REST, OpenAPI drift, GraphQL, AI SSE và WebSocket để thử ngay không cần dựng backend.
 
 <details>
 <summary>GIF minh họa (OpenAPI discovery, validate trực tiếp, GraphQL, AI SSE, WebSocket)</summary>
@@ -132,6 +134,9 @@ Toàn bộ hướng dẫn có hình minh họa tại [**mac.knowns.dev/specly/do
 - [Script Pre & Post-Request](docs/guide/scripts.md)
 - [Auth, AWS SigV4, Upload & Import](docs/guide/auth-uploads-import.md)
 - [Network, Proxy, mTLS & Cookies](docs/guide/network-proxy-cookies.md)
+- [Plugin, Code Snippets & Dynamic Helpers](docs/guide/plugins-and-code-snippets.md)
+- [Local Capture Proxy (Soi HTTP/HTTPS kiểu Proxyman)](docs/guide/capture-proxy.md)
+- [Hướng dẫn chuyển từ Postman, Bruno & Yaak sang Specly](docs/guide/migrate-from-postman-bruno-yaak.md)
 - [MCP Server cho AI Agents](docs/guide/mcp.md)
 
 ## Đóng góp

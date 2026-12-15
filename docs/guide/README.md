@@ -15,7 +15,10 @@ Welcome to the Specly documentation. Specly is a native macOS API client that ke
 | [**7. Response Preview & Diff**](response-preview-and-diff.md) | Native HTML (sandboxed), Image, SVG & PDF previews plus side-by-side Semantic JSON, Unified, and Header Response Diff |
 | [**8. Auth, Uploads & Imports**](auth-uploads-import.md) | Identities, OAuth 2.0 PKCE, AWS Signature v4, streamed file uploads, S3/R2/GCS presigned URLs, Production Write Guard, and Postman / Paw / cURL import |
 | [**9. Network, Proxy, mTLS & Cookies**](network-proxy-cookies.md) | SSL verification toggle, HTTP/HTTPS CONNECT & SOCKS5 proxy, per-host mTLS client certificates (`.pem`/`.p12`), and Cookie Manager UI (`⌥⌘K`) |
-| [**10. MCP Server for AI Agents**](mcp.md) | Connect Claude Code, Cursor, Antigravity, and Codex via `Specly --mcp` / `specly mcp` with Keychain auth, live OpenAPI checks, spec drift, and zero secret leakage |
+| [**10. Plugins, Code Snippets & Dynamic Helpers**](plugins-and-code-snippets.md) | Sandboxed QuickJS plugins (`~/.specly/plugins/`), 6 built-in Code Generators (`⌥⌘G`), 11 Dynamic Template Functions (`{{$uuid}}`, `{{$hmacSha256}}`...), and plugin authoring |
+| [**11. Local Capture Proxy (HTTP/HTTPS Inspector)**](capture-proxy.md) | Proxyman-style local HTTP/HTTPS MITM proxy (`⌥⌘P`), local ECDSA Root CA, live OpenAPI drift on captured traffic, Map Local, Save to Collection, and Copy for AI |
+| [**12. Migrating from Postman, Bruno & Yaak**](migrate-from-postman-bruno-yaak.md) | Complete step-by-step migration guides from Postman, Bruno, and Yaak to Specly with automatic `{{baseUrl}}` extraction, Keychain secrets, and concept mapping |
+| [**13. MCP Server for AI Agents**](mcp.md) | Connect Claude Code, Cursor, Antigravity, and Codex via `Specly --mcp` / `specly mcp` with Keychain auth, live OpenAPI checks, spec drift, and zero secret leakage |
 
 ---
 

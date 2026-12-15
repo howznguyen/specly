@@ -43,7 +43,7 @@ Specly is a native macOS API client written in Swift 6, AppKit/SwiftUI, and Swif
 
 Your collections live as plain `format: 1` YAML files in Git, your credentials stay in macOS Keychain, and your OpenAPI spec stays live next to every request so response mismatches show up the moment you hit Send.
 
-The core engine (`SpeclyCore`, `SpeclyHTTP`, `SpeclyOpenAPI`, `SpeclyAuth`, `SpeclyScript`, `SpeclyRunner`, `SpeclyMCP`) and the `specly` CLI build and test on both macOS 14+ and Linux.
+The core engine (`SpeclyCore`, `SpeclyHTTP`, `SpeclyOpenAPI`, `SpeclyAuth`, `SpeclyScript`, `SpeclyPlugins`, `SpeclyProxy`, `SpeclyRunner`, `SpeclyMCP`) and the `specly` CLI build and test on both macOS 14+ and Linux.
 
 ## Why Specly
 
@@ -74,8 +74,9 @@ Specly is the missing fourth: native on macOS, plain YAML in Git, live OpenAPI c
 | Protocols | REST (HTTP/1.1, HTTP/2 ALPN, TLS), GraphQL + `__schema` Explorer, SSE (with AI token coalescing for OpenAI, Anthropic, Gemini), WebSocket (`ws://` / `wss://`) |
 | Specs | OpenAPI 3.0, OpenAPI 3.1, Swagger 2.0 (live validation, conditional refetch via ETag / SHA-256, 3-way rebase) |
 | Auth & Security | Bearer, Basic, API Key, OAuth 2.0 (Client Credentials, Auth Code + PKCE, OIDC discovery), Login Flows + 401 refresh, AWS Signature v4, per-identity Cookie Jars, macOS Keychain |
-| Networking | HTTP / HTTPS CONNECT proxy, SOCKS5 proxy (RFC 1928 / 1929), per-host mTLS client certificates (`.pem` / `.p12`) + custom CA, SSL verification toggle |
-| Import / Export | Postman v2.0 / v2.1 (with auto `{{baseUrl}}` extraction), OpenAPI to Collection (`{{baseUrl}}` + environments), Paw / RapidAPI, cURL in/out, Copy for AI (redacted Markdown) |
+| Networking | Local HTTP/HTTPS Capture Proxy (`⌥⌘P`, Proxyman-style with ECDSA Root CA, live OpenAPI drift & Map Local), HTTP / HTTPS CONNECT & SOCKS5 outbound proxy, per-host mTLS client certificates (`.pem` / `.p12`) + custom CA, SSL verification toggle |
+| Extensibility | Sandboxed QuickJS Plugin System (`~/.specly/plugins/`), 6 built-in Code Snippet generators (`⌥⌘G`), 11 Dynamic Template Functions (`{{$uuid}}`, `{{$hmacSha256(...)}}`...) |
+| Import / Export | Postman v2.0 / v2.1 (with auto `{{baseUrl}}` extraction), OpenAPI to Collection (`{{baseUrl}}` + environments), Bruno & Yaak migration paths, Paw / RapidAPI, cURL in/out, Copy for AI (redacted Markdown) |
 
 ## Features
 
@@ -84,8 +85,9 @@ Specly is the missing fourth: native on macOS, plain YAML in Git, live OpenAPI c
 - **Native Response Preview & Diff:** sandboxed HTML (`WKWebView`, JS blocked by default), PNG/JPEG/GIF/WebP images, vector SVG, PDF (`PDFKit`), and side-by-side Semantic JSON / Unified / Header diffs.
 - **Sandboxed QuickJS-NG + Chai scripts:** `pm.*` and `specly.*` pre/post-request scripting with hard CPU and memory ceilings.
 - **Native MCP server (`SpeclyMCP`):** one-click setup for Claude Code, Cursor, Antigravity, Codex, and Windsurf using your macOS Keychain without ever exposing secrets to the model, plus a companion [Agent Skill](skills/specly/SKILL.md).
+- **Local Capture Proxy (`⌥⌘P`):** Proxyman-style HTTP/HTTPS MITM inspector with local ECDSA Root CA, live OpenAPI drift validation on intercepted traffic, Map Local mocking, and one-click Save to Collection / Copy for AI.
+- **Sandboxed Plugin System & Code Snippets (`⌥⌘G`):** built-in generators for cURL, JS Fetch, Node Axios, Python Requests, Go net/http, and Swift URLSession, 11 Dynamic Template Functions (`{{$uuid}}`, `{{$timestamp}}`, `{{$hmacSha256(...)}}`...), plus custom QuickJS plugins in `~/.specly/plugins/`.
 - **Network & Cookie controls:** Cookie Manager UI (`⌥⌘K`), HTTP/SOCKS5 proxy, per-host mTLS certificates, Live Mode custom server overrides, and Production Write Guard.
-- **Built-in offline playground:** ships with an in-process `127.0.0.1` demo API covering REST, OpenAPI drift, GraphQL, AI SSE, and WebSocket so you can try every workflow offline.
 
 <details>
 <summary>Walkthrough GIF (OpenAPI discovery, live validation, GraphQL, AI SSE, WebSocket)</summary>
@@ -132,6 +134,9 @@ Full illustrated handbook at [**mac.knowns.dev/specly/docs**](https://mac.knowns
 - [Pre & Post-Request Scripts](docs/guide/scripts.md)
 - [Auth, AWS SigV4, Uploads & Import](docs/guide/auth-uploads-import.md)
 - [Network, Proxy, mTLS & Cookies](docs/guide/network-proxy-cookies.md)
+- [Plugins, Code Snippets & Dynamic Helpers](docs/guide/plugins-and-code-snippets.md)
+- [Local Capture Proxy (HTTP/HTTPS Inspector)](docs/guide/capture-proxy.md)
+- [Migrating from Postman, Bruno & Yaak](docs/guide/migrate-from-postman-bruno-yaak.md)
 - [MCP Server for AI Agents](docs/guide/mcp.md)
 
 ## Contributors
