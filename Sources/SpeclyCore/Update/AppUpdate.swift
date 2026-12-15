@@ -142,7 +142,7 @@ public enum ReleaseNoteBlock: Equatable, Sendable {
 
 /// Pure, cross-platform GitHub Release update evaluator, checksum parser, and macOS bundle safety checks.
 public enum AppUpdatePolicy {
-    public static let githubRepo = "howznguyen/specly"
+    public static let githubRepo = "speclyapp/specly"
     public static let latestReleaseAPIURL = URL(string: "https://api.github.com/repos/\(githubRepo)/releases/latest")!
     public static let releasesPageURL = URL(string: "https://github.com/\(githubRepo)/releases/latest")!
 

@@ -20,7 +20,7 @@ enum SpeclyUpdateStage: Equatable {
     }
 }
 
-/// Manages checking GitHub Releases (`howznguyen/specly`), verifying downloads (SHA-256 + matching
+/// Manages checking GitHub Releases (`speclyapp/specly`), verifying downloads (SHA-256 + matching
 /// Apple Developer ID signature), staging the replacement bundle, and handing off atomic swap + relaunch.
 @MainActor
 @Observable

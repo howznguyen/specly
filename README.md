@@ -12,12 +12,12 @@
 <p align="center">
   <a href="https://specly.app">Website</a> ·
   <a href="https://specly.app/docs">Docs</a> ·
-  <a href="https://github.com/howznguyen/specly/releases/latest">Download</a> ·
+  <a href="https://github.com/speclyapp/specly/releases/latest">Download</a> ·
   <a href="docs/guide/mcp.md">MCP Server</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/howznguyen/specly/releases/latest"><img src="https://img.shields.io/github/v/release/howznguyen/specly" alt="Release" /></a>
+  <a href="https://github.com/speclyapp/specly/releases/latest"><img src="https://img.shields.io/github/v/release/speclyapp/specly" alt="Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0%20%7C%20Commercial-135F52.svg" alt="License: AGPL-3.0 | Commercial" /></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-informational.svg" alt="macOS 14+" />
   <img src="https://img.shields.io/badge/Swift-6.0-F05138.svg" alt="Swift 6.0" />
@@ -59,7 +59,7 @@ Specly is the missing fourth: native on macOS, plain YAML in Git, live OpenAPI c
 
 | Platform | Component | Install |
 | --- | --- | --- |
-| macOS 14+ (Apple Silicon) | Desktop App (`Specly.app`) | `curl -fsSL https://specly.app/install.sh \| bash` or [GitHub Releases](https://github.com/howznguyen/specly/releases/latest) |
+| macOS 14+ (Apple Silicon) | Desktop App (`Specly.app`) | `curl -fsSL https://specly.app/install.sh \| bash` or [GitHub Releases](https://github.com/speclyapp/specly/releases/latest) |
 | macOS 14+ & Linux | CLI (`specly run`, `specly mcp`) | Build from source with Swift 6 (`swift build -c release --product specly`) |
 
 > **Manual DMG install note (unsigned preview build):** Because `v0.x` preview releases are ad-hoc signed and not yet notarized with an Apple Developer ID, macOS Gatekeeper may show *"Specly is damaged and can't be opened"* if downloaded via a browser. The one-line installer clears quarantine automatically; if you install the `.dmg` manually, run once after dragging to `/Applications`:
@@ -107,7 +107,7 @@ Specly is the missing fourth: native on macOS, plain YAML in Git, live OpenAPI c
 ### Build and run
 
 ```bash
-git clone https://github.com/howznguyen/specly.git
+git clone https://github.com/speclyapp/specly.git
 cd specly
 
 # Core & CLI tests (macOS or Linux)
@@ -141,17 +141,17 @@ Full illustrated handbook at [**specly.app/docs**](https://specly.app/docs) and 
 
 ## Contributors
 
-<a href="https://github.com/howznguyen/specly/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=howznguyen/specly" alt="Specly contributors" />
+<a href="https://github.com/speclyapp/specly/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=speclyapp/specly" alt="Specly contributors" />
 </a>
 
 ## Star History
 
-<a href="https://www.star-history.com/#howznguyen/specly&Date">
+<a href="https://www.star-history.com/#speclyapp/specly&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=howznguyen/specly&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=howznguyen/specly&type=Date" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=howznguyen/specly&type=Date" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=speclyapp/specly&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=speclyapp/specly&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=speclyapp/specly&type=Date" />
   </picture>
 </a>
 

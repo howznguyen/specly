@@ -20,20 +20,20 @@ struct AppUpdateTests {
         {
           "tag_name": "v0.2.0",
           "draft": false,
-          "html_url": "https://github.com/howznguyen/specly/releases/tag/v0.2.0",
+          "html_url": "https://github.com/speclyapp/specly/releases/tag/v0.2.0",
           "body": "## Highlights\\n- Added GraphQL introspection\\n- Added SSE & WebSocket",
           "assets": [
             {
               "name": "Specly-0.2.0-arm64.dmg",
-              "browser_download_url": "https://github.com/howznguyen/specly/releases/download/v0.2.0/Specly-0.2.0-arm64.dmg"
+              "browser_download_url": "https://github.com/speclyapp/specly/releases/download/v0.2.0/Specly-0.2.0-arm64.dmg"
             },
             {
               "name": "Specly-0.2.0-x86_64.dmg",
-              "browser_download_url": "https://github.com/howznguyen/specly/releases/download/v0.2.0/Specly-0.2.0-x86_64.dmg"
+              "browser_download_url": "https://github.com/speclyapp/specly/releases/download/v0.2.0/Specly-0.2.0-x86_64.dmg"
             },
             {
               "name": "SHA256SUMS",
-              "browser_download_url": "https://github.com/howznguyen/specly/releases/download/v0.2.0/SHA256SUMS"
+              "browser_download_url": "https://github.com/speclyapp/specly/releases/download/v0.2.0/SHA256SUMS"
             }
           ]
         }
@@ -57,16 +57,16 @@ struct AppUpdateTests {
         let json = Data("""
         {
           "tag_name": "v0.1.5",
-          "html_url": "https://github.com/howznguyen/specly/releases/tag/v0.1.5",
+          "html_url": "https://github.com/speclyapp/specly/releases/tag/v0.1.5",
           "body": "- Bug fixes",
           "assets": [
             {
               "name": "Specly.dmg",
-              "browser_download_url": "https://github.com/howznguyen/specly/releases/download/v0.1.5/Specly.dmg"
+              "browser_download_url": "https://github.com/speclyapp/specly/releases/download/v0.1.5/Specly.dmg"
             },
             {
               "name": "Specly.dmg.sha256",
-              "browser_download_url": "https://github.com/howznguyen/specly/releases/download/v0.1.5/Specly.dmg.sha256"
+              "browser_download_url": "https://github.com/speclyapp/specly/releases/download/v0.1.5/Specly.dmg.sha256"
             }
           ]
         }
@@ -79,7 +79,7 @@ struct AppUpdateTests {
         let insecureJSON = Data("""
         {
           "tag_name": "v0.9.0",
-          "html_url": "https://github.com/howznguyen/specly/releases/tag/v0.9.0",
+          "html_url": "https://github.com/speclyapp/specly/releases/tag/v0.9.0",
           "assets": [
             { "name": "Specly.dmg", "browser_download_url": "http://evil.example/Specly.dmg" }
           ]

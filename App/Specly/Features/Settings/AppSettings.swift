@@ -109,7 +109,7 @@ final class AppSettings {
     /// True once the user finished or skipped the first-launch welcome tour.
     var onboardingCompleted: Bool { didSet { defaults.set(onboardingCompleted, forKey: Key.onboardingCompleted) } }
     var specRefetch: RefetchInterval { didSet { defaults.set(specRefetch.rawValue, forKey: Key.refetch) } }
-    /// Checks `api.github.com/repos/howznguyen/specly/releases/latest` once after launch (zero telemetry).
+    /// Checks `api.github.com/repos/speclyapp/specly/releases/latest` once after launch (zero telemetry).
     var checkForUpdatesAutomatically: Bool { didSet { defaults.set(checkForUpdatesAutomatically, forKey: Key.autoCheckUpdates) } }
     /// Version tag the user chose "Skip This Version" on.
     var skippedUpdateVersion: String? { didSet { defaults.set(skippedUpdateVersion, forKey: Key.skippedUpdateVersion) } }

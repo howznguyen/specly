@@ -17,7 +17,7 @@ Open **Specly -> Settings (`⌘,`) -> MCP**, choose your client (`Claude Code`, 
 Install the companion skill (`skills/specly/SKILL.md`) separately at any time:
 
 ```bash
-npx skills add https://github.com/howznguyen/specly --skill specly
+npx skills add https://github.com/speclyapp/specly --skill specly
 ```
 
 ### Claude Code

@@ -921,7 +921,7 @@ struct MCPSettingsView: View {
         case skill
     }
 
-    private static let skillInstallCommand = "npx skills add https://github.com/howznguyen/specly --skill specly"
+    private static let skillInstallCommand = "npx skills add https://github.com/speclyapp/specly --skill specly"
 
     private static let toolNames = [
         "inspect_workspace",

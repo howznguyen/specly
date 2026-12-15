@@ -6,7 +6,7 @@ Get from download to your first live OpenAPI check in under two minutes.
 
 ### Download the macOS DMG (Apple Silicon)
 
-1. Download the latest `Specly-*-arm64.dmg` from [GitHub Releases](https://github.com/howznguyen/specly/releases/latest).
+1. Download the latest `Specly-*-arm64.dmg` from [GitHub Releases](https://github.com/speclyapp/specly/releases/latest).
 2. Open the DMG and drag **Specly** into **Applications**.
 3. Because `v0.1` preview releases are ad-hoc signed (not yet notarized with an Apple Developer ID), macOS Gatekeeper may display *"Specly is damaged and can't be opened"* when opening a browser-downloaded build. Clear the browser quarantine flag once:
 
@@ -21,7 +21,7 @@ After running this once, Specly opens normally from Applications, Spotlight, or 
 If you prefer compiling locally (macOS 14+, Xcode 16+, `brew install xcodegen`):
 
 ```bash
-git clone https://github.com/howznguyen/specly.git
+git clone https://github.com/speclyapp/specly.git
 cd specly/App
 xcodegen generate
 xcodebuild -project Specly.xcodeproj -scheme Specly -configuration Debug -derivedDataPath build build

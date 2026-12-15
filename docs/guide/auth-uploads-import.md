@@ -70,7 +70,7 @@ To go the other direction, press **`⌥⇧⌘C`** (`Request › Copy as cURL`) t
 
 ## 4. In-App Self-Updates
 
-Specly includes a built-in native updater (`Specly › Check for Updates…`) that checks `howznguyen/specly` GitHub Releases:
+Specly includes a built-in native updater (`Specly › Check for Updates…`) that checks `speclyapp/specly` GitHub Releases:
 
 - Verifies downloaded `.dmg` checksums against the published `.sha256` file.
 - For signed Apple Developer ID releases, verifies matching code-signing identity before performing an atomic rollback-safe bundle swap.
