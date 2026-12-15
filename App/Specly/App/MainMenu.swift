@@ -16,7 +16,6 @@ enum MainMenu {
         NSApp.windowsMenu = window
         let help = NSMenu(title: String(localized: "Help"))
         help.addItem(item("Show Welcome Tour", #selector(AppDelegate.showOnboarding(_:)), target: target))
-        help.addItem(item("Open Sample Playground (REST, GraphQL, SSE, WS)", #selector(AppDelegate.openSampleAPI(_:)), target: target))
         main.addItem(submenu(help))
         NSApp.helpMenu = help
         return main
@@ -75,6 +74,7 @@ enum MainMenu {
         menu.addItem(item("Welcome Window", #selector(AppDelegate.showWelcome(_:)), "1", [.command, .shift], target: target))
         menu.addItem(item("Collection Window", #selector(AppDelegate.showMainWindow(_:)), "0", [.command, .shift], target: target))
         menu.addItem(.separator())
+        menu.addItem(item("Back to Welcome…", #selector(MainWindowController.closeWorkspaceAndShowWelcome(_:)), "w", [.command, .shift]))
         menu.addItem(item("Close", #selector(NSWindow.performClose(_:)), "w"))
         return menu
     }

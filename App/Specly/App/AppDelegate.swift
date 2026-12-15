@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var onboardingController: OnboardingWindowController?
     private var didFinishLaunching = false
     private var pendingOpenURLs: [URL] = []
+    private(set) var isTerminating = false
 
     /// Test and scripted launches (`--in-memory-secrets`) never take focus from the owner's front app.
     private func activateUnlessScripted() {
@@ -149,6 +150,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        isTerminating = true
         BuiltInSampleServer.shared.stop()
     }
 

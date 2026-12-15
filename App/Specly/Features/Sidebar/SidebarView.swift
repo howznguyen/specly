@@ -34,10 +34,16 @@ struct SidebarView: View {
                 .foregroundStyle(Palette.faint.color)
                 .accessibilityHidden(true)
             Text("No API open yet").font(Typo.callout).foregroundStyle(Palette.muted.color)
-            Button("Open server…") {
-                NSApp.sendAction(#selector(MainWindowController.openServer(_:)), to: nil, from: nil)
+            VStack(spacing: Space.xs) {
+                Button("Open server…") {
+                    NSApp.sendAction(#selector(MainWindowController.openServer(_:)), to: nil, from: nil)
+                }
+                .buttonStyle(.specly(.secondary, size: .small))
+                Button("Back to Welcome") {
+                    NSApp.sendAction(#selector(MainWindowController.closeWorkspaceAndShowWelcome(_:)), to: nil, from: nil)
+                }
+                .buttonStyle(.specly(.ghost, size: .small))
             }
-            .buttonStyle(.specly(.secondary, size: .small))
             Spacer()
         }
         .frame(maxWidth: .infinity)
@@ -130,23 +136,89 @@ struct SidebarView: View {
 
     private var header: some View {
         HStack(spacing: Space.s) {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(Theme.shared.accent.base.color.gradient)
-                .frame(width: 26, height: 26)
-                .overlay(Text(verbatim: String(collectionName.prefix(1)).uppercased()).font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Theme.shared.accent.onAccent.color))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: collectionName)
-                    .font(Typo.heading)
-                    .foregroundStyle(Palette.ink.color)
-                    .lineLimit(1)
-                HostText(address: serverText + model.sharedPathPrefix,
-                         suffix: String(localized: " · \(model.endpointCount) endpoints"),
-                         font: NSFont.systemFont(ofSize: 11))
-                    .help(model.isLive ? model.baseURL + model.sharedPathPrefix : serverText)
-                    .foregroundStyle(Palette.muted.color)
+            Menu {
+                Button {
+                    NSApp.sendAction(#selector(MainWindowController.closeWorkspaceAndShowWelcome(_:)), to: nil, from: nil)
+                } label: {
+                    Label("Back to Welcome…", systemImage: "house")
+                }
+                Divider()
+                Button {
+                    NSApp.sendAction(#selector(MainWindowController.openServer(_:)), to: nil, from: nil)
+                } label: {
+                    Label("Open Server…", systemImage: "bolt.horizontal.circle")
+                }
+                Button {
+                    NSApp.sendAction(#selector(AppDelegate.openFolderFromAnywhere(_:)), to: nil, from: nil)
+                } label: {
+                    Label("Open Folder…", systemImage: "folder")
+                }
+                Button {
+                    NSApp.sendAction(#selector(AppDelegate.newCollectionFromAnywhere(_:)), to: nil, from: nil)
+                } label: {
+                    Label("New Collection…", systemImage: "plus.square")
+                }
+                Button {
+                    NSApp.sendAction(#selector(AppDelegate.showImportFromAnywhere(_:)), to: nil, from: nil)
+                } label: {
+                    Label("Import…", systemImage: "square.and.arrow.down")
+                }
+                if model.live != nil || model.diskStore != nil || !model.isLive {
+                    Divider()
+                    Button {
+                        NSApp.sendAction(#selector(MainWindowController.showCollectionRunner(_:)), to: nil, from: nil)
+                    } label: {
+                        Label("Run Collection…", systemImage: "play.circle")
+                    }
+                    Button {
+                        NSApp.sendAction(#selector(MainWindowController.closeWorkspaceAndShowWelcome(_:)), to: nil, from: nil)
+                    } label: {
+                        Label("Close Workspace", systemImage: "rectangle.portrait.and.arrow.right")
+                    }
+                }
+            } label: {
+                HStack(spacing: Space.s) {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(Theme.shared.accent.base.color.gradient)
+                        .frame(width: 26, height: 26)
+                        .overlay(Text(verbatim: String(collectionName.prefix(1)).uppercased()).font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Theme.shared.accent.onAccent.color))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 4) {
+                            Text(verbatim: collectionName)
+                                .font(Typo.heading)
+                                .foregroundStyle(Palette.ink.color)
+                                .lineLimit(1)
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundStyle(Palette.faint.color)
+                        }
+                        HostText(address: serverText + model.sharedPathPrefix,
+                                 suffix: String(localized: " · \(model.endpointCount) endpoints"),
+                                 font: NSFont.systemFont(ofSize: 11))
+                            .help(model.isLive ? model.baseURL + model.sharedPathPrefix : serverText)
+                            .foregroundStyle(Palette.muted.color)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
             }
-            Spacer(minLength: 0)
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .help(String(localized: "Switch workspace, open another API, or return to Welcome"))
+
+            Button {
+                NSApp.sendAction(#selector(MainWindowController.closeWorkspaceAndShowWelcome(_:)), to: nil, from: nil)
+            } label: {
+                Image(systemName: "house")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Palette.muted.color)
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(String(localized: "Back to Welcome (⇧⌘W)"))
+            .accessibilityLabel(String(localized: "Back to Welcome"))
         }
         .padding(.horizontal, Space.m)
         .padding(.top, Space.s)
@@ -159,6 +231,11 @@ struct SidebarView: View {
                 Label("Run Collection…", systemImage: "play.circle")
             }
             .disabled(model.isLive && model.diskStore == nil && model.live == nil)
+            Button {
+                NSApp.sendAction(#selector(MainWindowController.closeWorkspaceAndShowWelcome(_:)), to: nil, from: nil)
+            } label: {
+                Label("Close Workspace", systemImage: "rectangle.portrait.and.arrow.right")
+            }
         }
     }
 }

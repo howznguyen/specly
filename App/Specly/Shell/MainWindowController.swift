@@ -179,6 +179,24 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
     func windowWillClose(_ notification: Notification) {
         model.stopWatchingDiskCollection()
         model.stopSpecChecks()
+        if !SecretStoreChoice.inMemory, let delegate = NSApp.delegate as? AppDelegate, !delegate.isTerminating {
+            DispatchQueue.main.async {
+                delegate.showWelcome(nil)
+            }
+        }
+    }
+
+    /// Closes the current workspace cleanly and returns the user to the Welcome window (`⇧⌘W`).
+    @objc func closeWorkspaceAndShowWelcome(_ sender: Any?) {
+        dismissSheet()
+        runnerWindow?.close()
+        captureProxyWindow?.close()
+        model.closeWorkspace()
+        window?.title = "Specly"
+        window?.subtitle = ""
+        refreshLivePopUps()
+        window?.orderOut(nil)
+        (NSApp.delegate as? AppDelegate)?.showWelcome(nil)
     }
 
     /// The share of the content split to restore after a layout flip, until the window has settled.
@@ -272,13 +290,13 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
         static let sync = NSToolbarItem.Identifier("sync")
         static let openServer = NSToolbarItem.Identifier("openServer")
         static let quickSwitch = NSToolbarItem.Identifier("quickSwitch")
-        static let share = NSToolbarItem.Identifier("share")
+        static let plugins = NSToolbarItem.Identifier("plugins")
         static let variables = NSToolbarItem.Identifier("variables")
         static let cookies = NSToolbarItem.Identifier("cookies")
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, Item.environment, Item.identity, Item.variables, Item.cookies, .flexibleSpace, Item.sync, .space, Item.quickSwitch, Item.openServer, Item.share]
+        [.toggleSidebar, .sidebarTrackingSeparator, Item.environment, Item.identity, Item.variables, Item.cookies, .flexibleSpace, Item.sync, .space, Item.quickSwitch, Item.openServer, Item.plugins]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -329,14 +347,17 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
             item.action = #selector(openServer(_:))
             item.isBordered = true
             return item
-        case Item.share:
-            let item = NSToolbarItem(itemIdentifier: id)
-            item.label = String(localized: "Share")
-            item.toolTip = String(localized: "Share the collection through iCloud (Pro, coming soon)")
-            item.image = NSImage(systemSymbolName: "square.and.arrow.up", accessibilityDescription: String(localized: "Share"))
+        case Item.plugins:
+            let item = NSMenuToolbarItem(itemIdentifier: id)
+            item.label = String(localized: "Plugins")
+            item.paletteLabel = String(localized: "Plugins")
+            item.toolTip = String(localized: "Extensions & Plugins (Capture Proxy, Code Snippets, Manage Plugins)")
+            item.image = NSImage(systemSymbolName: "puzzlepiece.extension", accessibilityDescription: String(localized: "Plugins"))
             item.isBordered = true
-            item.autovalidates = false
-            item.isEnabled = false
+            item.showsIndicator = false
+            let menu = NSMenu(title: String(localized: "Plugins"))
+            menu.delegate = self
+            item.menu = menu
             return item
         case Item.variables where model.isLive:
             let item = NSToolbarItem(itemIdentifier: id)
@@ -842,6 +863,10 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
 
     @objc func showTimelineWindow(_ sender: Any?) { showTimeline() }
 
+    @objc func openPluginsSettings(_ sender: Any?) {
+        SettingsWindowController.shared.show(tab: "plugins")
+    }
+
     @objc func showCollectionRunner(_ sender: Any?) {
         let folder = (sender as? NSMenuItem)?.representedObject as? String
         showRunner(folder: folder)
@@ -950,6 +975,55 @@ private struct ReloadToastOverlay: View {
 
     var body: some View {
         StateToastStack(center: center)
+    }
+}
+
+extension MainWindowController: NSMenuDelegate {
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let pm = PluginManager.shared
+
+        if pm.isCaptureProxyEnabled {
+            let proxyItem = NSMenuItem(title: String(localized: "Capture Proxy…"), action: #selector(showCaptureProxy(_:)), keyEquivalent: "p")
+            proxyItem.keyEquivalentModifierMask = [.command, .option]
+            proxyItem.target = self
+            proxyItem.image = NSImage(systemSymbolName: "antenna.radiowaves.left.and.right", accessibilityDescription: nil)
+            menu.addItem(proxyItem)
+        }
+
+        if !pm.enabledCodeGenerators().isEmpty {
+            let codeItem = NSMenuItem(title: String(localized: "Code Snippets…"), action: #selector(showCodeSnippets(_:)), keyEquivalent: "g")
+            codeItem.keyEquivalentModifierMask = [.command, .option]
+            codeItem.target = self
+            codeItem.image = NSImage(systemSymbolName: "chevron.left.forwardslash.chevron.right", accessibilityDescription: nil)
+            menu.addItem(codeItem)
+        }
+
+        let runnerItem = NSMenuItem(title: String(localized: "Collection Runner…"), action: #selector(showCollectionRunner(_:)), keyEquivalent: "r")
+        runnerItem.keyEquivalentModifierMask = [.command, .shift]
+        runnerItem.target = self
+        runnerItem.image = NSImage(systemSymbolName: "play.circle", accessibilityDescription: nil)
+        menu.addItem(runnerItem)
+
+        let userPlugins = pm.userPlugins.filter(\.isEnabled)
+        if !userPlugins.isEmpty {
+            menu.addItem(.separator())
+            let header = NSMenuItem(title: String(localized: "Active User Plugins"), action: nil, keyEquivalent: "")
+            header.isEnabled = false
+            menu.addItem(header)
+            for plugin in userPlugins {
+                let row = NSMenuItem(title: "\(plugin.manifest.name) (v\(plugin.manifest.version))", action: #selector(openPluginsSettings(_:)), keyEquivalent: "")
+                row.target = self
+                row.image = NSImage(systemSymbolName: "puzzlepiece", accessibilityDescription: nil)
+                menu.addItem(row)
+            }
+        }
+
+        menu.addItem(.separator())
+        let manage = NSMenuItem(title: String(localized: "Manage Plugins…"), action: #selector(openPluginsSettings(_:)), keyEquivalent: "")
+        manage.target = self
+        manage.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: nil)
+        menu.addItem(manage)
     }
 }
 

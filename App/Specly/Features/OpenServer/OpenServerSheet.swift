@@ -38,7 +38,7 @@ final class OpenServerModel {
 
     init(isLive: Bool) {
         self.isLive = isLive
-        self.url = isLive ? "https://petstore.swagger.io/" : "http://localhost:3000"
+        self.url = isLive ? "" : "http://localhost:3000"
     }
 
     func reset() {
@@ -413,11 +413,6 @@ struct OpenServerSheet: View {
                         .buttonStyle(.speclySecondary)
                         .disabled(model.phase == .probing)
                         .help(String(localized: "Choose a local OpenAPI or Swagger file (.json, .yaml, .yml)"))
-                    Button("Use sample API") {
-                        model.url = model.isLive ? "https://petstore.swagger.io/" : "http://localhost:4010"
-                        model.start()
-                    }
-                        .buttonStyle(.speclyGhost)
                     Button("Close", action: onClose)
                         .buttonStyle(.speclySecondary)
                         .keyboardShortcut(.cancelAction)

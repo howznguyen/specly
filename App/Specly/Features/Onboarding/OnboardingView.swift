@@ -44,24 +44,27 @@ final class OnboardingModel {
         var progressFraction: CGFloat {
             switch self {
             case .hero: 0
-            case .howItWorks: 0.33
+            case .howItWorks: 0.40
             case .liveCheck: 0.62
-            case .connectAI: 0.88
+            case .connectAI: 0.78
             case .ready: 1
             }
         }
 
         var progressCounter: String {
             switch self {
-            case .howItWorks: "2/5"
+            case .howItWorks: "2/4"
             case .liveCheck: "3/5"
-            case .connectAI: "4/5"
+            case .connectAI: "3/4"
             case .hero, .ready: ""
             }
         }
 
         var previous: Step? {
-            Step(rawValue: rawValue - 1)
+            switch self {
+            case .connectAI: .howItWorks
+            default: Step(rawValue: rawValue - 1)
+            }
         }
     }
 
@@ -440,10 +443,10 @@ struct OnboardingView: View {
     private var primaryCTALabel: String {
         switch model.step {
         case .hero: String(localized: "Get started")
-        case .howItWorks: model.isStartingServer ? String(localized: "Starting sample server…") : String(localized: "Try 20-second demo")
+        case .howItWorks: String(localized: "Continue")
         case .liveCheck: String(localized: "Continue")
         case .connectAI: String(localized: "Continue")
-        case .ready: String(localized: "Open Server…")
+        case .ready: String(localized: "Open Specly")
         }
     }
 
@@ -674,12 +677,10 @@ struct OnboardingView: View {
                     footerLink(symbol: nil, title: String(localized: "Skip to app"), action: onSkip)
 
                 case .howItWorks:
-                    footerLink(symbol: nil, title: String(localized: "Skip live demo")) {
-                        model.navigate(to: .connectAI)
-                    }
+                    footerLink(symbol: nil, title: String(localized: "Skip to app"), action: onSkip)
 
                 case .liveCheck:
-                    footerLink(symbol: "arrow.up.right.square", title: String(localized: "Open this sample in Specly"), action: onOpenSampleInApp)
+                    footerLink(symbol: nil, title: String(localized: "Skip to app"), action: onSkip)
 
                 case .connectAI:
                     footerLink(symbol: nil, title: String(localized: "Skip for now")) {
@@ -687,9 +688,7 @@ struct OnboardingView: View {
                     }
 
                 case .ready:
-                    Text("Replay anytime from Help › Show Welcome Tour")
-                        .font(Typo.caption)
-                        .foregroundStyle(Palette.faint.color)
+                    footerLink(symbol: "plus.square", title: String(localized: "Create a starter API collection"), action: onNewCollection)
                 }
             }
             .frame(height: 24)
@@ -720,13 +719,13 @@ struct OnboardingView: View {
         case .hero:
             launchHeroToHowItWorks()
         case .howItWorks:
-            Task { await model.startDemo() }
+            model.navigate(to: .connectAI)
         case .liveCheck:
             model.navigate(to: .connectAI)
         case .connectAI:
             model.navigate(to: .ready)
         case .ready:
-            performFinaleAction(onOpenServer)
+            performFinaleAction(onSkip)
         }
     }
 

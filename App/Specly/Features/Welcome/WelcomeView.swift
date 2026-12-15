@@ -43,7 +43,9 @@ struct WelcomeView: View {
                     Text("The API client that knows your spec")
                         .font(Typo.callout)
                         .foregroundStyle(Palette.muted.color)
-                    Text("Version 0.1 · Preview").font(Typo.digits(11)).foregroundStyle(Palette.faint.color)
+                    Text(verbatim: "Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.4.0")")
+                        .font(Typo.digits(11))
+                        .foregroundStyle(Palette.faint.color)
                 }
             }
             .padding(.bottom, Space.xl)
@@ -53,26 +55,10 @@ struct WelcomeView: View {
                 StartAction(symbol: "bolt.horizontal.circle", title: String(localized: "Open server…"), detail: String(localized: "Paste localhost:3000 or choose a local OpenAPI file"), keys: ["⌘", "O"], prominent: true, action: onOpenServer)
                 StartAction(symbol: "folder", title: String(localized: "Open folder…"), detail: String(localized: "Collection YAML in your repo"), keys: ["⇧", "⌘", "O"], action: onOpenFolder)
                 StartAction(symbol: "square.and.arrow.down", title: String(localized: "Import…"), detail: String(localized: "Postman, cURL, or local OpenAPI"), keys: ["⇧", "⌘", "I"], action: onImport)
-                StartAction(symbol: "plus.square", title: String(localized: "New empty collection"), detail: String(localized: "Start from one request"), keys: ["⌘", "N"], action: onNewCollection)
+                StartAction(symbol: "plus.square", title: String(localized: "New collection…"), detail: String(localized: "Create a collection with 1 starter API to test"), keys: ["⌘", "N"], action: onNewCollection)
             }
             .entrance(appeared, beat: 1, reduce: reduceMotion)
             Spacer()
-            HStack(spacing: Space.s) {
-                Button(action: onTrySample) {
-                    HStack(spacing: Space.xs + Space.xxs) {
-                        Image(systemName: "play.circle")
-                            .font(.system(size: 11, weight: .medium))
-                            .frame(width: 12, height: 12)
-                            .accessibilityHidden(true)
-                        Text("Try sample playground")
-                    }
-                }
-                .buttonStyle(.specly(.secondary, size: .small))
-                .help(String(localized: "Open the built-in offline playground (REST, OpenAPI drift, GraphQL, SSE, WebSocket)"))
-                Spacer(minLength: 0)
-            }
-            .padding(.bottom, Space.s)
-            .entrance(appeared, beat: 2, reduce: reduceMotion)
 
             Text("No account. A collection is YAML files in your repo.")
                 .font(Typo.caption)

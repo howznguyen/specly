@@ -305,6 +305,36 @@ final class AppModel {
         startSpecChecks()
     }
 
+    /// Closes the currently open API or disk collection cleanly so the user can return to the Welcome screen.
+    func closeWorkspace() {
+        sendTask?.cancel()
+        stopWatchingDiskCollection()
+        stopSpecChecks()
+        BuiltInSampleServer.shared.stop()
+        diskStore = nil
+        live = nil
+        specHeaders = []
+        specValidators = nil
+        pendingSpecChange = nil
+        drafts = [:]
+        runVariables = RunVariables()
+        captureRuns = [:]
+        scriptRuns = [:]
+        lastResults = [:]
+        responses = [:]
+        responseSnapshots = []
+        pinnedBaselines = [:]
+        currentResponseSnapshotIDs = [:]
+        collapsedGroups = []
+        baseURL = ""
+        authStore = nil
+        usedSessionKeys = []
+        activeCookieCount = 0
+        selectedRequestID = ""
+        response = .idle
+        responseTab = .body
+    }
+
     /// Opens an existing YAML collection folder on disk using `SpeclyCore.CollectionReader`.
     func openDiskCollection(at root: URL) throws {
         let store = try DiskCollectionStore.open(at: root)
