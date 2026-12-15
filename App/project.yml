@@ -68,6 +68,8 @@ targets:
         product: SpeclyRunner
       - package: Specly
         product: SpeclyMCP
+      - package: Specly
+        product: SpeclyProxy
     settings:
       base:
         PRODUCT_NAME: Specly

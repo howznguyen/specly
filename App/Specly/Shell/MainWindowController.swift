@@ -15,6 +15,7 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
     private var driftWindow: NSWindow?
     private var timelineWindow: NSWindow?
     private var runnerWindow: CollectionRunnerWindowController?
+    private var captureProxyWindow: CaptureProxyWindowController?
     private weak var sidebarItem: NSSplitViewItem?
     private weak var contentSplit: NSSplitViewController?
     private weak var requestItem: NSSplitViewItem?
@@ -850,6 +851,17 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
         }
     }
 
+    @objc func showCaptureProxy(_ sender: Any?) {
+        guard CaptureProxyPluginGuard.isEnabled else { return }
+        if let existing = captureProxyWindow {
+            existing.show()
+        } else {
+            let controller = CaptureProxyWindowController(appModel: model)
+            captureProxyWindow = controller
+            controller.show()
+        }
+    }
+
     func showTimeline() {
         if timelineWindow == nil {
             timelineWindow = makeAuxWindow(title: "Timeline · POST /orders", size: NSSize(width: 980, height: 640), view: TimelineScreen())
@@ -952,6 +964,8 @@ extension MainWindowController: NSMenuItemValidation {
             return model.isLive && model.currentDraft != nil
         case #selector(showCollectionRunner(_:)):
             return !model.isLive || model.diskStore != nil || model.live != nil
+        case #selector(showCaptureProxy(_:)):
+            return CaptureProxyPluginGuard.isEnabled
         default:
             return true
         }

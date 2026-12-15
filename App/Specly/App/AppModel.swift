@@ -408,6 +408,22 @@ final class AppModel {
         return id
     }
 
+    /// Adds a fully populated `SpeclyCore.Request` (for example from the Capture Proxy) to the open
+    /// disk collection, saves its YAML file, refreshes the sidebar, and selects it.
+    @discardableResult
+    func addDiskRequest(_ request: SpeclyCore.Request, folder: String? = nil) throws -> String {
+        guard let diskStore else {
+            throw CollectionError(.unreadable, file: CollectionFiles.collectionFileName, "no collection folder is open")
+        }
+        let id = try performDiskSelfWrite {
+            try diskStore.addRequest(request, folderPath: folder)
+        }
+        refreshDiskLiveAPI()
+        selectedRequestID = id
+        ensureDraft()
+        return id
+    }
+
     /// Updates the selected disk request's name, method, and URL on disk and refreshes its draft.
     func updateSelectedDiskRequest(name: String, method: String, url: String) throws {
         guard let diskStore, !selectedRequestID.isEmpty else { return }
