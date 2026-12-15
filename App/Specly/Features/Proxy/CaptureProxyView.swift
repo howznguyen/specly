@@ -56,7 +56,7 @@ struct CaptureProxyView: View {
                 StatusPill(
                     tone: model.isRunning ? .ok : .neutral,
                     text: model.isRunning
-                        ? String(localized: "Listening on 127.0.0.1:\(model.effectivePort)")
+                        ? String(localized: "Listening on 127.0.0.1:\(String(model.effectivePort))")
                         : String(localized: "Stopped"),
                     systemImage: model.isRunning ? "antenna.radiowaves.left.and.right" : "pause.circle",
                     showsDot: false,
@@ -445,10 +445,12 @@ struct CaptureProxyView: View {
                     HStack(spacing: Space.xs) {
                         Image(systemName: "square.and.arrow.down")
                             .font(.system(size: 10.5, weight: .medium))
-                        Text("Save to Collection")
+                        Text("Save")
+                            .lineLimit(1)
                     }
                 }
                 .buttonStyle(.specly(.secondary, size: .small))
+                .fixedSize()
                 .disabled(exchange.isTunnelOnly)
                 .help(model.canSaveToCollection
                       ? String(localized: "Save this request into the open disk collection with secrets redacted")
@@ -457,9 +459,11 @@ struct CaptureProxyView: View {
                 Button {
                     model.copySelectedAsCurl()
                 } label: {
-                    Text("Copy as cURL")
+                    Text("cURL")
+                        .lineLimit(1)
                 }
                 .buttonStyle(.specly(.secondary, size: .small))
+                .fixedSize()
                 .disabled(exchange.isTunnelOnly)
                 .help(String(localized: "Copy redacted cURL command"))
 
@@ -467,8 +471,10 @@ struct CaptureProxyView: View {
                     model.copySelectedForAI()
                 } label: {
                     Text("Copy for AI")
+                        .lineLimit(1)
                 }
                 .buttonStyle(.specly(.secondary, size: .small))
+                .fixedSize()
                 .help(String(localized: "Copy redacted Markdown report including OpenAPI drift findings"))
             }
         }

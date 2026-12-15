@@ -6,15 +6,14 @@ import SpeclyOpenAPI
 import SpeclyProxy
 import UniformTypeIdentifiers
 
-/// Checks whether the Capture Proxy plugin (`dev.specly.capture-proxy`) is enabled.
-/// Enabled by default; respects `UserDefaults` key `plugins.disabled`.
+/// Checks whether the Capture Proxy plugin (`dev.specly.capture-proxy`) is enabled
+/// in `PluginManager` (Settings > Plugins).
+@MainActor
 enum CaptureProxyPluginGuard {
     static let pluginID = "dev.specly.capture-proxy"
-    static let disabledPluginsKey = "plugins.disabled"
 
     static var isEnabled: Bool {
-        let disabled = UserDefaults.standard.stringArray(forKey: disabledPluginsKey) ?? []
-        return !disabled.contains(pluginID)
+        PluginManager.shared.isCaptureProxyEnabled
     }
 }
 
