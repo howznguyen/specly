@@ -19,14 +19,48 @@ enum ProductionGuard {
         }
     }
 
-    static func requiresHold(environment: EnvironmentKind, method: HTTPMethod) -> Bool {
-        environment == .production && isWriteMethod(method)
+    @MainActor
+    static func requiresHold(
+        environment: EnvironmentKind,
+        method: HTTPMethod,
+        mode: AppSettings.ProductionGuardMode = AppSettings.shared.productionGuardMode
+    ) -> Bool {
+        guard mode != .off else { return false }
+        return environment == .production && isWriteMethod(method)
     }
 
     static func requiresHold(baseURL: String, method: String) -> Bool {
         let trimmed = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return false }
         return EnvironmentKind(baseURL: trimmed) == .production && isWriteMethod(method)
+    }
+
+    /// Evaluates whether a live request requires hold-to-send protection based on the user's
+    /// Production Guard mode (`Smart`, `Strict`, or `Off`), the active environment name, and the
+    /// resolved target URL.
+    @MainActor
+    static func requiresHold(
+        environmentName: String?,
+        targetURL: String,
+        method: String,
+        mode: AppSettings.ProductionGuardMode = AppSettings.shared.productionGuardMode
+    ) -> Bool {
+        let upper = method.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard isWriteMethod(upper) else { return false }
+        let envIsProd = environmentName?.lowercased().contains("prod") ?? false
+        let trimmedURL = targetURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let urlIsProd = !trimmedURL.isEmpty && EnvironmentKind(baseURL: trimmedURL) == .production
+
+        switch mode {
+        case .off:
+            return false
+        case .strict:
+            return envIsProd || urlIsProd
+        case .smart:
+            if envIsProd { return true }
+            if upper == "DELETE" { return urlIsProd }
+            return false
+        }
     }
 }
 

@@ -79,13 +79,16 @@ struct ShellWords {
                 if !closed { finish(); return Result(words: words, rest: nil, unterminatedQuote: "\"") }
             case "\\":
                 if i + 1 < chars.count {
-                    let e = chars[i + 1]
-                    if e == "\n" || e == "\r\n" {
-                        // Line continuation: not part of any word.
-                    } else {
-                        current.append(e)
-                        inWord = true; quoted = true
+                    // Treat backslash followed by optional horizontal spaces/tabs and a newline as line continuation.
+                    var k = i + 1
+                    while k < chars.count && (chars[k] == " " || chars[k] == "\t") { k += 1 }
+                    if k < chars.count && (chars[k] == "\n" || chars[k] == "\r\n") {
+                        i = k + 1
+                        continue
                     }
+                    let e = chars[i + 1]
+                    current.append(e)
+                    inWord = true; quoted = true
                     i += 2
                 } else {
                     i += 1

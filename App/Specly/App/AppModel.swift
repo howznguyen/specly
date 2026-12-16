@@ -344,6 +344,50 @@ final class AppModel {
         }
     }
 
+    /// Default local Scratchpad collection folder (`~/Library/Application Support/dev.specly.app/Scratchpad`)
+    /// so users can test ad-hoc URLs or cURL commands in 1 click without choosing a folder first.
+    static var scratchpadURL: URL {
+        if SecretStoreChoice.inMemory {
+            return FileManager.default.temporaryDirectory
+                .appendingPathComponent("specly-scratchpad-\(ProcessInfo.processInfo.processIdentifier)", isDirectory: true)
+        }
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support", isDirectory: true)
+        return appSupport
+            .appendingPathComponent("dev.specly.app", isDirectory: true)
+            .appendingPathComponent("Scratchpad", isDirectory: true)
+    }
+
+    /// Opens (or initializes on first use) the built-in YAML Scratchpad collection for instant URL/cURL testing.
+    func openScratchpad() throws {
+        let root = Self.scratchpadURL
+        let collectionFile = root.appendingPathComponent(CollectionFiles.collectionFileName)
+        if FileManager.default.fileExists(atPath: collectionFile.path) {
+            try openDiskCollection(at: root)
+        } else {
+            let starter = SpeclyCore.Request(
+                name: "quick-request",
+                method: "GET",
+                url: "https://httpbin.org/get"
+            )
+            try createDiskCollection(at: root, name: "Scratchpad", firstRequest: starter)
+        }
+    }
+
+    /// Writes a copy of the currently open disk collection into a chosen folder (e.g. a Git repo) and switches to it.
+    func exportOpenDiskCollection(to root: URL) throws {
+        guard let diskStore else {
+            throw CollectionError(.unreadable, file: CollectionFiles.collectionFileName, "no collection folder is open")
+        }
+        var copy = diskStore.collection
+        if copy.name == "Scratchpad", !root.lastPathComponent.isEmpty {
+            copy.name = root.lastPathComponent
+        }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try CollectionWriter().write(copy, to: root)
+        try openDiskCollection(at: root)
+    }
+
     /// Creates a new empty YAML collection folder on disk (`collection.yaml` + optional starter request) and opens it.
     func createDiskCollection(at root: URL, name: String, firstRequest: SpeclyCore.Request? = nil) throws {
         let store = try DiskCollectionStore.createEmpty(at: root, name: name, firstRequest: firstRequest)
@@ -454,6 +498,56 @@ final class AppModel {
         return id
     }
 
+    /// Creates a new folder in the open disk collection and refreshes the sidebar.
+    @discardableResult
+    func addDiskFolder(path: String) throws -> String {
+        guard let diskStore else {
+            throw CollectionError(.unreadable, file: CollectionFiles.collectionFileName, "no collection folder is open")
+        }
+        let folderPath = try performDiskSelfWrite {
+            try diskStore.addFolder(path: path)
+        }
+        refreshDiskLiveAPI()
+        return folderPath
+    }
+
+    /// Duplicates a request in the open disk collection and selects the copy.
+    @discardableResult
+    func duplicateDiskRequest(id: String) throws -> String {
+        guard let diskStore else {
+            throw CollectionError(.unreadable, file: CollectionFiles.collectionFileName, "no collection folder is open")
+        }
+        let copyID = try performDiskSelfWrite {
+            try diskStore.duplicateRequest(id: id)
+        }
+        refreshDiskLiveAPI()
+        selectedRequestID = copyID
+        ensureDraft()
+        return copyID
+    }
+
+    /// Deletes a request from the open disk collection, removes its YAML file, and selects a neighbour.
+    func deleteDiskRequest(id: String) throws {
+        guard let diskStore, !id.isEmpty else { return }
+        let nextSelection: String = {
+            if selectedRequestID != id { return selectedRequestID }
+            if let down = neighbourRequest(of: id, down: true), down != id { return down }
+            if let up = neighbourRequest(of: id, down: false), up != id { return up }
+            return ""
+        }()
+        try performDiskSelfWrite {
+            try diskStore.deleteRequest(id: id)
+        }
+        drafts.removeValue(forKey: id)
+        responses.removeValue(forKey: id)
+        lastResults.removeValue(forKey: id)
+        captureRuns.removeValue(forKey: id)
+        scriptRuns.removeValue(forKey: id)
+        refreshDiskLiveAPI()
+        selectedRequestID = nextSelection
+        ensureDraft()
+    }
+
     /// Updates the selected disk request's name, method, and URL on disk and refreshes its draft.
     func updateSelectedDiskRequest(name: String, method: String, url: String) throws {
         guard let diskStore, !selectedRequestID.isEmpty else { return }
@@ -511,6 +605,28 @@ final class AppModel {
             baseURL = name
         }
         Task { await refreshTokenStatus() }
+    }
+
+    /// Resolves the actual target URL string (for example `https://rauhuyhung.com` or `http://localhost:3000`)
+    /// for Production Guard checks, avoiding misclassifying disk environment names like `"Default"`.
+    var effectiveTargetURLForGuard: String {
+        if let diskStore {
+            if let activeEnv = diskStore.activeEnvironment,
+               let baseVar = activeEnv.variables.first(where: {
+                   let key = $0.name.lowercased()
+                   return key == "baseurl" || key == "base_url" || key == "host"
+               }),
+               let value = baseVar.value?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !value.isEmpty {
+                return value
+            }
+            if let raw = currentDraft?.diskURLTemplate?.trimmingCharacters(in: .whitespacesAndNewlines),
+               raw.contains("://") {
+                return raw
+            }
+            return ""
+        }
+        return baseURL
     }
 
     /// Adds a custom base URL in Live Mode (persisted per spec) and switches to it immediately.
@@ -593,6 +709,9 @@ final class AppModel {
                 if old != newValue, pendingReloadConflict == nil {
                     try? performDiskSelfWrite {
                         try diskStore.updateRequest(id: newValue.operationID, from: newValue)
+                    }
+                    if old?.method != newValue.method || old?.diskURLTemplate != newValue.diskURLTemplate {
+                        refreshDiskLiveAPI()
                     }
                 }
             } else if old?.storedBody != newValue.storedBody || old?.bodyKind != newValue.bodyKind {

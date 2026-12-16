@@ -121,4 +121,20 @@ struct CurlFixtureTests {
         if let ba, let bb { #expect(ba == bb, "\(what): body bytes") } else { #expect(a.body.typeName == b.body.typeName, "\(what): body") }
     }
 
+    @Test func chromeCopyAsCurlWithUrlFlagAndTrailingBackslashSpaces() throws {
+        let command = """
+        curl --url 'https://example.com/api/auth/login' \\  
+          -H 'accept: application/json' \\
+          -H 'content-type: application/json' \\
+          -H 'sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"' \\
+          -H 'x-requested-with: hm-shop' \\
+          --data-raw '{"email":"demo@example.com","password":"secret"}'
+        """
+        let imported = try CurlImport.request(from: command)
+        #expect(imported.request.method == "POST")
+        #expect(imported.request.url == "https://example.com/api/auth/login")
+        #expect(imported.request.headers.count == 3)
+        #expect(imported.request.body == .json("{\"email\":\"demo@example.com\",\"password\":\"secret\"}"))
+    }
+
 }

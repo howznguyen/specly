@@ -387,6 +387,23 @@ struct RequestSettingsView: View {
                     .disabled(!settings.followRedirects)
                 }
             }
+
+            SettingsSection(
+                String(localized: "Production Guard"),
+                footer: settings.productionGuardMode.footerDescription
+            ) {
+                SettingsRow(
+                    String(localized: "Hold to send"),
+                    subtitle: String(localized: "Protects against accidental write requests to live servers."),
+                    divider: false
+                ) {
+                    SpeclySegmented(
+                        selection: $settings.productionGuardMode,
+                        items: AppSettings.ProductionGuardMode.allCases.map { .init(value: $0, title: $0.title) },
+                        compact: true
+                    )
+                }
+            }
         }
     }
 }

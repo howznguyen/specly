@@ -677,22 +677,72 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
     }
 
     /// Sheet to add a new request (`⌘N`) to the currently open YAML collection.
-    func presentNewRequest() {
+    func presentNewRequest(defaultFolder explicitFolder: String? = nil) {
         guard let diskStore = model.diskStore else {
             presentNewCollection()
             return
         }
-        let defaultFolder = model.selectedRequestID.contains("/")
+        let inferredFolder = model.selectedRequestID.contains("/")
             ? model.selectedRequestID.split(separator: "/").dropLast().joined(separator: "/")
             : ""
+        let defaultFolder = explicitFolder ?? inferredFolder
         let view = NewRequestSheet(
             folders: diskStore.folderPaths,
             defaultFolder: defaultFolder,
             onCreate: { [weak self] name, method, url, folder in
                 try self?.model.addDiskRequest(name: name, method: method, url: url, folder: folder)
             },
+            onCreateFullRequest: { [weak self] request, folder in
+                try self?.model.addDiskRequest(request, folder: folder)
+            },
             onClose: { [weak self] in self?.dismissSheet() })
         presentSheet(view)
+    }
+
+    @objc func presentNewRequestAction(_ sender: Any?) {
+        let folder = (sender as? NSMenuItem)?.representedObject as? String
+        presentNewRequest(defaultFolder: folder)
+    }
+
+    @objc func presentNewFolderAction(_ sender: Any?) {
+        guard model.diskStore != nil else {
+            presentNewCollection()
+            return
+        }
+        let parent = (sender as? NSMenuItem)?.representedObject as? String ?? ""
+        let view = NewFolderSheet(
+            defaultParent: parent,
+            onCreate: { [weak self] path in
+                try self?.model.addDiskFolder(path: path)
+            },
+            onClose: { [weak self] in self?.dismissSheet() })
+        presentSheet(view)
+    }
+
+    @objc func showImportCurl(_ sender: Any?) {
+        showImport(kind: .curl)
+    }
+
+    @objc func duplicateRequestAction(_ sender: Any?) {
+        guard model.diskStore != nil else { NSSound.beep(); return }
+        let id = (sender as? NSMenuItem)?.representedObject as? String ?? model.selectedRequestID
+        guard !id.isEmpty else { NSSound.beep(); return }
+        do {
+            try model.duplicateDiskRequest(id: id)
+        } catch {
+            NSSound.beep()
+        }
+    }
+
+    @objc func deleteRequestAction(_ sender: Any?) {
+        guard model.diskStore != nil else { NSSound.beep(); return }
+        let id = (sender as? NSMenuItem)?.representedObject as? String ?? model.selectedRequestID
+        guard !id.isEmpty else { NSSound.beep(); return }
+        do {
+            try model.deleteDiskRequest(id: id)
+        } catch {
+            NSSound.beep()
+        }
     }
 
     /// Request > Edit Request… (`⌥⌘E`): updates name, method, and URL of the selected disk request.
@@ -806,6 +856,50 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSWindo
     /// Saves the currently open Live OpenAPI spec into a `format: 1` Git YAML collection folder
     /// with `{{baseUrl}}` on every request and one environment per server.
     @objc func saveAsCollection(_ sender: Any?) {
+        if model.isDiskCollection, let diskStore = model.diskStore {
+            let panel = NSOpenPanel()
+            panel.canChooseFiles = false
+            panel.canChooseDirectories = true
+            panel.canCreateDirectories = true
+            panel.prompt = String(localized: "Save Collection Here")
+            panel.message = String(localized: "Choose a destination folder to save a YAML copy of \(diskStore.collection.name).")
+            guard panel.runModal() == .OK, let selected = panel.url else { return }
+            do {
+                let fm = FileManager.default
+                let entries = (try? fm.contentsOfDirectory(atPath: selected.path).filter { !$0.hasPrefix(".") }) ?? []
+                let target: URL
+                if entries.isEmpty {
+                    target = selected
+                } else {
+                    let base = DiskCollectionStore.sanitiseFileName(diskStore.collection.name, fallback: "collection", reserved: [])
+                    var candidate = selected.appendingPathComponent(base, isDirectory: true)
+                    var suffix = 2
+                    while fm.fileExists(atPath: candidate.path) {
+                        candidate = selected.appendingPathComponent("\(base)-\(suffix)", isDirectory: true)
+                        suffix += 1
+                    }
+                    target = candidate
+                }
+                try model.exportOpenDiskCollection(to: target)
+                window?.title = model.live?.title ?? target.lastPathComponent
+                window?.subtitle = model.baseURL
+                refreshLivePopUps()
+                model.reloadToasts.push(
+                    String(localized: "Saved Collection Copy"),
+                    detail: target.lastPathComponent,
+                    symbol: "folder.badge.plus",
+                    tone: .ok,
+                    key: "save-as-collection"
+                )
+            } catch {
+                let alert = NSAlert()
+                alert.alertStyle = .warning
+                alert.messageText = String(localized: "Could not save collection")
+                alert.informativeText = error.localizedDescription
+                alert.runModal()
+            }
+            return
+        }
         guard model.isLive, !model.isDiskCollection, let live = model.live, live.hasSpec else {
             NSSound.beep()
             return

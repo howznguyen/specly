@@ -363,6 +363,10 @@ struct ImportSheet: View {
                 }
                 // One command makes one request: the counters say nothing here, only the secret warning does.
                 ReportView(report: curl.report, showsCounts: false)
+            } else if error == nil {
+                Text("Paste any cURL command (including Copy as cURL from Chrome, Safari, or terminal).")
+                    .font(Typo.callout)
+                    .foregroundStyle(Palette.muted.color)
             }
         }
     }
@@ -375,11 +379,89 @@ struct ImportSheet: View {
         catch { curl = nil; self.error = String(localized: "Not a cURL command.") }
     }
 
+    private func curlRequestName(from urlString: String, method: String) -> String {
+        if let components = URLComponents(string: urlString) {
+            let parts = components.path
+                .split(separator: "/")
+                .map(String.init)
+                .filter { !$0.isEmpty && $0.lowercased() != "api" }
+            if !parts.isEmpty {
+                let tail = parts.suffix(2).joined(separator: "-")
+                return DiskCollectionStore.sanitiseFileName(tail, fallback: "\(method.lowercased())-request", reserved: ["collection", "folder"])
+            }
+            if let host = components.host, !host.isEmpty {
+                return DiskCollectionStore.sanitiseFileName(host, fallback: "\(method.lowercased())-request", reserved: ["collection", "folder"])
+            }
+        }
+        return "\(method.lowercased())-request"
+    }
+
     private func applyCurl() {
         guard let curl else { return }
         let notes = model.applyCurl(curl.request)
         done = ([String(localized: "Applied to \(model.currentDraft.map { "\($0.method.uppercased()) \($0.pathTemplate)" } ?? "the request").")] + notes)
             .joined(separator: "\n")
+    }
+
+    private func importCurlAsNewRequest() {
+        guard let curl else { return }
+        var req = curl.request
+        req.name = curlRequestName(from: req.url, method: req.method)
+        let folder: String? = model.selectedRequestID.contains("/")
+            ? model.selectedRequestID.split(separator: "/").dropLast().joined(separator: "/")
+            : nil
+        do {
+            try model.addDiskRequest(req, folder: folder)
+            onClose()
+        } catch {
+            self.error = String(localized: "Could not add the request: \(error.localizedDescription)")
+        }
+    }
+
+    private func writeCurlAsNewCollection() {
+        guard let curl else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.prompt = String(localized: "Import Here")
+        panel.message = String(localized: "Choose a destination folder (a new subfolder is created automatically if the folder is not empty).")
+        guard panel.runModal() == .OK, let selected = panel.url else { return }
+
+        var req = curl.request
+        req.name = curlRequestName(from: req.url, method: req.method)
+
+        var collectionName = "Imported cURL"
+        var environments: [SpeclyCore.Environment] = []
+        if let components = URLComponents(string: req.url),
+           let scheme = components.scheme,
+           let host = components.host, !host.isEmpty {
+            collectionName = host
+            var origin = "\(scheme)://\(host)"
+            if let port = components.port { origin += ":\(port)" }
+            let pathAndQuery = req.url.hasPrefix(origin) ? String(req.url.dropFirst(origin.count)) : components.path
+            req.url = "{{baseUrl}}" + (pathAndQuery.isEmpty ? "/" : pathAndQuery)
+            environments = [
+                SpeclyCore.Environment(
+                    name: "Default",
+                    variables: [SpeclyCore.EnvironmentVariable(name: "baseUrl", value: origin)]
+                )
+            ]
+        }
+
+        let collection = SpeclyCollection(
+            name: collectionName,
+            items: [.request(req)],
+            environments: environments
+        )
+        do {
+            let root = try resolveImportDestination(selected: selected, collectionName: collectionName)
+            try CollectionWriter().write(collection, to: root)
+            try onOpenCollection(root)
+            onClose()
+        } catch {
+            self.error = String(localized: "Could not write the collection: \(error.localizedDescription)")
+        }
     }
 
     @ViewBuilder
@@ -392,8 +474,22 @@ struct ImportSheet: View {
             Button("Choose Folder and Import…", action: writeOpenAPI)
                 .buttonStyle(.speclyPrimary).disabled(openAPIBuild == nil)
         case .curl:
-            Button("Apply to This Request", action: applyCurl)
-                .buttonStyle(.speclyPrimary).disabled(curl == nil || model.currentDraft == nil)
+            if model.isDiskCollection {
+                if model.currentDraft != nil {
+                    Button("Apply to Current Request", action: applyCurl)
+                        .buttonStyle(.speclySecondary).disabled(curl == nil)
+                }
+                Button("Import as New Request", action: importCurlAsNewRequest)
+                    .buttonStyle(.speclyPrimary).disabled(curl == nil)
+            } else if model.currentDraft != nil {
+                Button("Save as Collection…", action: writeCurlAsNewCollection)
+                    .buttonStyle(.speclySecondary).disabled(curl == nil)
+                Button("Apply to This Request", action: applyCurl)
+                    .buttonStyle(.speclyPrimary).disabled(curl == nil)
+            } else {
+                Button("Choose Folder and Import…", action: writeCurlAsNewCollection)
+                    .buttonStyle(.speclyPrimary).disabled(curl == nil)
+            }
         }
     }
 }

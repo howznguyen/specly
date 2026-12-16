@@ -10,7 +10,12 @@ extension AppModel {
     func applyCurl(_ request: Request) -> [String] {
         guard var draft = currentDraft else { return [String(localized: "No request is open.")] }
         var notes: [String] = []
-        if request.method.uppercased() != draft.method.uppercased() {
+        let urlParts = URLQuery.split(request.url)
+        if draft.isDiskRequest {
+            draft.method = request.method.uppercased()
+            draft.diskURLTemplate = urlParts.base
+            draft.urlOverride = nil
+        } else if request.method.uppercased() != draft.method.uppercased() {
             notes.append(String(localized: "The command is \(request.method.uppercased()); this request stays \(draft.method.uppercased())."))
         }
         func put(_ param: Parameter, _ location: ParameterLocation) {
@@ -22,7 +27,7 @@ extension AppModel {
             }
         }
         // The URL's own query (cURL puts it in the URL) and any separate query rows.
-        let fromURL = URLQuery.split(request.url).items.map { Parameter(name: $0.name, value: $0.value ?? "") }
+        let fromURL = urlParts.items.map { Parameter(name: $0.name, value: $0.value ?? "") }
         for param in fromURL + request.query { put(param, .query) }
         for header in request.headers {
             if ["authorization", "cookie", "proxy-authorization"].contains(header.name.lowercased()) {
@@ -35,8 +40,12 @@ extension AppModel {
         case .none:
             break
         case let .json(text), let .raw(text, _):
-            if draft.hasBody { draft.bodyKind = .text; draft.body = text }
-            else { notes.append(String(localized: "The body was not applied: this operation has no request body.")) }
+            if draft.isDiskRequest || draft.hasBody {
+                draft.bodyKind = .text
+                draft.body = text
+            } else {
+                notes.append(String(localized: "The body was not applied: this operation has no request body."))
+            }
         default:
             notes.append(String(localized: "Form, multipart and file bodies are not applied; add them on the Body tab."))
         }

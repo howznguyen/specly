@@ -1,5 +1,6 @@
 import AppKit
 import SpeclyCore
+import SpeclyImport
 import SpeclyOpenAPI
 import SwiftUI
 
@@ -14,11 +15,40 @@ struct LiveRequestPane: View {
     @State private var pathMismatch = false
     @State private var toasts = StateToastCenter()
 
+    private static let editableMethods: [HTTPMethod] = [.GET, .POST, .PUT, .PATCH, .DELETE, .HEAD, .OPTIONS]
+
     private func startEditingURL() {
         urlText = model.urlEditText
         pathMismatch = false
         editingURL = true
         urlFocus += 1
+    }
+
+    private func handleURLPaste(_ pasted: String) -> Bool {
+        let trimmed = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lower = trimmed.lowercased()
+        guard lower.hasPrefix("curl ") || lower.hasPrefix("curl\t") || lower.hasPrefix("$ curl ") else {
+            return false
+        }
+        guard let imported = try? CurlImport.request(from: trimmed) else {
+            return false
+        }
+        let notes = model.applyCurl(imported.request)
+        editingURL = false
+        urlText = model.urlEditText
+        pathMismatch = false
+        if imported.request.body != .none {
+            model.requestTab = .body
+        }
+        let summary = "\(imported.request.method.uppercased()) \(imported.request.url)"
+        toasts.push(
+            String(localized: "Imported cURL"),
+            detail: notes.first ?? summary,
+            symbol: "terminal",
+            tone: .ok,
+            key: "paste-curl"
+        )
+        return true
     }
 
     var body: some View {
@@ -178,10 +208,40 @@ struct LiveRequestPane: View {
     private func urlBar(_ draft: RequestDraft) -> some View {
         let missing = draft.missingRequired.map(\.name)
         let blocked = !missing.isEmpty
+        let currentMethod = HTTPMethod(rawValue: draft.method.uppercased()) ?? model.selectedRequest?.method ?? .GET
         return HStack(spacing: Space.s) {
-            MethodBadge(method: model.selectedRequest?.method ?? .GET, width: nil)
+            if draft.isDiskRequest {
+                Menu {
+                    ForEach(Self.editableMethods, id: \.self) { choice in
+                        Button {
+                            guard var updated = model.currentDraft else { return }
+                            updated.method = choice.rawValue
+                            model.currentDraft = updated
+                        } label: {
+                            Text(choice.rawValue)
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 3) {
+                        MethodBadge(method: currentMethod, width: nil)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 8, weight: .semibold))
+                            .foregroundStyle(Palette.faint.color)
+                    }
+                    .padding(.vertical, 3)
+                    .contentShape(Rectangle())
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
                 .fixedSize()
                 .padding(.leading, Space.s)
+                .help(String(localized: "Change HTTP method"))
+                .accessibilityLabel(String(localized: "HTTP method \(currentMethod.rawValue)"))
+            } else {
+                MethodBadge(method: currentMethod, width: nil)
+                    .fixedSize()
+                    .padding(.leading, Space.s)
+            }
             // No Spacer here: a Spacer would take the free width before the server chip, which
             // has the lowest priority inside the URL, and the host would truncate beside empty space.
             Group {
@@ -191,11 +251,14 @@ struct LiveRequestPane: View {
                                urlText = text
                                pathMismatch = !model.applyURLEdit(text)
                            }),
-                           placeholder: "/path?name=value", lookup: { model.variableInfo($0) },
+                           placeholder: draft.isDiskRequest ? "https://api.example.com/path or paste cURL" : "/path?name=value",
+                           lookup: { model.variableInfo($0) },
                            focusTicket: urlFocus, accessibilityLabel: String(localized: "URL path and query"),
                            command: { command in
                                if command == .submit || command == .tab { editingURL = false; return true }
                                return false
+                           }, paste: { pasted in
+                               handleURLPaste(pasted)
                            }, onFocusChange: { if !$0 { editingURL = false } })
                         .help(pathMismatch ? String(localized: "The path no longer matches the spec's \(draft.pathTemplate); only the query is used") : "")
                 } else {
@@ -245,15 +308,21 @@ struct LiveRequestPane: View {
                 }
                 .buttonStyle(.specly(.secondary, size: .small))
                 .help("Stop the request (⌘.)")
-            } else if ProductionGuard.requiresHold(baseURL: model.baseURL, method: draft.method) {
+            } else if ProductionGuard.requiresHold(
+                environmentName: model.diskStore?.activeEnvironmentName,
+                targetURL: model.effectiveTargetURLForGuard,
+                method: draft.method,
+                mode: AppSettings.shared.productionGuardMode
+            ) {
                 let upperMethod = draft.method.uppercased()
+                let guardTarget = model.effectiveTargetURLForGuard.isEmpty ? model.baseURL : model.effectiveTargetURLForGuard
                 HoldToConfirmButton(
                     title: String(localized: "Hold to send"),
                     systemImage: "exclamationmark.shield.fill",
                     size: .small,
                     isBlocked: blocked,
                     confirmDialogTitle: String(localized: "Send \(upperMethod) to Production?"),
-                    confirmDialogMessage: String(localized: "Target: \(model.baseURL). Confirm to send this write request to Production."),
+                    confirmDialogMessage: String(localized: "Target: \(guardTarget). Confirm to send this write request to Production."),
                     confirmActionTitle: String(localized: "Send \(upperMethod)"),
                     helpText: blocked
                         ? String(localized: "Fill in \(missing.joined(separator: ", ")) to send")

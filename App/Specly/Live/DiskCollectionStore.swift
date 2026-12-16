@@ -269,6 +269,59 @@ final class DiskCollectionStore {
         return (safeSegments + [finalName]).joined(separator: "/")
     }
 
+    /// Creates an empty folder (and any intermediate parent folders) in the collection and persists it.
+    @discardableResult
+    func addFolder(path rawPath: String) throws -> String {
+        let segments = rawPath
+            .split(separator: "/")
+            .map { Self.sanitiseFileName(String($0), fallback: "folder", reserved: []) }
+            .filter { !$0.isEmpty }
+        guard !segments.isEmpty else {
+            throw CollectionError(.unreadable, file: CollectionFiles.folderFileName, "Folder name cannot be empty.")
+        }
+        let safeSegments: [String] = segments.enumerated().map { index, segment in
+            if index == 0, segment == CollectionFiles.environmentsDirectory || segment == CollectionFiles.filesDirectory {
+                return "\(segment)-requests"
+            }
+            return segment
+        }
+        ensureFolder(segments: safeSegments)
+        try persist()
+        return safeSegments.joined(separator: "/")
+    }
+
+    /// Duplicates an existing request inside its same folder with a unique name and persists it.
+    @discardableResult
+    func duplicateRequest(id: String) throws -> String {
+        guard let existing = request(id: id) else {
+            throw CollectionError(.unreadable, file: "\(id).yaml", "Request not found.")
+        }
+        let folderNames = existing.folders.map(\.name)
+        let folderPath = folderNames.isEmpty ? nil : folderNames.joined(separator: "/")
+        var copy = existing.request
+        copy.name = "\(existing.request.name)-copy"
+        return try addRequest(copy, folderPath: folderPath)
+    }
+
+    /// Deletes a request from the collection model and removes its YAML file on disk.
+    func deleteRequest(id: String) throws {
+        let parts = id.split(separator: "/").map(String.init)
+        guard let targetName = parts.last else { return }
+        let folderSegments = Array(parts.dropLast())
+
+        guard removeRequest(named: targetName, in: folderSegments) else { return }
+
+        let dir = folderSegments.reduce(rootURL) { $0.appendingPathComponent($1, isDirectory: true) }
+        let fm = FileManager.default
+        for ext in ["yaml", "yml"] {
+            let fileURL = dir.appendingPathComponent("\(targetName).\(ext)")
+            if fm.fileExists(atPath: fileURL.path) {
+                try? fm.removeItem(at: fileURL)
+            }
+        }
+        try persist()
+    }
+
     /// Updates a request's method, query, headers, body, and URL from an edited `RequestDraft`.
     /// Only writes to disk when the model actually changed.
     func updateRequest(id: String, from draft: RequestDraft) throws {
@@ -431,6 +484,49 @@ final class DiskCollectionStore {
             }
         }
         insert(into: &collection.items, order: &collection.order, remaining: folderSegments[...])
+    }
+
+    private func ensureFolder(segments: [String]) {
+        func walk(into items: inout [CollectionItem], order: inout [String], remaining: ArraySlice<String>) {
+            guard let head = remaining.first else { return }
+            if let index = items.firstIndex(where: { if case let .folder(f) = $0 { f.name == head } else { false } }),
+               case var .folder(folder) = items[index] {
+                walk(into: &folder.items, order: &folder.order, remaining: remaining.dropFirst())
+                items[index] = .folder(folder)
+            } else {
+                var folder = SpeclyCore.Folder(name: head)
+                walk(into: &folder.items, order: &folder.order, remaining: remaining.dropFirst())
+                let folderItem = CollectionItem.folder(folder)
+                items.append(folderItem)
+                items.sort { $0.entryName < $1.entryName }
+                if !order.isEmpty && !order.contains(folderItem.entryName) {
+                    order.append(folderItem.entryName)
+                }
+            }
+        }
+        walk(into: &collection.items, order: &collection.order, remaining: segments[...])
+    }
+
+    @discardableResult
+    private func removeRequest(named targetName: String, in folderSegments: [String]) -> Bool {
+        func walk(_ items: inout [CollectionItem], order: inout [String], remaining: ArraySlice<String>) -> Bool {
+            guard let head = remaining.first else {
+                guard let index = items.firstIndex(where: { if case let .request(r) = $0 { r.name == targetName } else { false } }) else {
+                    return false
+                }
+                items.remove(at: index)
+                order.removeAll { $0 == "\(targetName).yaml" || $0 == "\(targetName).yml" }
+                return true
+            }
+            guard let index = items.firstIndex(where: { if case let .folder(f) = $0 { f.name == head } else { false } }),
+                  case var .folder(folder) = items[index] else {
+                return false
+            }
+            let removed = walk(&folder.items, order: &folder.order, remaining: remaining.dropFirst())
+            items[index] = .folder(folder)
+            return removed
+        }
+        return walk(&collection.items, order: &collection.order, remaining: folderSegments[...])
     }
 
     @discardableResult

@@ -1,5 +1,6 @@
 import AppKit
 import SpeclyCore
+import SpeclyImport
 import SwiftUI
 
 /// Sheet to create a new empty YAML collection folder on disk (with `collection.yaml` and an optional starter request).
@@ -139,36 +140,42 @@ struct NewRequestSheet: View {
     let folders: [String]
     let defaultFolder: String
     var onCreate: (String, String, String, String?) throws -> Void
+    var onCreateFullRequest: ((SpeclyCore.Request, String?) throws -> Void)? = nil
     var onClose: () -> Void
 
     @State private var name = ""
     @State private var method = "GET"
-    @State private var url = "{{baseUrl}}/"
+    @State private var url = ""
     @State private var folder = ""
     @State private var error: String?
 
     private static let methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
 
+    private var canSubmit: Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+        !url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Space.l) {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text("New Request").font(Typo.title)
-                Text("Saved as a YAML file in the open collection.")
+                Text("Paste a URL or cURL command. Leave Name blank to auto-name from the URL.")
                     .font(Typo.callout)
                     .foregroundStyle(Palette.muted.color)
             }
 
             FormCard {
-                FormRow(String(localized: "Name")) {
-                    CommitFieldBox(text: $name, placeholder: String(localized: "e.g. list-users"),
-                                   accessibilityLabel: String(localized: "Request name"))
-                }
                 FormRow(String(localized: "URL")) {
                     HStack(spacing: Space.s) {
                         HTTPMethodPicker(method: $method, methods: Self.methods)
-                        CommitFieldBox(text: $url, placeholder: "{{baseUrl}}/users",
+                        CommitFieldBox(text: $url, placeholder: "https://api.example.com/users or {{baseUrl}}/users",
                                        accessibilityLabel: String(localized: "Request URL"))
                     }
+                }
+                FormRow(String(localized: "Name")) {
+                    CommitFieldBox(text: $name, placeholder: String(localized: "Optional (auto-named from URL)"),
+                                   accessibilityLabel: String(localized: "Request name"))
                 }
                 FormRow(String(localized: "Folder")) {
                     HStack(spacing: Space.s) {
@@ -208,24 +215,130 @@ struct NewRequestSheet: View {
                 Button("Add Request", action: submit)
                     .buttonStyle(.speclyPrimary)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(!canSubmit)
             }
         }
         .padding(Space.xl)
-        .frame(width: 520)
+        .frame(width: 540)
         .sheetBackground()
         .onAppear { folder = defaultFolder }
     }
 
+    private func deriveName(from rawURL: String, method: String) -> String {
+        if let components = URLComponents(string: rawURL) {
+            let parts = components.path
+                .split(separator: "/")
+                .map(String.init)
+                .filter { !$0.isEmpty && $0.lowercased() != "api" }
+            if !parts.isEmpty {
+                let tail = parts.suffix(2).joined(separator: "-")
+                return DiskCollectionStore.sanitiseFileName(tail, fallback: "\(method.lowercased())-request", reserved: ["collection", "folder"])
+            }
+            if let host = components.host, !host.isEmpty {
+                return DiskCollectionStore.sanitiseFileName(host, fallback: "\(method.lowercased())-request", reserved: ["collection", "folder"])
+            }
+        }
+        return "\(method.lowercased())-request"
+    }
+
     private func submit() {
-        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleanName.isEmpty else { return }
+        let trimmedURL = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedURL.isEmpty || !trimmedName.isEmpty else { return }
         let cleanFolder = folder.trimmingCharacters(in: .whitespacesAndNewlines)
+        let folderArg = cleanFolder.isEmpty ? nil : cleanFolder
+
+        let lower = trimmedURL.lowercased()
+        if (lower.hasPrefix("curl ") || lower.hasPrefix("curl\t") || lower.hasPrefix("$ curl ")),
+           let onCreateFullRequest {
+            do {
+                let imported = try CurlImport.request(from: trimmedURL)
+                var req = imported.request
+                req.name = trimmedName.isEmpty ? deriveName(from: req.url, method: req.method) : trimmedName
+                try onCreateFullRequest(req, folderArg)
+                onClose()
+                return
+            } catch let failure as ImportError {
+                self.error = failure.message
+                return
+            } catch {
+                self.error = String(localized: "Could not add the request: \(error.localizedDescription)")
+                return
+            }
+        }
+
+        let finalURL = trimmedURL.isEmpty ? "{{baseUrl}}/" : trimmedURL
+        let finalName = trimmedName.isEmpty ? deriveName(from: finalURL, method: method) : trimmedName
         do {
-            try onCreate(cleanName, method, url, cleanFolder.isEmpty ? nil : cleanFolder)
+            try onCreate(finalName, method, finalURL, folderArg)
             onClose()
         } catch {
             self.error = String(localized: "Could not add the request: \(error.localizedDescription)")
+        }
+    }
+}
+
+/// Sheet to add a new folder to the currently open YAML collection.
+struct NewFolderSheet: View {
+    let defaultParent: String
+    var onCreate: (String) throws -> Void
+    var onClose: () -> Void
+
+    @State private var name = ""
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.l) {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text("New Folder").font(Typo.title)
+                Text("Organises requests into a subfolder inside the collection.")
+                    .font(Typo.callout)
+                    .foregroundStyle(Palette.muted.color)
+            }
+
+            FormCard {
+                FormRow(String(localized: "Folder path")) {
+                    CommitFieldBox(text: $name, placeholder: String(localized: "e.g. auth or v1/users"),
+                                   accessibilityLabel: String(localized: "Folder path"))
+                }
+            }
+
+            if let error {
+                Text(verbatim: error)
+                    .font(Typo.callout)
+                    .foregroundStyle(Palette.bad.color)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack {
+                Spacer()
+                Button("Cancel", action: onClose)
+                    .buttonStyle(.speclySecondary)
+                    .keyboardShortcut(.cancelAction)
+                Button("Create Folder", action: submit)
+                    .buttonStyle(.speclyPrimary)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(Space.xl)
+        .frame(width: 460)
+        .sheetBackground()
+        .onAppear {
+            if !defaultParent.isEmpty, name.isEmpty {
+                name = defaultParent + "/"
+            }
+        }
+    }
+
+    private func submit() {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        do {
+            try onCreate(clean)
+            onClose()
+        } catch {
+            self.error = String(localized: "Could not create the folder: \(error.localizedDescription)")
         }
     }
 }

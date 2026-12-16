@@ -64,6 +64,7 @@ enum MainMenu {
     private static func fileMenu(_ target: AppDelegate) -> NSMenu {
         let menu = NSMenu(title: String(localized: "File"))
         menu.addItem(item("New Request…", #selector(AppDelegate.newRequestFromAnywhere(_:)), "n", target: target))
+        menu.addItem(item("Quick Request (Scratchpad)", #selector(AppDelegate.openScratchpadFromAnywhere(_:)), "n", [.command, .option], target: target))
         menu.addItem(item("New Collection…", #selector(AppDelegate.newCollectionFromAnywhere(_:)), "n", [.command, .shift], target: target))
         menu.addItem(.separator())
         menu.addItem(item("Open Server…", #selector(AppDelegate.openServerFromAnywhere(_:)), "o", target: target))

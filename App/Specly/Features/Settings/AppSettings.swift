@@ -11,6 +11,33 @@ import SpeclyHTTP
 final class AppSettings {
     static let shared = AppSettings()
 
+    enum ProductionGuardMode: String, CaseIterable, Identifiable {
+        case smart
+        case strict
+        case off
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .smart: String(localized: "Smart")
+            case .strict: String(localized: "Strict")
+            case .off: String(localized: "Off")
+            }
+        }
+
+        var footerDescription: String {
+            switch self {
+            case .smart:
+                String(localized: "Requires Hold to send for writes in Production environments and for DELETE on public domains.")
+            case .strict:
+                String(localized: "Requires Hold to send for all POST, PUT, PATCH, and DELETE requests to any non-local, non-staging domain.")
+            case .off:
+                String(localized: "Always sends immediately with a single click.")
+            }
+        }
+    }
+
     enum ProxyModeChoice: String, CaseIterable, Identifiable {
         case off
         case http
@@ -69,6 +96,7 @@ final class AppSettings {
         static let timeout = "settings.requestTimeoutSeconds"
         static let followRedirects = "settings.followRedirects"
         static let maxRedirects = "settings.maxRedirects"
+        static let productionGuardMode = "settings.productionGuardMode"
         static let postmanGuideShown = "onboarding.postmanGuideShown"
         static let onboardingCompleted = "onboarding.completed"
         static let refetch = "settings.specRefetchSeconds"
@@ -104,6 +132,10 @@ final class AppSettings {
     /// Off by default, so the response shown is the one the server sent.
     var followRedirects: Bool { didSet { defaults.set(followRedirects, forKey: Key.followRedirects) } }
     var maxRedirects: Int { didSet { defaults.set(maxRedirects, forKey: Key.maxRedirects) } }
+    /// Controls when the Send button requires hold-to-confirm protection.
+    var productionGuardMode: ProductionGuardMode {
+        didSet { defaults.set(productionGuardMode.rawValue, forKey: Key.productionGuardMode) }
+    }
     /// Coming from Postman was shown after a Postman import: it is shown once.
     var postmanGuideShown: Bool { didSet { defaults.set(postmanGuideShown, forKey: Key.postmanGuideShown) } }
     /// True once the user finished or skipped the first-launch welcome tour.
@@ -190,6 +222,7 @@ final class AppSettings {
         requestTimeoutSeconds = defaults.object(forKey: Key.timeout) as? Int ?? 30
         followRedirects = defaults.bool(forKey: Key.followRedirects)
         maxRedirects = defaults.object(forKey: Key.maxRedirects) as? Int ?? 10
+        productionGuardMode = defaults.string(forKey: Key.productionGuardMode).flatMap(ProductionGuardMode.init(rawValue:)) ?? .smart
         postmanGuideShown = defaults.bool(forKey: Key.postmanGuideShown)
         onboardingCompleted = defaults.bool(forKey: Key.onboardingCompleted)
         specRefetch = (defaults.object(forKey: Key.refetch) as? Int).flatMap(RefetchInterval.init(rawValue:)) ?? .fiveMinutes

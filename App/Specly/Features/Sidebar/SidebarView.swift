@@ -15,11 +15,13 @@ struct SidebarView: View {
             header
             if model.isLive && model.live == nil {
                 emptyState
+            } else if model.isDiskCollection && model.endpointCount == 0 {
+                emptyCollectionState
             } else {
                 list
             }
             Divider().overlay(Palette.line.color)
-            SidebarBottomBar(filter: $model.sidebarFilter)
+            SidebarBottomBar(model: model, filter: $model.sidebarFilter)
         }
         // Owner decision (round 8): the sidebar is opaque, Palette.sidebar in light and dark, so the
         // desktop wallpaper never tints it. Drawn under the toolbar too (full-size content view).
@@ -41,6 +43,31 @@ struct SidebarView: View {
                 .buttonStyle(.specly(.secondary, size: .small))
                 Button("Back to Welcome") {
                     NSApp.sendAction(#selector(MainWindowController.closeWorkspaceAndShowWelcome(_:)), to: nil, from: nil)
+                }
+                .buttonStyle(.specly(.ghost, size: .small))
+            }
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var emptyCollectionState: some View {
+        VStack(spacing: Space.m) {
+            Spacer()
+            Image(systemName: "doc.badge.plus")
+                .font(.system(size: 26, weight: .light))
+                .foregroundStyle(Palette.faint.color)
+                .accessibilityHidden(true)
+            Text("No requests yet")
+                .font(Typo.callout)
+                .foregroundStyle(Palette.muted.color)
+            VStack(spacing: Space.xs) {
+                Button("New Request…") {
+                    NSApp.sendAction(#selector(MainWindowController.presentNewRequestAction(_:)), to: nil, from: nil)
+                }
+                .buttonStyle(.specly(.secondary, size: .small))
+                Button("Import cURL…") {
+                    NSApp.sendAction(#selector(MainWindowController.showImportCurl(_:)), to: nil, from: nil)
                 }
                 .buttonStyle(.specly(.ghost, size: .small))
             }
@@ -73,6 +100,16 @@ struct SidebarView: View {
                             }
                             .contentShape(Rectangle())
                             .contextMenu {
+                                if model.isDiskCollection {
+                                    Button {
+                                        let item = NSMenuItem()
+                                        item.representedObject = group.tag.replacingOccurrences(of: " / ", with: "/")
+                                        NSApp.sendAction(#selector(MainWindowController.presentNewRequestAction(_:)), to: nil, from: item)
+                                    } label: {
+                                        Label("New Request in Folder…", systemImage: "doc.badge.plus")
+                                    }
+                                    Divider()
+                                }
                                 Button {
                                     let item = NSMenuItem()
                                     item.representedObject = group.tag
@@ -111,7 +148,7 @@ struct SidebarView: View {
                 }
                 .listRowBackground(RowSelectionBackground(selected: model.selectedRequestID == item.id, focused: listFocused))
                 .listRowInsets(EdgeInsets(top: 0, leading: Space.xs, bottom: 0, trailing: Space.xs))
-                .contextMenu { RequestContextMenu() }
+                .contextMenu { RequestContextMenu(item: item, model: model) }
                 .transition(.asymmetric(insertion: .move(edge: .leading).combined(with: .opacity), removal: .opacity))
         }
     }
@@ -173,9 +210,21 @@ struct SidebarView: View {
                     Label("Open Folder…", systemImage: "folder")
                 }
                 Button {
+                    NSApp.sendAction(#selector(AppDelegate.openScratchpadFromAnywhere(_:)), to: nil, from: nil)
+                } label: {
+                    Label("Quick Request (Scratchpad)", systemImage: "paperplane")
+                }
+                Button {
                     NSApp.sendAction(#selector(AppDelegate.newCollectionFromAnywhere(_:)), to: nil, from: nil)
                 } label: {
                     Label("New Collection…", systemImage: "plus.square")
+                }
+                if model.isDiskCollection {
+                    Button {
+                        NSApp.sendAction(#selector(MainWindowController.saveAsCollection(_:)), to: nil, from: nil)
+                    } label: {
+                        Label("Save Collection Copy…", systemImage: "folder.badge.plus")
+                    }
                 }
                 Button {
                     NSApp.sendAction(#selector(AppDelegate.showImportFromAnywhere(_:)), to: nil, from: nil)
@@ -272,14 +321,28 @@ struct RowSelectionBackground: View {
 
 /// Finder/Xcode-style bar under the sidebar: add menu, remove, filter field.
 private struct SidebarBottomBar: View {
+    @Bindable var model: AppModel
     @Binding var filter: String
     @FocusState private var filterFocused: Bool
 
     var body: some View {
         HStack(spacing: Space.xs) {
             Menu {
-                Button { } label: { Label("New Request", systemImage: "doc.badge.plus") }
-                Button { } label: { Label("New Folder", systemImage: "folder.badge.plus") }
+                Button {
+                    NSApp.sendAction(#selector(MainWindowController.presentNewRequestAction(_:)), to: nil, from: nil)
+                } label: {
+                    Label("New Request…", systemImage: "doc.badge.plus")
+                }
+                Button {
+                    NSApp.sendAction(#selector(MainWindowController.showImportCurl(_:)), to: nil, from: nil)
+                } label: {
+                    Label("Import cURL…", systemImage: "terminal")
+                }
+                Button {
+                    NSApp.sendAction(#selector(MainWindowController.presentNewFolderAction(_:)), to: nil, from: nil)
+                } label: {
+                    Label("New Folder…", systemImage: "folder.badge.plus")
+                }
             } label: {
                 Image(systemName: "plus")
             }
@@ -287,13 +350,18 @@ private struct SidebarBottomBar: View {
             .menuIndicator(.hidden)
             .buttonStyle(.borderless)
             .fixedSize()
-            .help("Add a request or folder")
+            .help("Add a request, import cURL, or create a folder")
             .accessibilityLabel("Add")
 
-            Button { } label: { Image(systemName: "minus") }
-                .buttonStyle(.borderless)
-                .help("Delete the selected request")
-                .accessibilityLabel("Delete")
+            Button {
+                NSApp.sendAction(#selector(MainWindowController.deleteRequestAction(_:)), to: nil, from: nil)
+            } label: {
+                Image(systemName: "minus")
+            }
+            .buttonStyle(.borderless)
+            .disabled(!model.isDiskCollection || model.selectedRequestID.isEmpty)
+            .help("Delete the selected request")
+            .accessibilityLabel("Delete")
 
             HStack(spacing: 4) {
                 Image(systemName: "line.3.horizontal.decrease.circle")
@@ -328,12 +396,59 @@ private struct SidebarBottomBar: View {
 
 /// Row context menu: icons plus text, as in Finder.
 private struct RequestContextMenu: View {
+    let item: RequestItem
+    let model: AppModel
+
+    private var parentFolder: String {
+        item.id.contains("/")
+            ? item.id.split(separator: "/").dropLast().joined(separator: "/")
+            : ""
+    }
+
     var body: some View {
-        Button { } label: { Label("New Request", systemImage: "doc.badge.plus") }
-        Button { } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
-        Button { } label: { Label("Rename", systemImage: "pencil") }
-        Divider()
-        Button(role: .destructive) { } label: { Label("Delete", systemImage: "trash") }
+        if model.isDiskCollection {
+            Button {
+                let menuItem = NSMenuItem()
+                menuItem.representedObject = parentFolder
+                NSApp.sendAction(#selector(MainWindowController.presentNewRequestAction(_:)), to: nil, from: menuItem)
+            } label: {
+                Label("New Request…", systemImage: "doc.badge.plus")
+            }
+            Button {
+                NSApp.sendAction(#selector(MainWindowController.showImportCurl(_:)), to: nil, from: nil)
+            } label: {
+                Label("Import cURL…", systemImage: "terminal")
+            }
+            Divider()
+            Button {
+                let menuItem = NSMenuItem()
+                menuItem.representedObject = item.id
+                NSApp.sendAction(#selector(MainWindowController.duplicateRequestAction(_:)), to: nil, from: menuItem)
+            } label: {
+                Label("Duplicate", systemImage: "plus.square.on.square")
+            }
+            Button {
+                model.selectedRequestID = item.id
+                NSApp.sendAction(#selector(MainWindowController.editRequest(_:)), to: nil, from: nil)
+            } label: {
+                Label("Edit / Rename…", systemImage: "pencil")
+            }
+            Divider()
+            Button(role: .destructive) {
+                let menuItem = NSMenuItem()
+                menuItem.representedObject = item.id
+                NSApp.sendAction(#selector(MainWindowController.deleteRequestAction(_:)), to: nil, from: menuItem)
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        } else {
+            Button {
+                model.selectedRequestID = item.id
+                NSApp.sendAction(#selector(MainWindowController.copyAsCurl(_:)), to: nil, from: nil)
+            } label: {
+                Label("Copy as cURL", systemImage: "terminal")
+            }
+        }
     }
 }
 
@@ -385,9 +500,9 @@ struct RequestRow: View {
             Spacer(minLength: Space.xs)
             // No visible action buttons on rows: the same menu as right-click appears on hover,
             // taking no width otherwise so paths keep their room.
-            if hovering {
+            if hovering, let model {
                 Menu {
-                    RequestContextMenu()
+                    RequestContextMenu(item: item, model: model)
                 } label: {
                     Image(systemName: "ellipsis.circle")
                         .foregroundStyle(Palette.muted.color)
