@@ -34,14 +34,14 @@ public enum PostmanImport {
     public static func reimport(_ data: Data, environments: [Data] = [], into current: SpeclyCollection,
                                 source: ImportSource) throws -> ReimportResult {
         guard source.kind == .postmanCollection else {
-            throw ImportError(.differentSource, "this collection was not imported from a Postman collection")
+            throw ImportError(.differentSource, "This collection was not imported from a Postman collection.")
         }
         let fresh = try run(data, environments: environments,
                             options: Options(collectionID: current.id ?? source.base.id), previous: source.items)
         let newID = fresh.source?.sourceID
         if let was = source.sourceID, let now = newID, was != now {
             throw ImportError(.differentSource,
-                              "this is another Postman collection (id \(now)); this collection was imported from \(was)")
+                              "This is another Postman collection (id \(now)); this collection was imported from \(was).")
         }
         let diff = ReloadDiffer.diff(loaded: source.base, edited: current, disk: fresh.collection)
         var merged = diff.merged
@@ -56,16 +56,16 @@ public enum PostmanImport {
     static func run(_ data: Data, environments: [Data], options: Options, previous: [String: ImportSource.Entry]) throws
         -> ImportResult {
         let root = try parse(data)
-        guard let obj = root.objectValue else { throw ImportError(.notPostman, "a Postman collection is a JSON object") }
+        guard let obj = root.objectValue else { throw ImportError(.notPostman, "A Postman collection must be a JSON object.") }
         if obj["requests"] != nil, obj["order"] != nil || obj["folders"] != nil {
             throw ImportError(.unsupportedVersion,
-                              "this is a Postman collection v1; export it from Postman as Collection v2.1 and import that")
+                              "This is a Postman collection v1; export it from Postman as Collection v2.1 and import that.")
         }
         guard let info = obj["info"]?.objectValue, obj["item"]?.arrayValue != nil else {
             if obj["values"] != nil {
-                throw ImportError(.notPostman, "this is a Postman environment; import it together with its collection")
+                throw ImportError(.notPostman, "This is a Postman environment; add it with Add Environment File… alongside its collection.")
             }
-            throw ImportError(.notPostman, "this is not a Postman collection (no 'info' and 'item')")
+            throw ImportError(.notPostman, "This is not a Postman collection (no 'info' and 'item').")
         }
         let schema = info["schema"]?.stringValue ?? ""
         let version: Version
@@ -138,7 +138,7 @@ public enum PostmanImport {
         -> EnvironmentImportResult {
         let root = try parse(data)
         guard let obj = root.objectValue, let values = obj["values"]?.arrayValue else {
-            throw ImportError(.notPostman, "this is not a Postman environment (no 'values')")
+            throw ImportError(.notPostman, "This is not a Postman environment (no 'values').")
         }
         var report = ImportReport(source: .postmanEnvironment)
         let file = index.map { "environments[\($0)]" } ?? ""
@@ -207,7 +207,7 @@ public enum PostmanImport {
         do {
             return try JSONNode.parseJSON(data)
         } catch {
-            throw ImportError(.invalidJSON, "not valid JSON: \(error.message)", line: error.line, column: error.column)
+            throw ImportError(.invalidJSON, "Not valid JSON: \(error.message).", line: error.line, column: error.column)
         }
     }
 

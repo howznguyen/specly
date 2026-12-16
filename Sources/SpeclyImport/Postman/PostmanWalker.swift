@@ -258,7 +258,7 @@ struct Walker {
         if r.kept.isEmpty {
             parts.append("nothing else was left")
         } else {
-            parts.append("\(lines(r.kept.count)) kept as a disabled script; scripts are not run in this build")
+            parts.append("\(lines(r.kept.count)) kept disabled for safety; enable in the Scripts tab to run")
             if notConverted { parts.append("only request test scripts convert to captures") }
         }
         return parts.joined(separator: "; ")

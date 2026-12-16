@@ -109,13 +109,13 @@ public enum CurlImport {
         mutating func run(_ command: String) throws -> CurlImportResult {
             let split = ShellWords.split(command)
             if let q = split.unterminatedQuote {
-                throw ImportError(.invalidCurl, "the command has an unclosed \(q) quote")
+                throw ImportError(.invalidCurl, "The command has an unclosed \(q) quote.")
             }
             var words = split.words.map(\.text)
             // `$ curl ...` as pasted from docs.
             if words.first == "$" { words.removeFirst() }
             guard let first = words.first, first == "curl" || first.hasSuffix("/curl") || first == "curl.exe" else {
-                throw ImportError(.invalidCurl, "this is not a curl command (it should start with 'curl')")
+                throw ImportError(.invalidCurl, "This is not a curl command (it should start with 'curl').")
             }
             if let rest = split.rest {
                 report.add(.init(.dropped, path: path, location: "after argument \(words.count - 1)", what: "rest of the line",
@@ -341,7 +341,7 @@ public enum CurlImport {
         // MARK: Build
 
         mutating func build() throws -> CurlImportResult {
-            guard var url else { throw ImportError(.invalidCurl, "the curl command has no URL") }
+            guard var url else { throw ImportError(.invalidCurl, "The curl command has no URL.") }
             if !url.contains("://") && !url.hasPrefix("{{") {
                 note(.changed, urlArgument, "URL", "no scheme was given; curl uses http://")
                 url = "http://" + url

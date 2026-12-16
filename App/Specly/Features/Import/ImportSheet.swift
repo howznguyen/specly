@@ -19,6 +19,7 @@ struct ImportSheet: View {
     @State private var curlText = ""
     @State private var postman: ImportResult?
     @State private var postmanURL: URL?
+    @State private var postmanEnvironmentURLs: [URL] = []
     @State private var postmanName = ""
     @State private var extractBaseURL = true
     @State private var openAPIBuild: OpenAPICollectionBuilder.BuildResult?
@@ -100,6 +101,41 @@ struct ImportSheet: View {
                 Button("Choose Collection File…", action: choosePostmanFile).buttonStyle(.speclySecondary)
                 if !postmanName.isEmpty { Text(verbatim: postmanName).font(Typo.callout).foregroundStyle(Palette.muted.color).lineLimit(1) }
             }
+            HStack(spacing: Space.s) {
+                Button("Add Environment File…", action: choosePostmanEnvironmentFiles).buttonStyle(.speclySecondary)
+                if postmanEnvironmentURLs.isEmpty {
+                    Text("Optional (.postman_environment.json)")
+                        .font(Typo.caption)
+                        .foregroundStyle(Palette.faint.color)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: Space.xs) {
+                            ForEach(postmanEnvironmentURLs, id: \.self) { envURL in
+                                HStack(spacing: 4) {
+                                    Text(verbatim: envURL.lastPathComponent)
+                                        .font(Typo.caption)
+                                        .foregroundStyle(Palette.ink.color)
+                                        .lineLimit(1)
+                                    Button {
+                                        postmanEnvironmentURLs.removeAll { $0 == envURL }
+                                        if let url = postmanURL { readPostman(url) }
+                                    } label: {
+                                        Image(systemName: "xmark")
+                                            .font(.system(size: 9, weight: .semibold))
+                                            .foregroundStyle(Palette.muted.color)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .help(String(localized: "Remove \(envURL.lastPathComponent)"))
+                                }
+                                .padding(.horizontal, Space.s)
+                                .padding(.vertical, 3)
+                                .background(Palette.chrome.color, in: Capsule())
+                                .overlay(Capsule().stroke(Palette.line.color, lineWidth: 1))
+                            }
+                        }
+                    }
+                }
+            }
             Toggle(String(localized: "Extract common host into {{baseUrl}} and Environment"), isOn: $extractBaseURL)
                 .toggleStyle(.checkbox)
                 .font(Typo.callout)
@@ -123,13 +159,27 @@ struct ImportSheet: View {
         readPostman(url)
     }
 
+    private func choosePostmanEnvironmentFiles() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = true
+        guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
+        for url in panel.urls where !postmanEnvironmentURLs.contains(url) {
+            postmanEnvironmentURLs.append(url)
+        }
+        if let url = postmanURL {
+            readPostman(url)
+        }
+    }
+
     private func readPostman(_ url: URL) {
         error = nil; done = nil
         postmanURL = url
+        postmanName = url.lastPathComponent
         do {
             let options = PostmanImport.Options(extractBaseURL: extractBaseURL)
-            postman = try PostmanImport.collection(try Data(contentsOf: url), options: options)
-            postmanName = url.lastPathComponent
+            let envDatas = try postmanEnvironmentURLs.map { try Data(contentsOf: $0) }
+            postman = try PostmanImport.collection(try Data(contentsOf: url), environments: envDatas, options: options)
         } catch let failure as ImportError {
             postman = nil; error = failure.message
         } catch {
@@ -194,10 +244,11 @@ struct ImportSheet: View {
 
     private func readOpenAPI(_ url: URL) {
         error = nil; done = nil
+        let specFileName = url.lastPathComponent.isEmpty ? "openapi.yaml" : url.lastPathComponent
+        openAPIName = specFileName
         do {
             let data = try Data(contentsOf: url)
             let parsed = try SpecParser.parse(data)
-            let specFileName = url.lastPathComponent.isEmpty ? "openapi.yaml" : url.lastPathComponent
             let built = OpenAPICollectionBuilder.build(
                 from: parsed,
                 specURL: url,
@@ -205,13 +256,37 @@ struct ImportSheet: View {
             )
             openAPISourceURL = url
             openAPISourceData = data
-            openAPIName = specFileName
             openAPIBuild = built
         } catch {
             openAPIBuild = nil
             openAPISourceData = nil
             self.error = String(localized: "Could not parse \(url.lastPathComponent) as OpenAPI or Swagger: \(error.localizedDescription)")
         }
+    }
+
+    /// Uses the selected folder directly when empty/new; otherwise creates a clean subfolder named after the collection.
+    private func resolveImportDestination(selected: URL, collectionName: String) throws -> URL {
+        let fm = FileManager.default
+        if !fm.fileExists(atPath: selected.path) {
+            try fm.createDirectory(at: selected, withIntermediateDirectories: true)
+            return selected
+        }
+        let entries = (try? fm.contentsOfDirectory(atPath: selected.path).filter { !$0.hasPrefix(".") }) ?? []
+        if entries.isEmpty { return selected }
+
+        let cleaned = collectionName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+        let baseName = cleaned.isEmpty ? "Imported Collection" : cleaned
+        var candidate = selected.appendingPathComponent(baseName, isDirectory: true)
+        var suffix = 2
+        while fm.fileExists(atPath: candidate.path) {
+            candidate = selected.appendingPathComponent("\(baseName)-\(suffix)", isDirectory: true)
+            suffix += 1
+        }
+        try fm.createDirectory(at: candidate, withIntermediateDirectories: true)
+        return candidate
     }
 
     private func writeOpenAPI() {
@@ -221,18 +296,12 @@ struct ImportSheet: View {
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
         panel.prompt = String(localized: "Import Here")
-        panel.message = String(localized: "Choose a new or empty folder for the OpenAPI collection.")
-        guard panel.runModal() == .OK, let root = panel.url else { return }
+        panel.message = String(localized: "Choose a destination folder (a new subfolder is created automatically if the folder is not empty).")
+        guard panel.runModal() == .OK, let selected = panel.url else { return }
         do {
-            let fm = FileManager.default
-            if fm.fileExists(atPath: root.path) {
-                let entries = (try? fm.contentsOfDirectory(atPath: root.path).filter { !$0.hasPrefix(".") }) ?? []
-                guard entries.isEmpty else { throw ImportResult.WriteError.folderNotEmpty(root.path) }
-            } else {
-                try fm.createDirectory(at: root, withIntermediateDirectories: true)
-            }
+            let root = try resolveImportDestination(selected: selected, collectionName: built.collection.name)
             let filesDir = root.appendingPathComponent(CollectionFiles.filesDirectory, isDirectory: true)
-            try fm.createDirectory(at: filesDir, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: filesDir, withIntermediateDirectories: true)
             let fileName = openAPIName.isEmpty ? "openapi.yaml" : openAPIName
             try data.write(to: filesDir.appendingPathComponent(fileName), options: .atomic)
             try CollectionWriter().write(built.collection, to: root)
@@ -252,9 +321,10 @@ struct ImportSheet: View {
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
         panel.prompt = String(localized: "Import Here")
-        panel.message = String(localized: "Choose an empty folder for the collection.")
-        guard panel.runModal() == .OK, let root = panel.url else { return }
+        panel.message = String(localized: "Choose a destination folder (a new subfolder is created automatically if the folder is not empty).")
+        guard panel.runModal() == .OK, let selected = panel.url else { return }
         do {
+            let root = try resolveImportDestination(selected: selected, collectionName: postman.collection.name)
             let written = try postman.write(to: root, secretStore: SecretStoreChoice.shared)
             _ = written
             try onOpenCollection(root)

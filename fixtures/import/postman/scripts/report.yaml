@@ -20,8 +20,8 @@ items:
   path: ''
   location: /event/0
   what: script test
-  why: 1 status test is covered by the spec check; 4 lines kept as a disabled script;
-    scripts are not run in this build; only request test scripts convert to captures
+  why: 1 status test is covered by the spec check; 4 lines kept disabled for safety;
+    enable in the Scripts tab to run; only request test scripts convert to captures
 - outcome: mapped
   path: Auth
   location: /item/0
@@ -30,12 +30,12 @@ items:
   path: Auth
   location: /item/0/event/0
   what: script prerequest
-  why: 1 line kept as a disabled script; scripts are not run in this build
+  why: 1 line kept disabled for safety; enable in the Scripts tab to run
 - outcome: changed
   path: Auth
   location: /item/0/event/1
   what: script test
-  why: 1 line kept as a disabled script; scripts are not run in this build; only request test scripts convert to captures
+  why: 1 line kept disabled for safety; enable in the Scripts tab to run; only request test scripts convert to captures
 - outcome: mapped
   path: Auth/Login
   location: /item/0/item/0
@@ -45,8 +45,8 @@ items:
   location: /item/0/item/0/event/0
   what: script test
   why: 3 lines became captures (saved on 2xx responses only; Postman ran the script
-    on any status); 1 status test is covered by the spec check; 3 lines kept as a
-    disabled script; scripts are not run in this build
+    on any status); 1 status test is covered by the spec check; 3 lines kept disabled
+    for safety; enable in the Scripts tab to run
 - outcome: mapped
   path: Create pet
   location: /item/1
@@ -71,7 +71,7 @@ items:
   path: Get pet
   location: /item/2/event/1
   what: script prerequest
-  why: 2 lines kept as a disabled script; scripts are not run in this build
+  why: 2 lines kept disabled for safety; enable in the Scripts tab to run
 secretKeys: []
 secretCandidates:
 - path: Auth/Login

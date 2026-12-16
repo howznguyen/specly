@@ -412,12 +412,12 @@
 - description: not curl
   command: |-
     wget https://example.com
-  error: this is not a curl command (it should start with 'curl')
+  error: This is not a curl command (it should start with 'curl').
 - description: no URL
   command: |-
     curl -X POST
-  error: the curl command has no URL
+  error: The curl command has no URL.
 - description: unclosed quote
   command: |-
     curl 'https://example.com
-  error: the command has an unclosed ' quote
+  error: The command has an unclosed ' quote.

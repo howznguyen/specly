@@ -44,7 +44,7 @@ items:
   path: ''
   location: /event/0
   what: script prerequest
-  why: 1 line kept as a disabled script; scripts are not run in this build
+  why: 1 line kept disabled for safety; enable in the Scripts tab to run
 - outcome: mapped
   path: ''
   location: /auth
@@ -78,7 +78,7 @@ items:
   path: Pets/Get pet
   location: /item/0/item/1/event/0
   what: script test
-  why: 1 status test is covered by the spec check; 3 lines kept as a disabled script; scripts are not run in this build
+  why: 1 status test is covered by the spec check; 3 lines kept disabled for safety; enable in the Scripts tab to run
 - outcome: changed
   path: Pets/Get pet
   location: /item/0/item/1/request/url

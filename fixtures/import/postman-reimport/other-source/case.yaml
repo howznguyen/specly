@@ -3,4 +3,4 @@ first: first.json
 second: second.json
 sourceItems: {}
 error: differentSource
-message: this is another Postman collection (id 99999999-2222-4333-8444-555555555555); this collection was imported from 11111111-2222-4333-8444-555555555555
+message: This is another Postman collection (id 99999999-2222-4333-8444-555555555555); this collection was imported from 11111111-2222-4333-8444-555555555555.
