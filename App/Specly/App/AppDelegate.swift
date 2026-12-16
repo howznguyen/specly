@@ -342,6 +342,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onOpenServer: { [weak self] in
                 self?.openServerFromAnywhere(nil)
             },
+            onQuickRequest: { [weak self] in
+                self?.openScratchpadFromAnywhere(nil)
+            },
             onOpenFolder: { [weak self] in
                 self?.openFolderFromAnywhere(nil)
             },
@@ -361,7 +364,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.openRecent(recent)
             })
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 780, height: 480),
+            contentRect: NSRect(x: 0, y: 0, width: 780, height: 524),
             styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered, defer: false)
         window.titlebarAppearsTransparent = true
@@ -370,7 +373,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.isReleasedWhenClosed = false
         window.title = String(localized: "Welcome to Specly")
         window.contentViewController = NSHostingController(rootView: view.speclyTheme())
-        window.setContentSize(NSSize(width: 780, height: 480))
+        window.setContentSize(NSSize(width: 780, height: 524))
         return window
     }
 
@@ -467,6 +470,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         showMainWindow(nil)
     }
 
+    @objc func openScratchpadFromAnywhere(_ sender: Any?) {
+        do {
+            try model.openScratchpad()
+            dismissWelcomeSheet()
+            let controller = ensureMainWindow()
+            controller.window?.title = model.live?.title ?? String(localized: "Scratchpad")
+            controller.window?.subtitle = model.baseURL
+            controller.refreshLivePopUps()
+            showMainWindow(nil)
+        } catch {
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = String(localized: "Could not open Scratchpad")
+            alert.informativeText = error.localizedDescription
+            alert.runModal()
+        }
+    }
+
     @objc func newCollectionFromAnywhere(_ sender: Any?) {
         if shouldPresentOnWelcome {
             let view = NewCollectionSheet(
@@ -541,7 +562,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func showAbout(_ sender: Any?) {
-        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.4.1"
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.5.0"
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "Specly",
             .applicationVersion: version,

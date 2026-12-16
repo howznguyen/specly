@@ -1,9 +1,11 @@
+import AppKit
 import SwiftUI
 
 /// Welcome window: four ways to start on the left, recent collections with their last
 /// spec-check result on the right.
 struct WelcomeView: View {
     var onOpenServer: () -> Void = {}
+    var onQuickRequest: () -> Void = {}
     var onOpenFolder: () -> Void = {}
     var onImport: () -> Void = {}
     var onNewCollection: () -> Void = {}
@@ -29,7 +31,7 @@ struct WelcomeView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Palette.sidebar.color.opacity(0.55))
         }
-        .frame(width: 780, height: 480)
+        .frame(width: 780, height: 524)
         .background(Palette.window.color)
         .onAppear { withMotion(Motion.gentle) { appeared = true } }
     }
@@ -43,7 +45,7 @@ struct WelcomeView: View {
                     Text("The API client that knows your spec")
                         .font(Typo.callout)
                         .foregroundStyle(Palette.muted.color)
-                    Text(verbatim: "Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.4.1")")
+                    Text(verbatim: "Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.5.0")")
                         .font(Typo.digits(11))
                         .foregroundStyle(Palette.faint.color)
                 }
@@ -53,9 +55,10 @@ struct WelcomeView: View {
 
             VStack(spacing: Space.xs) {
                 StartAction(symbol: "bolt.horizontal.circle", title: String(localized: "Open server…"), detail: String(localized: "Paste localhost:3000 or choose a local OpenAPI file"), keys: ["⌘", "O"], prominent: true, action: onOpenServer)
+                StartAction(symbol: "paperplane", title: String(localized: "Quick request"), detail: String(localized: "Test any URL or paste cURL right away in Scratchpad"), keys: ["⌥", "⌘", "N"], action: onQuickRequest)
                 StartAction(symbol: "folder", title: String(localized: "Open folder…"), detail: String(localized: "Collection YAML in your repo"), keys: ["⇧", "⌘", "O"], action: onOpenFolder)
                 StartAction(symbol: "square.and.arrow.down", title: String(localized: "Import…"), detail: String(localized: "Postman, cURL, or local OpenAPI"), keys: ["⇧", "⌘", "I"], action: onImport)
-                StartAction(symbol: "plus.square", title: String(localized: "New collection…"), detail: String(localized: "Create a collection with 1 starter API to test"), keys: ["⌘", "N"], action: onNewCollection)
+                StartAction(symbol: "plus.square", title: String(localized: "New collection…"), detail: String(localized: "Create a YAML collection folder on disk"), keys: ["⌘", "N"], action: onNewCollection)
             }
             .entrance(appeared, beat: 1, reduce: reduceMotion)
             Spacer()
@@ -69,9 +72,28 @@ struct WelcomeView: View {
         .padding(.top, Space.l)
     }
 
+    private var canEditRecents: Bool {
+        recents == nil
+    }
+
     private var right: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            SectionLabel(text: String(localized: "Recent")).padding(.horizontal, Space.s)
+            HStack {
+                SectionLabel(text: String(localized: "Recent"))
+                Spacer()
+                if canEditRecents && !shownRecents.isEmpty {
+                    Button("Clear") {
+                        withMotion(Motion.fast) {
+                            recentsStore.clear()
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .font(Typo.caption)
+                    .foregroundStyle(Palette.muted.color)
+                    .help(String(localized: "Clear all recent items"))
+                }
+            }
+            .padding(.horizontal, Space.s)
             if shownRecents.isEmpty {
                 VStack(alignment: .leading, spacing: Space.s) {
                     Image(systemName: "clock")
@@ -95,9 +117,31 @@ struct WelcomeView: View {
                 .speclyCard()
                 .entrance(appeared, beat: 1, reduce: reduceMotion)
             } else {
-                ForEach(Array(shownRecents.enumerated()), id: \.offset) { index, recent in
-                    RecentRow(recent: recent, action: { onOpenRecent(recent) })
-                        .entrance(appeared, beat: 1 + Double(index) * 0.5, reduce: reduceMotion)
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 2) {
+                        ForEach(Array(shownRecents.enumerated()), id: \.element.location) { index, recent in
+                            let storedEntry = canEditRecents ? recentsStore.entry(matching: recent) : nil
+                            RecentRow(
+                                recent: recent,
+                                action: { onOpenRecent(recent) },
+                                onRemove: storedEntry.map { entry in
+                                    {
+                                        withMotion(Motion.fast) {
+                                            recentsStore.remove(id: entry.id)
+                                        }
+                                    }
+                                },
+                                onRevealInFinder: storedEntry.flatMap { entry in
+                                    guard entry.kind == .folder || entry.kind == .specFile else { return nil }
+                                    return {
+                                        let url = URL(fileURLWithPath: entry.target)
+                                        NSWorkspace.shared.activateFileViewerSelecting([url])
+                                    }
+                                }
+                            )
+                            .entrance(appeared, beat: 1 + Double(index) * 0.5, reduce: reduceMotion)
+                        }
+                    }
                 }
             }
             Spacer()
@@ -179,29 +223,62 @@ private struct StartAction: View {
 private struct RecentRow: View {
     let recent: RecentCollection
     var action: () -> Void = {}
+    var onRemove: (() -> Void)? = nil
+    var onRevealInFinder: (() -> Void)? = nil
     @State private var hovering = false
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: Space.m) {
-                Image(systemName: recent.symbol)
-                    .font(.system(size: 14))
-                    .foregroundStyle(Palette.muted.color)
-                    .frame(width: 22)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: recent.name).font(Typo.body.weight(.medium)).foregroundStyle(Palette.ink.color).lineLimit(1)
-                    Text(verbatim: recent.location).font(Typo.caption).foregroundStyle(Palette.muted.color).lineLimit(1).truncationMode(.middle)
+        HStack(spacing: Space.s) {
+            Button(action: action) {
+                HStack(spacing: Space.m) {
+                    Image(systemName: recent.symbol)
+                        .font(.system(size: 14))
+                        .foregroundStyle(Palette.muted.color)
+                        .frame(width: 22)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: recent.name).font(Typo.body.weight(.medium)).foregroundStyle(Palette.ink.color).lineLimit(1)
+                        Text(verbatim: recent.location).font(Typo.caption).foregroundStyle(Palette.muted.color).lineLimit(1).truncationMode(.middle)
+                    }
+                    Spacer()
                 }
-                Spacer()
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if hovering, let onRemove {
+                Button(action: onRemove) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Palette.faint.color)
+                }
+                .buttonStyle(.plain)
+                .help(String(localized: "Remove from Recent"))
+                .accessibilityLabel(String(localized: "Remove \(recent.name) from Recent"))
+            } else {
                 SpecDot(status: recent.status)
             }
-            .padding(.horizontal, Space.s)
-            .padding(.vertical, Space.s)
-            .background(hovering ? Palette.selection.color : .clear, in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, Space.s)
+        .padding(.vertical, Space.s)
+        .background(hovering ? Palette.selection.color : .clear, in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
+        .contentShape(Rectangle())
         .onHover { hovering = $0 }
+        .contextMenu {
+            Button(action: action) {
+                Label("Open", systemImage: "arrow.up.right.square")
+            }
+            if let onRevealInFinder {
+                Button(action: onRevealInFinder) {
+                    Label("Reveal in Finder", systemImage: "folder")
+                }
+            }
+            if let onRemove {
+                Divider()
+                Button(role: .destructive, action: onRemove) {
+                    Label("Remove from Recent", systemImage: "trash")
+                }
+            }
+        }
     }
 }
 
